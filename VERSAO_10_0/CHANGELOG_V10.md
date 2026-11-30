@@ -12,6 +12,30 @@
 
 # VOOALTO V10 — Registro de alterações
 
+## V10.14.0 — O “R$” do Valor Unitário não sai mais do orçamento (2026-11-30)
+
+**O pedido:** *“toda vez que eu repasso pra parte do valor tem vez que excluo
+essa sigla e fica zoado de identificar no final. ele não pode ser removido, tem
+que ser fixo ali”*.
+
+- O **R$ do Valor Unitário da folha** virou parte fixa da célula: é desenhado
+  pelo próprio layout (`.celula-com-cifrao`), fora do texto editável. Apagar
+  com Backspace/Delete, selecionar tudo (Ctrl+A) e apagar, ou colar por cima
+  não consegue mais remover o cifrão — ele continua aparecendo na tela e na
+  impressão.
+- A célula passou a guardar **só o número** (`47,87`, `1.500`), com o valor já
+  em formato brasileiro; antes o texto era “R$ 47,87” e virava parte editável
+  (por isso a sigla se perdia ao repassar o valor).
+- **Colar “R$ 1.234,56”** aproveita só o número, sem duplicar o cifrão; sair do
+  campo vazio deixa `0` (nunca célula em branco) e **Enter** confirma o valor e
+  recalcula a barra do total na hora.
+- Orçamentos **antigos** com “R$” dentro da célula são normalizados sozinhos ao
+  reabrir, mantendo o valor certo (12,34 continua 12,34, não 1.234).
+- A conta da linha, a barra **TOTAL** e a barra do **SINAL** continuam sempre com
+  o “R$” em toda reconstrução da folha (recalcular, trocar de página, reabrir).
+- Teste novo `tests/test_moeda_fixa_orc_v10.js` (20 verificações) cobre a
+  célula, colar, Enter, célula vazia, página nova e impressão.
+
 ## V10.13.0 — Backup por cliente e ficha igual em todas as páginas (2026-11-30)
 
 **O pedido:** *“sistema de backup de ficha técnica deve me permitir salvar

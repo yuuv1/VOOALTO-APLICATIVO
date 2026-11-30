@@ -896,6 +896,23 @@
     .col-descricao { width: 30%; }
     .col-qnt { width: 9%; }
     .col-unit { width: 12%; }
+    /* V10.14 — “R$” FIXO no Valor Unitário da folha.
+       A célula continua editável (números), mas o cifrão é uma etiqueta que
+       NÃO faz parte do texto editável: selecionar tudo (Ctrl+A), apagar com
+       Backspace/Delete, colar ou formatar não consegue tirá-lo. Antes ele era
+       texto comum dentro da célula e, ao repassar o valor, sumia — a coluna
+       ficava sem o R$ e o impresso saía ambíguo. */
+    .col-unit.celula-com-cifrao { position: relative; padding-left: 18px; }
+    .col-unit.celula-com-cifrao::before {
+      content: "R$";
+      position: absolute;
+      left: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: 700;
+      color: #000000;
+      pointer-events: none;   /* o clique no “R$” cai na célula e abre o cursor */
+    }
     .col-total { width: 14%; }
 
     /* Total Bar - FLOWING */
@@ -2556,6 +2573,109 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       }
     }
 
+    /* V10.14 — texto da célula Valor Unitário: SÓ o número (o “R$” é a
+       etiqueta fixa do CSS). Mantém as casas decimais do valor (47.87 →
+       47,87; 47 → 47). */
+    function orcUnitCelulaTexto(v) {
+      const n = (typeof v === 'number' && isFinite(v)) ? v : (orcParseMoney(v) || 0);
+      if (!isFinite(n)) return '0';
+      /* 47.87 → 47,87 · 1500 → 1.500 · 1234.5 → 1.234,50 */
+      return n.toLocaleString('pt-BR', {
+        minimumFractionDigits: (n % 1 === 0) ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    /* ══ V10.14 — “R$” FIXO na célula do Valor Unitário ═══════════════════
+       O cifrão é uma etiqueta do CSS (::before). O texto editável da célula é
+       SÓ o número, então:
+         • Backspace/Delete nunca alcançam o “R$” — ele não é texto;
+         • Ctrl+A + apagar limpa o número; ao sair do campo o número vira 0 e
+           o “R$” continua lá;
+         • colar “R$ 1.234,56” vira “1.234,56” (o cifrão do texto colado é
+           descartado, não duplicado);
+         • negrito/cor/destaque da barra de formatação aplicam-se só ao
+           número (nunca ao “R$”);
+         • o Enter só confirma o valor (antes quebrava a linha e o número
+           novo descia para uma linha de baixo).
+       Esta função cobre os quatro primeiros casos; o Enter é tratado no
+       keydown logo abaixo. */
+    function orcUnitCelula(el) {
+      return !!(el && el.dataset && el.dataset.cifraoFixo === '1' && el.getAttribute('contenteditable') === 'true');
+    }
+    function orcUnitAplicarTexto(el) {
+      const numero = orcParseMoney(el.textContent || '');
+      el.textContent = orcUnitCelulaTexto(numero);
+      return numero;
+    }
+    document.addEventListener('paste', function (e) {
+      const alvo = e.target;
+      if (!orcUnitCelula(alvo)) return;
+      const area = e.clipboardData || window.clipboardData;
+      const colado = area ? String(area.getData('text') || '') : '';
+      if (!colado) return;
+      e.preventDefault();
+      alvo.textContent = orcUnitCelulaTexto(orcParseMoney(colado));
+      /* avisa o resto do módulo como se tivesse sido digitado */
+      alvo.dispatchEvent(new Event('input', { bubbles: true }));
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      const alvo = e.target;
+      if (!orcUnitCelula(alvo)) return;
+      if (e.key === 'Enter') {
+        /* confirma o valor e recalcula: sem isso a barra do total continuava
+           com o valor anterior até sair do campo */
+        e.preventDefault();
+        const numero = orcParseMoney(alvo.textContent || '');
+        alvo.textContent = orcUnitCelulaTexto(numero);
+        alvo.dispatchEvent(new Event('input', { bubbles: true }));
+        alvo.blur();
+        return;
+      }
+      /* Delete/Backspace que apagariam a célula inteira: o número vira 0 no
+         lugar de deixar a célula vazia (e o “R$” continua firme). */
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const selecionado = (function () {
+          const sel = window.getSelection && window.getSelection();
+          if (!sel) return false;
+          const texto = String(alvo.textContent || '').trim();
+          const marcado = String(sel.toString ? sel.toString() : '').trim();
+          if (sel.isCollapsed) return false;
+          if (marcado && marcado === texto) return true;   /* Ctrl+A dentro da célula */
+          /* seleção que cobre a célula inteira (alguns navegadores não devolvem
+             o texto quando a âncora é a própria <td>) */
+          return !!(sel.anchorNode && alvo.contains(sel.anchorNode) && texto.length <= 1);
+        })();
+        if (!selecionado) return;   /* apagando um dígito: fluxo normal */
+        e.preventDefault();
+        alvo.textContent = '0';
+        alvo.dispatchEvent(new Event('input', { bubbles: true }));
+        try {
+          const r = document.createRange();
+          r.selectNodeContents(alvo); r.collapse(false);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        } catch (_) {}
+      }
+    }, true);
+    document.addEventListener('blur', function (e) {
+      const alvo = e.target;
+      if (orcUnitCelula(alvo)) orcUnitAplicarTexto(alvo);
+    }, true);
+
+    /* V10.14 — mantém a célula do Valor Unitário só com o número.
+       Se estava “R$ 47,87” (ficha antiga) vira “47,87”, e o “R$” continua
+       aparecendo pela etiqueta fixa — nunca some. */
+    function orcUnitNormalizarCelula(el, numero) {
+      if (!el || !el.dataset || el.dataset.cifraoFixo !== '1') return;
+      const desejado = orcUnitCelulaTexto(numero);
+      const atual = String(el.textContent || '').trim();
+      if (atual === desejado) return;
+      const sel = window.getSelection && window.getSelection();
+      const dentro = sel && sel.anchorNode && el.contains(sel.anchorNode);
+      if (dentro && document.activeElement === el) return;  /* não mexe embaixo do cursor */
+      if (el.textContent !== desejado) el.textContent = desejado;
+    }
+
     // Helper to format currency
     function formatCurrency(val) {
       return "R$ " + val.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -2663,7 +2783,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
             <td contenteditable="true" class="col-tecido" data-v8-cell="${pageId}-${index}-tecido" oninput="syncCell(${pageIdx}, ${index}, 'tecido', this)" onblur="updatePreviewFromForm()">${tecidoHtml}</td>
             <td contenteditable="true" class="col-descricao" data-v8-cell="${pageId}-${index}-descricao" oninput="syncCell(${pageIdx}, ${index}, 'descricao', this)" onblur="updatePreviewFromForm()">${descricaoHtml}</td>
             <td contenteditable="true" class="col-qnt" data-v8-cell="${pageId}-${index}-qnt" oninput="syncCell(${pageIdx}, ${index}, 'qnt', this)">${item.qnt}</td>
-            <td contenteditable="true" class="col-unit" data-v8-cell="${pageId}-${index}-unit" oninput="syncCell(${pageIdx}, ${index}, 'unit', this)">${formatCurrency(item.unit)}</td>
+            <td contenteditable="true" class="col-unit celula-com-cifrao" data-v8-cell="${pageId}-${index}-unit" data-cifrao-fixo="1" oninput="syncCell(${pageIdx}, ${index}, 'unit', this)">${orcUnitCelulaTexto(item.unit)}</td>
             <td class="col-total" id="preview-item-total-${pageId}-${index}">${formatCurrency(total)}</td>
           `;
           previewTableBody.appendChild(row);
@@ -2798,7 +2918,10 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
     function syncCell(pageIdx, itemIdx, field, element) {
       if (isSyncing) return;
       
-      let rawText = element.innerText.trim();
+      /* V10.14 — innerText pode não existir (navegador antigo/teste); o
+         textContent dá o mesmo texto e nunca derruba a conta. */
+      const textoBruto = element.innerText != null ? element.innerText : element.textContent;
+      let rawText = String(textoBruto == null ? '' : textoBruto).trim();
       let html = element.innerHTML;
 
       const pageState = documentPages[pageIdx];
@@ -2808,7 +2931,13 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
         pageState.tableItems[itemIdx].qnt = parseInt(rawText) || 0;
         recalculateTotalsFromTable(pageIdx);
       } else if (field === 'unit') {
-        pageState.tableItems[itemIdx].unit = orcParseMoney(rawText);
+        const numero = orcParseMoney(rawText);
+        pageState.tableItems[itemIdx].unit = numero;
+        /* V10.14 — o cifrão é fixo (etiqueta do CSS): se a célula ficou com a
+           grafia antiga (“R$ 47,87”) ou com lixo, o texto é normalizado para
+           só o número. Isso não mexe no cursor: só troca o conteúdo quando a
+           pessoa não está com o campo em edição por dentro. */
+        orcUnitNormalizarCelula(element, numero);
         recalculateTotalsFromTable(pageIdx);
       } else {
         pageState.tableItems[itemIdx][field] = html;
@@ -3894,6 +4023,7 @@ window.orcImg = {
     <ul>
       <li>Preencha os campos do item na lista à esquerda (modelo, tecido, descrição, quantidade, valor). <kbd>Tab</kbd> pula para a próxima caixa e <kbd>Shift</kbd>+<kbd>Tab</kbd> volta — sem parar nos botões ⧉/✕. Na folha A4 vale o mesmo, de célula em célula. <kbd>Enter</kbd> também avança e, no último campo do item, cria um item novo.</li>
       <li>O <b>Total desta página</b> e o sinal (acima da lista) consideram apenas a <b>página selecionada</b>. Cada página é um orçamento independente.</li>
+      <li>O <b>R$</b> do <b>Valor Unitário</b> na folha é <b>fixo</b>: digite só o número. Apagar a célula inteira (<kbd>Ctrl</kbd>+<kbd>A</kbd> e <kbd>Backspace</kbd>) deixa <b>0</b> e o cifrão continua aparecendo na tela e na impressão.</li>
       <li>Para marcar um trecho, selecione o texto e use <b>Amarelo / Vermelho / Azul</b>.</li>
     </ul>
     <h4>Páginas</h4>
