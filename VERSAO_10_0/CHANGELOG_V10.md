@@ -12,6 +12,65 @@
 
 # VOOALTO V10 — Registro de alterações
 
+## V10.13.0 — Backup por cliente e ficha igual em todas as páginas (2026-11-30)
+
+**O pedido:** *“sistema de backup de ficha técnica deve me permitir salvar
+backups diferentes baseados no nome do cliente. assim posso criar varias
+fichas com o mesmo numero de pedido porém mudando só o nome”* e *“tudo que eu
+alterar dentro dessas informações DEVE atualizar pra todas as paginas
+simultaneamente”*.
+
+### 1. Backup POR CLIENTE (lista “Minhas fichas”)
+
+- O backup agora é identificado pelo **nome do cliente**, não pelo id da ficha
+  aberta nem pelo número do pedido.
+  - **mesmo cliente + Salvar** → **atualiza** o backup dele (não duplica);
+  - **outro cliente + Salvar** → **cria outro backup**. O número do pedido
+    pode repetir entre clientes — é exatamente o caso pedido: várias fichas
+    com o nº 3433, mudando só o nome;
+  - abrir o backup do “Cliente A”, trocar o nome para “Cliente B” e salvar
+    **não sobrescreve o A**: nasce o B ao lado, e o A continua como estava
+    (era o risco do comportamento antigo, que reaproveitava o registro).
+- Cada linha da lista mostra o **cliente** e, embaixo, **nº do pedido · data**
+  — dois clientes com o mesmo nº ficam distinguíveis de relance.
+- **⧉** na linha do backup faz uma **cópia** (outro cliente / outra versão) sem
+  tocar no original; **lápis** renomeia; **✕** exclui.
+- Nova caixa **Buscar por cliente ou nº** filtra a lista (sem caixa/acento),
+  e o filtro sobrevive ao próximo salvamento.
+- O prompt de salvar explica a regra (“o mesmo nome atualiza; outro nome cria
+  um backup novo”) e avisa quando o nome é diferente do backup aberto.
+- A nuvem de fichas salvas não sobrescreve mais **a ficha que está aberta na
+  tela** com uma versão vinda de outro aparelho (o que está em edição vence).
+
+### 2. O dado da ficha vale para TODAS as páginas, ao mesmo tempo
+
+- Já era espelhado da folha 1 para as páginas extras; agora também vale **no
+  sentido contrário**. Editar **nº, data de emissão, previsão de entrega,
+  aviso, separador (texto e tamanho), produção, entrada** ou o cliente direto
+  numa página extra leva o valor para a folha 1 e, de lá, para **todas as
+  outras páginas** na hora. A última edição manda — a ficha impressa nunca sai
+  com um dado diferente por folha.
+- `sincTodasPaginas` passou a levar também **nº, data, previsão, aviso e
+  separador** (antes só os dados do cliente), então a sincronia é imediata, sem
+  esperar o espelho de 150 ms.
+- Uma ficha com 2, 3… páginas, reaberta do `.json`/backup, sai com os dados
+  iguais em todas as folhas.
+- **O que continua sendo de cada página** (decisão confirmada com o usuário):
+  **cor, tipo de tecido, grade de tamanhos e arte**. São características da
+  peça daquela página; a página nova continua nascendo sem cor, sem tecido,
+  com a grade vazia e sem arte (o botão **Mesma grade** copia a grade quando as
+  duas folhas usam a mesma).
+
+### 3. Testes
+
+- Nova suíte `tests/test_backup_por_cliente_v10.js` (36 verificações): um
+  backup por cliente, mesmo nº em clientes diferentes, atualizar × criar,
+  trocar o nome preservando o anterior, ⧉, busca, espelho nos dois sentidos
+  (cliente, nº, data, previsão, aviso, separador, produção, entrada), cor/
+  tecido/grade independentes e a ficha de 3 páginas reaberta.
+- Suítes antigas da ficha (`test_espelho_p1`, `test_pagina_nova`,
+  `test_minhas_fichas`, `test_texto_rico`) seguem passando sem mudança.
+
 ## V10.12.0 — Imagens na folha do Orçamento: arraste, solte, e sai no PDF/PNG (2026-11-23)
 
 **O pedido:** *“a gente joga a imagem la e onde ela ficar ela sai no pdf final

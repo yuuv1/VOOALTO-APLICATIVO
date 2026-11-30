@@ -18,7 +18,9 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 HEALTH_PATH = "/__vooalto_health"
-HOST = "127.0.0.1"
+# Uso normal: 127.0.0.1 (só este computador). Para ver o app numa prévia ou de
+# outro aparelho da rede: VOOALTO_HOST=0.0.0.0.
+HOST = os.environ.get("VOOALTO_HOST") or "127.0.0.1"
 
 
 def ler_identidade() -> dict:
@@ -88,7 +90,8 @@ class VooaltoHandler(SimpleHTTPRequestHandler):
             hostname = urlsplit("//" + self.headers.get("Host", "")).hostname
         except ValueError:
             hostname = None
-        if hostname not in {"localhost", "127.0.0.1", "::1"}:
+        locais = {"localhost", "127.0.0.1", "::1"}
+        if hostname not in locais and HOST in {"127.0.0.1", "localhost"}:
             self.send_error(403, "Local requests only")
             return False
         return True
