@@ -70,7 +70,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   t('CSS pinta o “R$” fora do texto editável', () => {
     const css = [...d.querySelectorAll('style')].map(s => s.textContent).join('\n');
     const bloco = css.slice(css.indexOf('.celula-com-cifrao'));
-    return bloco.includes('content: "R$"') && bloco.includes('pointer-events: none');
+    return bloco.includes('content: "R$') && bloco.includes('pointer-events: none');
   });
   t('impressão mantém a etiqueta (não é escondida no @media print)', () => {
     const css = [...d.querySelectorAll('style')].map(s => s.textContent).join('\n');

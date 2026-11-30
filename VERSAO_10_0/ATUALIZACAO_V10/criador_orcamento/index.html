@@ -902,13 +902,8 @@
        Backspace/Delete, colar ou formatar não consegue tirá-lo. Antes ele era
        texto comum dentro da célula e, ao repassar o valor, sumia — a coluna
        ficava sem o R$ e o impresso saía ambíguo. */
-    .col-unit.celula-com-cifrao { position: relative; padding-left: 18px; }
     .col-unit.celula-com-cifrao::before {
-      content: "R$";
-      position: absolute;
-      left: 4px;
-      top: 50%;
-      transform: translateY(-50%);
+      content: "R$ ";
       font-weight: 700;
       color: #000000;
       pointer-events: none;   /* o clique no “R$” cai na célula e abre o cursor */
