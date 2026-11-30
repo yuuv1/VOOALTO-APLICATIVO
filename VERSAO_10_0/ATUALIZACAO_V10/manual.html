@@ -238,6 +238,7 @@ footer.ft{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 0 0
       <li><b>No celular (sem mouse) e no teclado</b>: <b>toque</b> na plaquinha (ou <kbd>Tab</kbd> até ela) para a faixa abrir e ficar aberta; um toque fora dela fecha. <b>Clique</b> na plaquinha também deixa a faixa <b>fixa</b> aberta, para dar tempo de escolher a página com calma.</li>
       <li><b>A página nova nasce limpa</b>: ela <b>não copia a cor, o tipo de tecido nem a imagem (arte)</b> da página anterior — cada página tem as suas cores e o seu tecido. O que ela herda é a ficha (nº, data, previsão, separador, títulos, aviso, medidas e produção). Para levar a arte da página anterior, use o <b>⧉ duplicar</b> na régua.</li>
       <li><b>Cada página tem o seu texto</b>: o <b>tipo de tecido</b> e o <b>título</b> da seção (“TIPO DE TECIDO”, “CORES DO TECIDO”) são de cada página — alterar na página 2 não altera a página 1. A <b>mini barra de formatação</b> (negrito, itálico, tamanho, cor, destaque, limpar) aparece em <b>todas as páginas</b> e em <b>todos os campos digitáveis</b>: selecione o texto e a barrinha aparece logo acima dele. <kbd>Ctrl</kbd>+<kbd>A</kbd> pega o texto inteiro do campo.</li>
+      <li><b>O que é da ficha vale para TODAS as páginas ao mesmo tempo</b>: cliente (nome, CPF/CNPJ, vendedor, telefone, endereço, cidade, CEP), <b>nº</b>, <b>data de emissão</b>, <b>previsão de entrega</b>, <b>aviso</b>, <b>separador</b>, <b>produção</b>, <b>entrada</b> e <b>medidas</b>. Alterou em qualquer página — a folha 1 ou a 2, 3… — o valor vai para todas, na hora. Assim a ficha impressa nunca sai com um dado diferente em cada folha. <b>Cor, tipo de tecido e grade de tamanhos</b> continuam sendo de cada página (é o que muda de uma peça para outra); a arte também.</li>
       <li>A página nova usa a <b>mesma grade de tamanhos da anterior</b> (caso raro)? Clique no <b>Mesma grade</b>, o botão pequeno na lateral da grade — ele copia os números da página anterior (a folha 1 para a página 2, a 2 para a 3…).</li>
       <li>Na faixa de baixo (estilo Canva) clique numa miniatura para ir até ela e <b>arraste para reordenar</b>. A faixa só aparece com o mouse em cima (ou fixa, se você tocar na plaquinha) — o <b>✕</b> na miniatura apaga a página e o <b>⧉</b> duplica.</li>
       <li>As ferramentas da página (imagem, texto, seta, retângulo, círculo, camadas, cores e estúdio do mockup) estão na <b>régua ao lado da folha</b> — a que mostra “Pág. 1”, “Pág. 2”… No fim dela ficam o <b>⧉</b> (duplica a página inteira — campos, grade, medidas, produção e artes) e o <b>✕</b> (apaga a página).</li>
@@ -246,7 +247,8 @@ footer.ft{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 0 0
     <h3>Salvar, baixar e começar outra</h3>
     <ul>
       <li><b>Salvo HH:MM</b> (com um ponto verde) na barra lateral é a hora da última gravação automática. Se aparecer <b>não salvou</b> com o ponto vermelho, o navegador está sem espaço: exporte o backup.</li>
-      <li><b>Salvar ficha</b> (botão rosa fixo no pé do menu) guarda na lista <b>Minhas fichas</b>. Salvar de novo <b>atualiza a mesma ficha</b> em vez de criar outra.</li>
+      <li><b>Salvar ficha</b> (botão rosa fixo no pé do menu) guarda um backup na lista <b>Minhas fichas</b> <b>com o nome do cliente</b>. O mesmo cliente salvo de novo <b>atualiza</b> aquele backup; <b>outro nome cria outro backup</b> — então dá para ter <b>várias fichas com o mesmo número de pedido</b> mudando só o cliente. O cliente anterior nunca é sobrescrito: abra o backup dele, troque o nome e salve, e nasce uma ficha nova ao lado.
+        Cada linha da lista mostra o <b>cliente</b> e, embaixo, o <b>nº do pedido + a data</b>; o <b>⧉</b> ao lado do nome faz uma <b>cópia</b> daquele backup, o <b>lápis</b> renomeia e o <b>✕</b> exclui. A caixinha <b>Buscar por cliente ou nº</b> filtra a lista.</li>
       <li><b>Baixar (escolher páginas)</b> gera o PDF só com as páginas marcadas; <b>PDF</b> imprime pelo navegador (também serve <kbd>Ctrl</kbd>+<kbd>P</kbd>); <b>PNG</b> salva a página atual como imagem.</li>
       <li><b>Nova ficha</b> salva a atual (se tiver conteúdo), <b>apaga as páginas extras</b> — a ficha nova sempre começa com uma página só — e avança o número.</li>
     </ul>
@@ -258,6 +260,7 @@ footer.ft{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 0 0
     <p>Abre pela aba <b>💰 Orçamento</b> no topo. O editor fica à esquerda e a folha A4 à direita, atualizando na hora.</p>
     <ul>
       <li><b>Itens</b> — descrição, quantidade, valor unitário e total automático. <b>Enter</b> pula para o próximo campo; há botão para <b>duplicar item</b>.</li>
+      <li><b>O “R$” do Valor Unitário é fixo</b> — na folha A4 o cifrão faz parte da coluna: você digita só o número e o <b>R$</b> continua ali, mesmo apagando tudo com <kbd>Backspace</kbd> ou selecionando a célula inteira. Colar “R$ 1.234,56” aproveita apenas o número, e sair do campo vazio deixa <b>0</b> (nunca em branco). Todo valor repassado ou impresso sai sempre identificado.</li>
       <li><b>Total geral</b> em tempo real, com campo de <b>destaques/observações</b>.</li>
       <li><b>Sinal da produção</b> — logo abaixo do Total geral, mostra <b>exatamente 50% do total</b> e acompanha os itens. A <b>porcentagem</b> pode mudar (25%, 30%…) e, nos casos raros, <b>digite o valor por cima</b> para fixar (o botão <b>↺</b> volta a calcular pela porcentagem). Na <b>folha A4</b>, a barra <b>SINAL DA PRODUÇÃO</b> fecha a proposta logo abaixo do TOTAL — e sai na impressão/PDF (em várias páginas, só na última).</li>
       <li><b>Páginas</b> — adicione quantas precisar; cada uma tem sua própria tabela.</li>
@@ -329,7 +332,7 @@ footer.ft{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 0 0
     <table>
       <tr><th>O quê</th><th>Onde fica</th><th>Para que serve</th></tr>
       <tr><td><b>Salvamento automático</b></td><td>localStorage deste navegador</td><td>Não perder o que está em edição se a aba fechar ou o computador desligar.</td></tr>
-      <tr><td><b>Minhas fichas</b> / rascunhos do orçamento</td><td>IndexedDB deste navegador</td><td>Voltar a uma ficha ou orçamento antigo pelo próprio sistema.</td></tr>
+      <tr><td><b>Minhas fichas</b> / rascunhos do orçamento</td><td>IndexedDB deste navegador</td><td>Voltar a um backup ou orçamento antigo pelo próprio sistema. Na Ficha, cada <b>cliente</b> é um backup: o mesmo nome atualiza, outro nome cria outro (o nº do pedido pode repetir).</td></tr>
       <tr><td><b>Backup Completo (.json)</b></td><td>Arquivo único no seu computador</td><td>Guarda <b>tudo de uma vez</b> — todas as fichas de <b>Minhas fichas</b> (com fotos e artes), rascunho atual e anterior da Ficha Técnica, todos os rascunhos de orçamento, o estado do contrato, clientes e preferências.</td></tr>
     </table>
     <div class="tip warn">💡 <b>Central de Backup Completo:</b> clique em <b>💾 Backup</b> na barra superior (ou em <b>Exportar tudo (com rascunhos)</b> na Ficha / Orçamento) para baixar um único arquivo <b>.json</b> com todos os seus trabalhos e rascunhos. Ao importar, escolha <b>Mesclar</b> para somar ao que já está salvo sem perder nada (inclusive rascunhos em edição) ou <b>Substituir tudo</b> para restaurar exatamente o estado do arquivo.</div>
@@ -386,6 +389,11 @@ footer.ft{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 0 0
     <details>
       <summary>A ficha fechou sozinha / o navegador travou. Perdi o trabalho?</summary>
       <p>Não. A ficha em edição é gravada a cada instante (<b>💾 Salvo HH:MM</b>). Reabra o sistema e ela volta de onde parou. Se quiser uma cópia nomeada, use <b>💾 Salvar ficha</b>.</p>
+    </details>
+
+    <details>
+      <summary>Preciso de duas fichas com o MESMO número de pedido, mudando só o cliente. Dá?</summary>
+      <p>Dá. Cada backup é identificado pelo <b>nome do cliente</b>, não pelo número do pedido. Salve o primeiro cliente, troque o nome na ficha (e o que mais mudar) e clique em <b>Salvar ficha</b> de novo: como o nome é outro, nasce um <b>backup novo</b> e o do cliente anterior fica guardado como estava. Na lista <b>Minhas fichas</b> os dois aparecem com o mesmo “Nº” e clientes diferentes — use a busca para achar um ou outro.</p>
     </details>
 
     <details>

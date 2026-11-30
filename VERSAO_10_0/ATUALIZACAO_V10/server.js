@@ -6,7 +6,9 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname);
-const HOST = '127.0.0.1';
+/* Uso normal: 127.0.0.1 (só este computador, como sempre foi). Para ver o app
+   numa prévia/hospedagem (ou de outro aparelho da rede), VOOALTO_HOST=0.0.0.0. */
+const HOST = process.env.VOOALTO_HOST || '127.0.0.1';
 /* V9.1.2 — identidade em UM lugar (version.json), lida pelos dois servidores.
    Antes o número estava copiado em server.js, server.py e package.json, e o
    health check compara a versão EXATA: quando um deles atrasava, o .bat
@@ -256,7 +258,9 @@ function startServer({ port = PORT, shouldOpen = SHOULD_OPEN } = {}) {
   server.listen(port, HOST, () => {
     console.log('====================================================');
     console.log('  Vooalto V10 ativo em: ' + url);
-    console.log('  Este servidor aceita conexoes somente deste computador.');
+    console.log(HOST === '127.0.0.1'
+      ? '  Este servidor aceita conexoes somente deste computador.'
+      : '  Servidor aberto em ' + HOST + ' (VOOALTO_HOST) — acessivel pela rede/previa.');
     console.log('  Minimize esta janela; mantenha-a aberta durante o uso.');
     console.log('====================================================');
     if (shouldOpen) openBrowser(url);

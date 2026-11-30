@@ -73,7 +73,9 @@ function stubs(w, erros) {
     casos.forEach(([entrada, esperado]) => { if (orcParseMoney(entrada) !== esperado) ruinsOrc.push([entrada, orcParseMoney(entrada), esperado]); });
     ok('orçamento: orcParseMoney responde igual ao parseBRL da ficha', ruinsOrc.length === 0, ruinsOrc);
     ok('orçamento: a célula da folha A4 usa orcParseMoney (não apaga mais o ponto)',
-      /syncCell[\s\S]{0,700}pageState\.tableItems\[itemIdx\]\.unit = orcParseMoney\(rawText\)/.test(orcHtml) &&
+      /* V10.14 — o valor lido passa por orcParseMoney antes de ir para o estado
+         (o R$ da célula virou etiqueta fixa, então o leitor recebe só o número) */
+      /syncCell[\s\S]{0,900}orcParseMoney\(rawText\)[\s\S]{0,200}tableItems\[itemIdx\]\.unit\s*=/.test(orcHtml) &&
       !/unit = parseFloat\(clean\)/.test(orcHtml));
     ok('orçamento: total da linha sai com 2 casas (1234,57 e não 1.234,568)',
       /toLocaleString\('pt-BR',\{minimumFractionDigits:2,maximumFractionDigits:2\}\)/.test(orcHtml));

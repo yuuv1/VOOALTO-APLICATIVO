@@ -149,6 +149,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
 font-size:9px;font-weight:800;color:var(--sb-t3);
 letter-spacing:1.7px;text-transform:uppercase;
 padding:15px 14px 3px;white-space:nowrap;overflow:hidden;
+display:flex;align-items:center;gap:2px;
 }
 .sb-section-desc{
 font-size:9.5px;font-weight:500;color:var(--sb-t2);
@@ -347,6 +348,13 @@ transition:background .13s,border-color .13s;
 
 /* ═══ LISTA "MINHAS FICHAS" ═══ */
 #v8FichasList{max-height:172px;overflow-y:auto;padding:0 10px 2px;display:flex;flex-direction:column;gap:3px}
+.sb-section-title .sb-badge-v13{margin-left:4px;font-size:7px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:var(--ro,#D4187A);border-radius:999px;padding:1px 6px;vertical-align:middle}
+/* V10.13 — busca dos backups (por cliente ou nº do pedido) */
+.sb-busca{display:flex;align-items:center;gap:5px;margin:0 10px 4px;padding:4px 7px;border:1px solid var(--sb-line,#E2E8F0);border-radius:8px;background:var(--sb-bg-2,rgba(148,163,184,.10))}
+.sb-busca svg{width:11px;height:11px;flex:none;fill:none;stroke:var(--sb-t3,#94A3B8);stroke-width:2.2;stroke-linecap:round}
+.sb-busca input{flex:1;min-width:0;border:none;background:transparent;outline:none;font-family:inherit;font-size:10px;color:var(--sb-t1,#0F172A)}
+.sb-busca input::-webkit-search-cancel-button{display:none}
+.sb-busca button{border:none;background:transparent;cursor:pointer;color:var(--sb-t3,#94A3B8);font-size:10px;line-height:1;padding:2px}
 #v8FichasList::-webkit-scrollbar{width:6px}
 #v8FichasList::-webkit-scrollbar-thumb{background:var(--v10-line-2);border-radius:6px}
 .sb-ficha{
@@ -1278,8 +1286,13 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
 
     <!-- ─── MINHAS FICHAS ─── -->
     <div class="sb-section">
-      <div class="sb-section-title">Minhas fichas</div>
-      <div class="sb-section-desc">Salve para reabrir depois — tudo fica neste navegador</div>
+      <div class="sb-section-title">Minhas fichas <span class="sb-badge-v13" title="Cada backup é identificado pelo nome do cliente">1 por cliente</span></div>
+      <div class="sb-section-desc">Um backup por <b>cliente</b>: o mesmo nome atualiza, outro nome cria outro — o nº do pedido pode repetir</div>
+      <div class="sb-busca">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <input type="search" id="v8FichaBusca" placeholder="Buscar por cliente ou nº" oninput="v8BuscaFicha()" title="Filtra a lista de backups pelo nome do cliente ou pelo número do pedido">
+        <button type="button" onclick="v8LimparBuscaFicha()" title="Limpar a busca">✕</button>
+      </div>
       <div id="v8FichasList"></div>
       <div class="sb-divider"></div>
       <button class="sb-btn sb-btn-primary" id="btnExportarTudoFicha" onclick="exportarBackupCompletoV8()" title="Baixar um único arquivo .json com TODAS as fichas salvas, imagens, rascunhos em andamento e orçamentos">
@@ -1329,7 +1342,7 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
       <button class="sb-iconbtn push" onclick="abrirAjudaFicha()" title="Ajuda da Ficha Técnica"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
     </div>
 
-    <button class="sb-save" onclick="v8SalvarFicha()" title="Salvar esta ficha na lista Minhas fichas (para reabrir depois)">
+    <button class="sb-save" onclick="v8SalvarFicha()" title="Salvar o backup deste cliente em Minhas fichas — o mesmo cliente atualiza o backup; outro cliente cria um novo (o nº do pedido pode repetir)">
       <svg viewBox="0 0 24 24"><use href="#i-save"/></svg>
       <span class="sb-save-label">Salvar ficha</span>
       <span class="ficha-readiness" id="fichaReadiness">verificando…</span>
@@ -2270,7 +2283,7 @@ ${[...Array(7)].map(()=>`<td><input class="gi" data-g="${pid}i" type="text" inpu
 </tbody></table>
 </div>
 <div class="pecas-card"><div class="pecas-lbl">Total<br>de Peças</div><div class="pecas-num" id="totalPecas_${pid}">—</div></div>
-<button type="button" class="grade-copiar" id="gradeCopiar_${pid}" onclick="copiarGradePaginaAnterior('${pid}')" title="A grade desta página nasce vazia. Se ela usa a MESMA grade de tamanhos da página anterior (caso raro), clique aqui para copiar os números.">
+<button type="button" class="grade-copiar" id="gradeCopiar_${pid}" onclick="copiarGradePaginaAnterior('${pid}')" title="A grade de tamanhos desta página nasce vazia. Se ela usa a MESMA grade da página anterior (caso raro), clique aqui para copiar os números.">
 <svg viewBox="0 0 24 24"><use href="#i-swap"/></svg><span>Mesma<br>grade</span></button>
 </div></div></div>
 
@@ -2406,6 +2419,14 @@ campos.forEach(c=>{
 const src=$('dc_'+c),dst=$('syn_'+c+'_'+p.id);
 if(src&&dst)dst.innerHTML=src.innerHTML;
 });
+/* V10.13 — nº, data, previsão, aviso e separador: a ficha é uma só. Antes
+   quem digitava direto na página 2 ficava com um valor só ali (a folha 1 é
+   que era a origem). Agora a última edição manda e vale para todas.
+   (O espelho de 150 ms também cuida disso; aqui é a garantia imediata.) */
+P1_CAMPOS_ESPELHADOS.forEach(id=>{
+const src=$(id),dst=$(id+'_'+p.id);
+if(src&&dst&&dst.value!==src.value)dst.value=src.value;
+});
 // Logo is fixed, no sync needed
 });
 paginas.filter(p=>p.tipo==='branca').forEach(p=>{sincLogoParaBranca(p);});
@@ -2512,11 +2533,110 @@ function espelharCamposP1(p){
   }
 }
 
-/* V10.7 — a grade de produção NÃO é mais espelhada: cada página tem a sua,
-   e a página nova nasce com ela vazia. Quando as duas folhas usam a mesma
-   grade (caso raro), o botão “Mesma grade” na lateral da grade copia os
-   números da página anterior (copiarGradePaginaAnterior). Os demais dados —
-   dados do cliente, produção, entrada, nº da ficha — continuam espelhados. */
+/* V10.13 — O DADO DA FICHA É UM SÓ, EM TODAS AS PÁGINAS.
+
+   O pedido: *“tudo que eu alterar dentro dessas informações DEVE atualizar
+   pra todas as páginas simultaneamente”*. Tudo o que é da FICHA já era
+   espelhado da folha 1 para as páginas extras (dados do cliente, nº, data,
+   previsão, aviso, separador, produção, entrada e medidas) — mas só no
+   sentido folha 1 → extras. O que mudou aqui:
+
+     1. o caminho de VOLTA: editar o nº, a data, a previsão, o aviso, o
+        separador, o cliente, a produção ou a entrada direto numa página
+        extra leva o valor para a folha 1 e, de lá, para as outras. A última
+        edição manda — a ficha impressa nunca sai com um dado em cada página;
+     2. `sincTodasPaginas` passou a levar também nº, data, previsão, aviso e
+        separador (antes só o cliente), então o espelho que roda ao digitar
+        já cobre a ficha inteira.
+
+   O que NÃO é da ficha e continua sendo de CADA página (decisão confirmada
+   com o usuário): a paleta de CORES, o TIPO DE TECIDO, a GRADE de tamanhos e
+   a arte (imagens/camadas) — são características da PEÇA daquela página, e a
+   ficha de duas peças de tecidos diferentes precisa disso. Por isso a página
+   nova nasce sem cor, sem tecido e com a grade vazia (paginaNovaLimpa; o
+   botão “Mesma grade” copia a grade quando as duas folhas usam a mesma). */
+
+/* ── caminho de volta (V10.13) ─────────────────────────────────────────── */
+const ESPELHO_INVERSO_V10=['fichaNum','fichaData','previsao','sepTxt','avisoTxt','sepFS','entradaVal'];
+function _pidDaPaginaV10(el){
+  const folha=el&&el.closest?el.closest('.folha'):null;
+  if(!folha||folha.id==='folha1')return null;
+  return folha.id.replace(/^folha_/,'')||null;
+}
+function _eEspelhoInverso(t){
+  if(!t||typeof t.closest!=='function')return null;
+  const pid=_pidDaPaginaV10(t);
+  if(!pid)return null;
+  if(t.closest&&t.closest('#prodLinhas_'+pid))return {pid:pid,campo:'prod'};
+  if(t.id&&ESPELHO_INVERSO_V10.indexOf(t.id.replace(new RegExp('_'+pid+'$'),''))>=0){
+    return {pid:pid,campo:t.id.replace(new RegExp('_'+pid+'$'),'')};
+  }
+  return null;
+}
+/* A produção da página extra vira a da folha 1 (mesmas linhas, mesmos
+   valores); as outras páginas acertam no espelho normal. */
+function espelharProducaoInverso(pid){
+  const origem=[...document.querySelectorAll('#prodLinhas_'+pid+' tr')].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value));
+  const tb=$('prodLinhas');if(!tb)return false;
+  const atuais=[...tb.querySelectorAll('tr')];
+  if(atuais.length!==origem.length){
+    tb.innerHTML='';linhaId=0;
+    origem.forEach(r=>criarLinha(r[0]||'',r[1]||'',r[2]||''));
+  }else{
+    atuais.forEach((tr,idx)=>tr.querySelectorAll('input').forEach((inp,c)=>{
+      if(origem[idx]&&origem[idx][c]!==undefined)inp.value=origem[idx][c];
+    }));
+  }
+  document.querySelectorAll('#prodLinhas tr').forEach(tr=>{const id=tr.id.replace('ln_','');if(id)recalcL(parseInt(id,10))});
+  calcTotal();
+  return true;
+}
+function espelhoInversoV10(t){
+  const alvo=_eEspelhoInverso(t);
+  if(!alvo)return false;
+  const pid=alvo.pid;
+  if(alvo.campo==='prod'){espelharProducaoInverso(pid);return true}
+  if(alvo.campo==='entradaVal'){
+    /* a entrada é um valor com máscara: o espelho leva o texto já formatado
+       (senão a folha 1 recebia o que estava sendo digitado, não o valor) */
+    const src=$('entradaVal_'+pid),dst=$('entradaVal');
+    if(!src||!dst)return false;
+    if(dst.value!==src.value)dst.value=src.value;
+    try{calcEntrada();}catch(e){}
+    try{if(typeof rfEspelhar==='function')rfEspelhar('entradaVal_'+pid,'entradaVal')}catch(e){}
+    return true;
+  }
+  if(alvo.campo==='sepFS'){
+    const src=$('sepFS_'+pid),dst=$('sepFontSize');
+    if(src&&dst){dst.value=src.value;aplicarSepFontSizeP1();}
+    return true;
+  }
+  const src=$(alvo.campo+'_'+pid),dst=$(alvo.campo);
+  if(!src||!dst)return false;
+  if(dst.value!==src.value)dst.value=src.value;
+  try{if(typeof rfEspelhar==='function')rfEspelhar(alvo.campo+'_'+pid,alvo.campo)}catch(e){}
+  /* o nº digitado numa página extra é o nº da ficha: guarda e agenda a
+     reserva na nuvem como se tivesse sido digitado na folha 1 */
+  if(alvo.campo==='fichaNum'){try{salvarNum();}catch(e){}}
+  return true;
+}
+/* Um campo da FICHA foi editado numa página extra: leva para a folha 1 e
+   redistribui. (Cor, tecido e grade não entram aqui: são de cada página.) */
+function fichaSyncDaPaginaExtra(t){
+  if(!_pidDaPaginaV10(t))return false;
+  if(!espelhoInversoV10(t))return false;
+  try{atualizarRodapes();}catch(e){}
+  espelharAgendar();
+  return true;
+}
+['input','change'].forEach(evt=>{
+  document.addEventListener(evt,e=>{
+    const t=e.target;
+    if(!t||!t.closest||!t.closest('.folha'))return;
+    if(t.closest('#folha1'))return;
+    fichaSyncDaPaginaExtra(t);
+  },true);
+});
 
 /* Tabela de medidas (feminino / masculino). */
 function espelharMedidasP1(p){
@@ -8007,6 +8127,11 @@ function v8DadosFichaAtual(nome){
   data._numFicha = ($('fichaNum') ? $('fichaNum').value : '') || '';
   return data;
 }
+/* O nome do cliente como está na ficha (é a identidade do backup). */
+function v8NomeClienteV10(){
+  const el=$('dc_nome');
+  return el?String(el.textContent||'').replace(/\s+/g,' ').trim():'';
+}
 function v8SugestaoNomeFicha(){
   const nomeCliente = ($('dc_nome') ? ($('dc_nome').textContent||'').trim() : '') || '';
   const numFicha = ($('fichaNum') ? $('fichaNum').value : '') || '';
@@ -8561,6 +8686,11 @@ function restaurarDeJSON(d) {
     });
   }
   calcTotal(); salvarNum();
+  /* V10.13 — ficha reaberta: nº, data, previsão, aviso, separador e produção
+     de todas as páginas já voltam batendo com a folha 1 (a página extra pode
+     ter sido salva antes com um dado antigo). Cor, tecido e grade continuam
+     sendo de cada página (v7AplicarPaginaSalva devolve os delas). */
+  try{sincronizarPaginasExtra();}catch(e){}
   if(typeof v7Renumerar==='function')v7Renumerar();
   if(typeof renderPageStrip==='function')renderPageStrip();
   if(typeof atualizarRodapes==='function')atualizarRodapes();
@@ -9117,6 +9247,8 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
      custa ~120 bytes por ficha, então o teto subiu para 1000 e, se ainda
      assim estourar, o usuário é avisado em vez de perder o acesso. */
   const MAX=1000;
+  /* V10.13 — filtro da lista de backups (some com o que não casa). */
+  const V8_BUSCA_KEY='vooalto_fichas_busca_v13';
 
   function toastSafe(msg,tipo=''){try{toast(msg,tipo)}catch(e){alert(msg)}}
   function esc(str){return String(str==null?'':str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
@@ -9197,6 +9329,11 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
     await migrarAntigos();
     const box=document.getElementById('v8FichasList');
     if(!box)return;
+    /* devolve ao campo a última busca usada (o valor não é apagado ao salvar) */
+    try{
+      const campo=document.getElementById('v8FichaBusca');
+      if(campo&&campo.value===''){const g=localStorage.getItem(V8_BUSCA_KEY);if(g)campo.value=g;}
+    }catch(e){}
     const itens=getMeta();
     if(!itens.length){
       box.innerHTML='<div class="sb-empty">Nenhuma ficha salva ainda.<br>Use <b>Salvar ficha</b> no rodapé.</div>';
@@ -9206,16 +9343,44 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
        ficam em ícones que só aparecem no hover — antes eram três botões
        de texto por linha, o que poluía a lista e encolhia o nome. */
     const ic=n=>'<svg viewBox="0 0 24 24"><use href="#i-'+n+'"/></svg>';
-    box.innerHTML=itens.map(d=>{
+    /* V10.13 — a lista é de BACKUPS POR CLIENTE: cada linha mostra o cliente
+       e, ao lado, o nº do pedido + a data. Dois clientes com o mesmo nº
+       ficam distinguíveis de relance. A busca (v8BuscaFicha) é aplicada
+       aqui, para não perder o filtro a cada salvamento. */
+    const busca=normNomeFicha(v8BuscaAtual());
+    const visiveis=busca?itens.filter(d=>normNomeFicha(d.name).indexOf(busca)>=0||String(d.num||'').indexOf(busca)>=0):itens;
+    if(!visiveis.length){
+      box.innerHTML='<div class="sb-empty">Nenhum backup com “'+esc(v8BuscaAtual())+'”.</div>';
+      return;
+    }
+    box.innerHTML=visiveis.map(d=>{
       const atual=d.id===v8FichaAtualId;
-      return '<div class="sb-ficha'+(atual?' aberta':'')+'" title="Abrir: '+esc(d.name)+'" onclick="v8AbrirFicha(\''+esc(d.id)+'\')">'
-        +'<div class="sb-ficha-txt"><b>'+esc(d.name)+'</b><small>'+esc(d.date||'')+'</small></div>'
+      const num=String(d.num||'').trim();
+      const detalhe=[num?'Nº '+num:'',d.date||''].filter(Boolean).join(' · ');
+      return '<div class="sb-ficha'+(atual?' aberta':'')+'" title="Abrir o backup de '+esc(d.name)+'" onclick="v8AbrirFicha(\''+esc(d.id)+'\')">'
+        +'<div class="sb-ficha-txt"><b>'+esc(d.name)+'</b><small>'+esc(detalhe)+'</small></div>'
         +'<div class="sb-ficha-act">'
-        +'<button title="Renomear" onclick="event.stopPropagation();v8RenomearFicha(\''+esc(d.id)+'\')">'+ic('pen')+'</button>'
-        +'<button title="Excluir esta ficha" class="del" onclick="event.stopPropagation();v8ExcluirFicha(\''+esc(d.id)+'\')">'+ic('x')+'</button>'
+        +'<button title="Renomear o backup" onclick="event.stopPropagation();v8RenomearFicha(\''+esc(d.id)+'\')">'+ic('pen')+'</button>'
+        +'<button type="button" title="Fazer uma cópia deste backup (novo cliente, mesmo pedido)" onclick="event.stopPropagation();v8DuplicarFicha(\''+esc(d.id)+'\')">⧉</button>'
+        +'<button title="Excluir este backup" class="del" onclick="event.stopPropagation();v8ExcluirFicha(\''+esc(d.id)+'\')">'+ic('x')+'</button>'
         +'</div></div>';
     }).join('');
   }
+  /* Busca da lista (o campo fica na barra lateral). */
+  function v8BuscaAtual(){
+    const el=document.getElementById('v8FichaBusca');
+    return el?String(el.value||'').replace(/\s+/g,' ').trim():'';
+  }
+  window.v8BuscaFicha=async function(){
+    try{localStorage.setItem(V8_BUSCA_KEY,v8BuscaAtual())}catch(e){}
+    await listar();
+  };
+  window.v8LimparBuscaFicha=async function(){
+    const el=document.getElementById('v8FichaBusca');
+    if(el)el.value='';
+    try{localStorage.removeItem(V8_BUSCA_KEY)}catch(e){}
+    await listar();
+  };
 
   /* ── Ações expostas para os botões ── */
   window.v8FichasSalvar=async function(opts){
@@ -9227,29 +9392,54 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
     if(opts.semPerguntar&&opts.nome){nome=opts.nome}
     else if(opts.nome){nome=opts.nome}
     else{
-      nome=prompt(v8FichaAtualId?'Salvar a ficha (atualiza o mesmo registro) — nome:':'Nome da ficha:',sugestao);
+      const jaExiste=!!(v8FichaAtualId&&getMeta().some(m=>m.id===v8FichaAtualId));
+      nome=prompt(
+        'Nome do backup (o nome do CLIENTE):\n'+
+        '• o mesmo nome atualiza aquele backup;\n'+
+        '• outro nome cria um backup novo — o nº do pedido pode repetir.',sugestao);
       if(nome===null)return false;
       nome=(nome||'').trim();
-      if(!nome){toastSafe('⚠ Dê um nome para a ficha.','erro');return false}
-    }
-    let id=v8FichaAtualId||('d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7));
-    /* V10.4 — rascunho com o MESMO nome é substituído pela nova versão:
-       reaproveita o registro do mesmo nome e apaga os demais duplicados,
-       em vez de criar mais uma cópia na lista. */
-    {
-      const alvo=normNomeFicha(nome);
-      const iguais=getMeta().filter(m=>m.id!==id&&normNomeFicha(m.name)===alvo);
-      if(iguais.length){
-        const manterId=iguais[0].id;
-        for(const m of iguais){if(m.id!==manterId){try{await delData(m.id)}catch(e){}}}
-        if(id!==manterId){try{await delData(id)}catch(e){}}
-        id=manterId;
+      if(!nome){toastSafe('⚠ Dê um nome para o backup.','erro');return false}
+      /* avisa quando o nome não é o do registro aberto: nada é perdido */
+      const aberto=jaExiste?getMeta().find(m=>m.id===v8FichaAtualId):null;
+      if(aberto&&normNomeFicha(aberto.name)!==normNomeFicha(nome)){
+        toastSafe('⧉ Backup novo: '+nome+' (o de “'+aberto.name+'” fica guardado)','',4200);
       }
     }
+    /* ══ V10.13 — O BACKUP É POR CLIENTE ═══════════════════════════════════
+       O pedido: *“salvar backups diferentes baseados no nome do cliente.
+       assim posso criar várias fichas com o mesmo número de pedido porém
+       mudando só o nome”*.
+
+       Regra nova (a que o usuário escolheu):
+         • o registro é achado pelo NOME do cliente, não pelo id da ficha
+           aberta nem pelo número do pedido;
+         • salvar de novo com o mesmo nome ATUALIZA aquele backup (o número
+           do pedido pode repetir entre clientes diferentes — não colide);
+         • trocou o nome e clicou em Salvar? Vira um backup NOVO e o do
+           cliente anterior fica guardado como estava (era o caso de abrir a
+           ficha do “Cliente A”, trocar para “Cliente B” e salvar);
+         • o botão “Nova ficha” também parte do nome: com outro cliente, é
+           outra ficha, mesmo que o nº do pedido seja o mesmo. */
+    const alvo=normNomeFicha(nome);
+    const porNome=getMeta().filter(m=>normNomeFicha(m.name)===alvo);
+    const aberto=v8FichaAtualId?getMeta().find(m=>m.id===v8FichaAtualId):null;
+    const clienteAtual=normNomeFicha(v8NomeClienteV10());
+    /* o registro aberto só é reaproveitado quando ele é DESTE cliente (é o
+       caso de renomear o backup: o cliente continua o mesmo). Se a ficha
+       aberta é de outro cliente, salvar aqui NÃO pode engolir o backup dele. */
+    const abertoEhDoCliente=!!(aberto&&clienteAtual&&normNomeFicha(aberto.cliente||aberto.name)===clienteAtual);
+    let id;
+    if(porNome.length)id=porNome[0].id;
+    else if(abertoEhDoCliente)id=aberto.id;
+    else id='d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+    /* Duplicados do MESMO nome (herança da V10.4) são enxugados: fica um. */
+    for(const m of porNome){if(m.id!==id){try{await delData(m.id)}catch(e){}}}
     let data;
     try{data=capturarFichaParaJSON()}catch(e){console.error(e);toastSafe('⚠ Não consegui ler a ficha para salvar.','erro');return false}
     data._nome=nome;
     data._numFicha=($('fichaNum')?$('fichaNum').value:'')||'';
+    data._cliente=v8NomeClienteV10();
     /* V10.5 — salvar também encolhe as imagens grandes que já estavam na
        ficha (de antes do otimizador existir): é o que destrava a memória
        de quem já tinha ficha pesada salva. */
@@ -9262,7 +9452,9 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
       return false;
     }
     const meta=getMeta().filter(m=>m.id!==id&&normNomeFicha(m.name)!==normNomeFicha(nome));
-    meta.unshift({id,name:nome,date:nowBR(),num:data._numFicha});
+    /* o nome do backup é o CLIENTE (ao lado do nº, na lista, para dois
+       clientes com o mesmo nº de pedido não se confundirem) */
+    meta.unshift({id,name:nome,date:nowBR(),num:data._numFicha,cliente:data._cliente||v8NomeClienteV10()});
     v8FichaAtualId=id;
     if(!setMeta(meta)){
       /* O arquivo foi para o IndexedDB, mas o índice (que é o que a lista lê)
@@ -9277,23 +9469,56 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
     return true;
   };
   window.v8AbrirFicha=async function(id){
-    if(id===v8FichaAtualId){toastSafe('Esta ficha já está aberta.','');return}
-    if(v8FichaTemConteudo()&&!confirm('Abrir esta ficha?\n\nA ficha em edição será salva antes em "Minhas fichas".')){return}
+    if(id===v8FichaAtualId){toastSafe('Este backup já está aberto.','');return}
+    if(v8FichaTemConteudo()&&!confirm('Abrir este backup?\n\nA ficha em edição será salva antes na lista (com o nome do cliente dela).')){return}
     let data=null;
     try{data=await getData(id)}catch(e){console.error(e)}
     if(!data){toastSafe('⚠ Esta ficha está sem dados salvos.','erro');return}
     /* V10.5 — abrir uma ficha antiga já devolve as imagens otimizadas para
        a tela (e regrava leve), para o autosave não carregar o peso velho. */
     if(window.VooaltoImagem){try{const trocas=await VooaltoImagem.otimizarEmObjeto(data);if(trocas){try{await putData(id,data);}catch(e){}}}catch(e){}}
+    /* V10.13 — antes de abrir, o que está na tela vai para um backup com o
+       nome do cliente DELA: abrir o backup do cliente B não pode apagar o
+       trabalho do cliente A que estava aberto. */
     if(v8FichaTemConteudo()){
       const ok=await window.v8FichasSalvar({nome:v8SugestaoNomeFicha(),semPerguntar:true,silencioso:true});
       if(!ok)return;
     }
     try{restaurarDeJSON(data)}catch(e){console.error(e);toastSafe('⚠ Não consegui abrir esta ficha.','erro');return}
     v8FichaAtualId=id;
+    /* o nº do pedido volta para o campo da folha 1 (o restore já faz) e a
+       lista marca qual backup está aberto */
     await listar();
     fichaUpdateReadiness();
-    toastSafe('📋 Ficha aberta: '+(data._nome||''),'sucesso');
+    toastSafe('📋 Backup aberto: '+v8RotuloBackup(data),'sucesso');
+  };
+  function v8RotuloBackup(data){
+    const nome=(data&&data._nome)||'';
+    const num=String((data&&data._numFicha)||'').trim();
+    return nome+(num?' · Nº '+num:'');
+  }
+  /* ⧉ Do backup salvo: cria OUTRO backup (outro cliente / outra versão) sem
+     mexer no original. É o caminho mais rápido para “mesmo pedido, outro
+     cliente”: abre, troca o nome e salva. */
+  window.v8DuplicarFicha=async function(id){
+    const item=getMeta().find(m=>m.id===id);
+    if(!item)return;
+    let data=null;
+    try{data=await getData(id)}catch(e){}
+    if(!data){toastSafe('⚠ Esta ficha está sem dados salvos.','erro');return}
+    const nome=prompt('Nome do NOVO backup (o original é mantido):',(item.name||'')+' (cópia)');
+    if(nome===null)return;
+    const limpo=(nome||'').trim();
+    if(!limpo){toastSafe('⚠ Dê um nome para o novo backup.','erro');return}
+    const copia=JSON.parse(JSON.stringify(data));
+    copia._nome=limpo;
+    const novoId='d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+    try{await putData(novoId,copia)}catch(e){toastSafe('⚠ Não deu para criar a cópia (memória cheia?).','erro');return}
+    const meta=getMeta().filter(m=>normNomeFicha(m.name)!==normNomeFicha(limpo));
+    meta.unshift({id:novoId,name:limpo,date:nowBR(),num:copia._numFicha||'',cliente:copia._cliente||''});
+    setMeta(meta);
+    await listar();
+    toastSafe('⧉ Backup criado: '+limpo,'sucesso');
   };
   window.v8FichasListar=listar;
   window.v8RenomearFicha=async function(id){
@@ -9355,6 +9580,10 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
         const metaAntes=getMeta();
         const mesmoNome=metaAntes.find(m=>m.id!==item.chave&&normNomeFicha(m.name)===normNomeFicha(nome));
         if(mesmoNome){
+          /* V10.13 — se a ficha com esse nome está ABERTA agora, o que está na
+             tela é mais novo que a nuvem: não sobrescreve o trabalho do
+             usuário (o espelho da nuvem volta no próximo ciclo). */
+          if(mesmoNome.id===v8FichaAtualId)return;
           await putData(mesmoNome.id,item.payload);
           mesmoNome.name=nome; mesmoNome.date=nowBR();
           setMeta(metaAntes.filter(m=>m.id===mesmoNome.id||normNomeFicha(m.name)!==normNomeFicha(nome)));
