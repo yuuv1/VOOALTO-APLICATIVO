@@ -160,6 +160,26 @@ const AUTOSAVE_KEY = 'vooalto_v7_ficha_ativa';
        var extra=document.querySelectorAll('#pw .folha')[1];
        return extra.querySelectorAll('.med-bloco.masc .med-inp')[3].value==='123';
      })()`);
+  t('telefone fica em uma linha na folha 1 e nas páginas extras',
+    `(function(){
+       var principal=document.getElementById('dc_tel');
+       var extra=document.querySelector('[id^="syn_tel_"]');
+       return !!principal&&!!extra&&principal.classList.contains('dc-telefone')&&extra.classList.contains('dc-telefone')&&getComputedStyle(principal).whiteSpace==='nowrap'&&getComputedStyle(extra).whiteSpace==='nowrap';
+     })()`);
+  t('botão Hoje aparece ao lado da data em todas as folhas e atualiza a ficha inteira',
+    `(function(){
+       var hoje=v7HojeISO();
+       var campos=[...document.querySelectorAll('#pw input[type="date"][id^="fichaData"]')];
+       var botoes=[...document.querySelectorAll('#pw .ficha-data-hoje')];
+       if(campos.length<2||botoes.length!==campos.length)return false;
+       campos.forEach(function(el){el.value='2000-01-01'});
+       botoes[0].click();
+       return campos.every(function(el){return el.value===hoje});
+     })()`);
+  const botaoHojeForaDoDocumento = oc.includes('data-html2canvas-ignore="true"')
+    && oc.includes('.ficha-data-hoje{display:none!important}');
+  console.log(botaoHojeForaDoDocumento ? '  [OK]' : '  [FAIL]', 'botão Hoje é omitido do PDF e das imagens exportadas');
+  if (!botaoHojeForaDoDocumento) fail++;
 
   /* ═══ Medidas: "Nova ficha" tem que voltar para a receita de fábrica ═══
      Antes ficavam as medidas digitadas na ficha anterior — numa ficha de

@@ -12,6 +12,22 @@
 
 # VOOALTO V10 — Registro de alterações
 
+## V10.15.0 — Atualizar a data de emissão da Ficha Técnica (2026-12-01)
+
+**O pedido:** *“se caso eu fizer alguma alteração na ficha e precise clicar lá
+pra atualizar a data do documento”*.
+
+- Um botão compacto **Hoje** fica ao lado da data de emissão em cada folha da
+  Ficha Técnica. Ao clicar, a data passa para o dia atual no fuso local e é
+  sincronizada entre todas as páginas, inclusive as adicionadas.
+- A alteração entra no histórico de desfazer/refazer e no salvamento automático.
+- O telefone ganhou espaço no cabeçalho dos dados do cliente e permanece em uma
+  linha, sem dividir o número entre duas linhas.
+- O botão é apenas um controle do editor: **não aparece na impressão, no PDF
+  nem no PNG**. A data atualizada continua no cabeçalho do documento.
+- Teste da Ficha cobre o botão em todas as folhas, a atualização da data para
+  hoje e a exclusão do controle dos documentos exportados.
+
 ## V10.14.0 — O “R$” do Valor Unitário não sai mais do orçamento (2026-11-30)
 
 **O pedido:** *“toda vez que eu repasso pra parte do valor tem vez que excluo
