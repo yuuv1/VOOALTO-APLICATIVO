@@ -12,6 +12,36 @@
 
 # VOOALTO V10 — Registro de alterações
 
+## V10.16.0 — Aviso de incoerência da ficha + entrada 50% automática (2026-12-01)
+
+**O pedido:** *“organizar um sistema da ficha técnica que identifica incoerências
+da ficha e sobe um aviso que não some até corrigir, mas que não impede o
+salvamento”*, e *“coloque pra por padrão ficar setado 50% de entrada referente
+à produção, podendo ser alterado conforme eu quiser”*.
+
+- **Aviso persistente de incoerência.** Um banner no topo do editor detecta
+  quando a **grade de tamanhos não bate com a produção**: o total de peças da
+  grade deve ser igual à soma das quantidades (Qtd) da produção. Avisa nas
+  **duas direções** — grade com **mais** peças que a produção e grade com
+  **menos** peças — e **não some** até a ficha bater de novo. O aviso é um
+  elemento do DOM (não é o toast que some): ele permanece enquanto houver
+  incoerência, em qualquer página (folha 1 e páginas extras, cada uma com a
+  sua comparação).
+- **Não impede o salvamento.** Salvar com a incoerência funciona normalmente;
+  a ficha salva é marcada com um ⚠ na lista **Minhas fichas**, para lembrar
+  que a grade e a produção ainda não batem.
+- **Entrada 50% automática.** A entrada (R$) nasce em **50% do total da
+  produção** (o que os clientes costumam fazer). Ao mudar a produção, a entrada
+  acompanha sozinha. A pessoa pode alterar livremente: na primeira edição
+  manual a entrada **deixa de ser automática** e o valor digitado não é
+  sobreposto. O botão **↻ 50%** ao lado do campo re-aplica o percentual e
+  volta a automática.
+- O aviso e o botão são controles do editor: **não aparecem na impressão, no
+  PDF nem no PNG**.
+- Teste novo `test_incoerencia_v10.js` cobre a detecção nas duas direções, o
+  banner persistente, o não-bloqueio do salvamento, a entrada 50% automática,
+  a edição manual e o botão ↻ 50%, inclusive em página extra.
+
 ## V10.15.0 — Atualizar a data de emissão da Ficha Técnica (2026-12-01)
 
 **O pedido:** *“se caso eu fizer alguma alteração na ficha e precise clicar lá
