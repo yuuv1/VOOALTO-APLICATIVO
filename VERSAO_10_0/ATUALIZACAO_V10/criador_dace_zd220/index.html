@@ -259,6 +259,11 @@ h1{font-size:18px;margin-bottom:4px}
     };
     reader.readAsArrayBuffer(file);
   }
+
+  /* O botão "Gerar etiqueta" usa onclick="gerar()" (atributo inline), que
+     resolve `gerar` no escopo global — não na closure do IIFE. Expor em
+     window para o handler inline achar a função (padrão do Recibo/Ficha). */
+  window.gerar = gerar;
 })();
 </script>
 </body>
