@@ -77,15 +77,10 @@ function request(port, method, requestPath, headers = {}) {
 
     const disallowedMethod = await request(port, 'POST', '/');
     assert.equal(disallowedMethod.status, 405);
-    // O endpoint POST do sistema DACE (/__dace_convert) é permitido; os demais POSTs são 405.
+    // A conversão DACE → ZD220 roda 100% no navegador, sem endpoint de servidor:
+    // qualquer POST é 405, e o Allow não menciona o DACE.
     assert.match(disallowedMethod.headers.allow, /GET, HEAD/);
-    assert.match(disallowedMethod.headers.allow, /POST \/__dace_convert/);
-
-    // Endpoint do sistema DACE existe e trata entrada vazia (400) sem rodar o motor.
-    const daceVazio = await request(port, 'POST', '/__dace_convert');
-    assert.equal(daceVazio.status, 400);
-    assert.match(daceVazio.body, /Nenhum PDF enviado/);
-
+    assert.doesNotMatch(disallowedMethod.headers.allow, /__dace_convert/);
     const head = await request(port, 'HEAD', '/');
     assert.equal(head.status, 200);
     assert.equal(head.body, '');

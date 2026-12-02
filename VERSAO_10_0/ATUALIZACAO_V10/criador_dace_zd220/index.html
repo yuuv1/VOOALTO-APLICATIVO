@@ -128,19 +128,24 @@ h1{font-size:18px;margin-bottom:4px}
     <h2>Como funciona</h2>
     <div class="howto">
       <ol>
-        <li>O PDF da DACE é enviado ao <b>servidor local</b> do Vooalto (não vai para a internet).</li>
+        <li>O PDF da DACE é lido <b>diretamente no navegador</b> (não vai para a internet nem depende de Python).</li>
         <li>O motor decodifica o <b>código de barras 1D (Code 128)</b> e o <b>QR-CODE</b> e extrai todos os campos.</li>
         <li>Validação obrigatória: todo campo crítico deve estar presente e os códigos da saída devem bater com o original.</li>
         <li>A etiqueta <b>100×150 mm</b> é gerada em preto e branco (térmica), com os códigos escaneáveis.</li>
       </ol>
-      <div class="warn"><b>Requer Python:</b> o sistema DACE roda em Python. As dependências
-        (pypdf, reportlab, qrcode, python-barcode, zxing-cpp, pymupdf) devem estar instaladas.
-        Caso não esteja, o botão “Gerar” mostra o que fazer.</div>
+      <div class="warn"><b>Tudo no navegador:</b> igual aos outros sistemas do Vooalto, a conversão roda
+        localmente na página. Não é necessário instalar Python ou nenhuma dependência no computador.</div>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
+<!-- Bibliotecas do sistema DACE (rosca 100% no navegador, igual aos outros módulos) -->
+<script src="../assets/dace/jspdf.umd.min.js"></script>
+<script src="../assets/dace/JsBarcode.all.min.js"></script>
+<script src="../assets/dace/qrcode.min.js"></script>
+<script src="../assets/dace/zxing.min.js"></script>
+<script src="dace_engine.js"></script>
 <script>
 (function(){
   "use strict";
@@ -212,50 +217,41 @@ h1{font-size:18px;margin-bottom:4px}
     if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
   });
 
-  /* ── gerar ───────────────────────────────────────────────────────────── */
+  /* ── gerar (roda localmente no navegador, sem servidor) ────────────── */
   function gerar(){
     if(!file)return;
     var btn=$('btnGerar'), status=$('status');
     btn.disabled=true;
-    status.innerHTML='<span class="spinner"></span> Convertendo…';
+    status.innerHTML='<span class="spinner"></span> Convertendo no navegador…';
     $('depsWarn').style.display='none';
     $('preview').classList.remove('show');
 
     var reader=new FileReader();
     reader.onload=function(){
       var dados=reader.result;
-      var xhr=new XMLHttpRequest();
-      xhr.open('POST','/__dace_convert',true);
-      xhr.responseType='arraybuffer';
-      xhr.onload=function(){
-        btn.disabled=false;
-        if(xhr.status===200 && xhr.response&&xhr.response.byteLength){
-          var blob=new Blob([xhr.response],{type:'application/pdf'});
-          if(previewUrl){URL.revokeObjectURL(previewUrl);}
-          previewUrl=URL.createObjectURL(blob);
-          $('previewFrame').src=previewUrl;
-          $('btnBaixar').href=previewUrl;
-          $('preview').classList.add('show');
-          status.textContent='✓ Etiqueta gerada e validada.';
-          toast('Etiqueta ZD220 gerada com sucesso.','ok');
-        }else{
-          var msg=(xhr.response&&xhr.response.byteLength)
-            ?new TextDecoder().decode(new Uint8Array(xhr.response)).trim()
-            :'Não foi possível converter este PDF.';
-          status.textContent='';
-          var warn=$('depsWarn');
-          warn.textContent='⚠️ '+msg;
-          warn.style.display='block';
-          toast('Não foi possível gerar a etiqueta.','err');
-        }
-      };
-      xhr.onerror=function(){
+      if(!window.DaceEngine){
         btn.disabled=false;status.textContent='';
-        $('depsWarn').textContent='⚠️ Erro de comunicação com o servidor local. Recarregue o módulo e tente.';
+        $('depsWarn').textContent='⚠️ O motor do DACE não carregou. Recarregue o módulo.';
         $('depsWarn').style.display='block';
-        toast('Erro ao contactar o servidor local.','err');
-      };
-      xhr.send(dados);
+        toast('Motor do DACE não carregou.','err');return;
+      }
+      window.DaceEngine.converter(dados).then(function(res){
+        btn.disabled=false;
+        var blob=res.blob;
+        if(previewUrl){URL.revokeObjectURL(previewUrl);}
+        previewUrl=URL.createObjectURL(blob);
+        $('previewFrame').src=previewUrl;
+        $('btnBaixar').href=previewUrl;
+        $('preview').classList.add('show');
+        status.textContent='✓ Etiqueta gerada e validada.';
+        toast('Etiqueta ZD220 gerada com sucesso.','ok');
+      }).catch(function(e){
+        btn.disabled=false;status.textContent='';
+        var msg=(e&&e.message)?e.message:'Não foi possível converter este PDF.';
+        $('depsWarn').textContent='⚠️ '+msg;
+        $('depsWarn').style.display='block';
+        toast('Não foi possível gerar a etiqueta.','err');
+      });
     };
     reader.onerror=function(){
       btn.disabled=false;status.textContent='';

@@ -1,9 +1,0 @@
-# Dependências do sistema DACE → ZD220 (insira no Python usado pelo app).
-# Instale com:  pip install -r criador_dace_zd220/requirements.txt
-pypdf>=4.0
-reportlab>=4.0
-Pillow>=10.0
-zxing-cpp>=2.2
-qrcode>=7.4
-python-barcode>=0.15
-pymupdf>=1.24
