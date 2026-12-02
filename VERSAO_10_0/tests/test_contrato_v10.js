@@ -81,7 +81,7 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
     ok('o iframe do contrato existe', !!fr);
     ok('o contrato NÃO carrega junto com o sistema (~10 MB)', !fr.getAttribute('src') && !!fr.dataset.src);
     ok('o src aponta para o motor embarcado', fr.dataset.src === 'criador_contrato/index.html');
-    ok('as quatro abas estão na barra', d.querySelectorAll('.switch-btn').length === 4);
+    ok('as cinco abas estão na barra', d.querySelectorAll('.switch-btn').length === 5);
 
     w.eval("showProject('contrato')");
     await wait(120);

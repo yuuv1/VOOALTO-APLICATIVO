@@ -1,33 +1,34 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-SISTEMA: DACE (Declaração Auxiliar de Conteúdo Eletrônica) -> PDF de
+SISTEMA DACE -> ETIQUETA ZD220 (motor, dentro do app Vooalto V10).
+
+Converte uma DACE (Declaração Auxiliar de Conteúdo Eletrônica) em PDF de
 etiqueta 100mm x 150mm para impressora Zebra ZD220 (203 dpi, térmica).
 
-Uso:
-    python dace_to_zd220.py <pdf_entrada.pdf> [pdf_saida.pdf]
+Este módulo é o MOTOR: tanto a página do sistema (criador_dace_zd220/index.html,
+que envia o PDF pelo servidor local) quanto a chamada direta em linha de comando
+usam a mesma função `converter()`, para que o comportamento seja único.
 
-O que faz:
-  1. Lê o PDF de entrada e extrai TODO o texto.
-  2. Extrai as imagens do PDF e DECODIFICA o código de barras 1D (Code 128)
-     e o QR-CODE. (O código de barras 1D traz a chave chDCe; o QR traz a URL
-     oficial da DACE.)
+A validação é obrigatória ("cuidado extremo", o produto não volta atrás):
+  1. Lê o PDF e extrai TODO o texto e as imagens.
+  2. Decodifica o código de barras 1D (Code 128) e o QR-CODE do original.
   3. Parse dos campos: Nº, SÉRIE, chDCe, data, modalidade, protocolo,
      remetente, destinatário, transportadora, tabela de bens, valor total.
-  4. VALIDAÇÃO OBRIGATORÍA (o "cuidado extremo"):
-     - todo campo crítico deve ter sido extraído;
-     - o código de barras e o QR do PDF DE SAÍDA devem decodificar para o
-       mesmo conteúdo do original;
-     - a chave chDCe do barras, do QR e do texto deve bater;
-     Se ALGUM ponto falha, o script ABORTA e não entrega arquivo — assim o
-     produto nunca volta atrás com dados perdidos/quebrados.
-  5. Renderiza a etiqueta 100x150mm em preto e branco (térmica), com o
-     código de barras e o QR preservados 1:1 (nítidos e escaneáveis).
+  4. Todo campo crítico deve ter sido extraído; os códigos da saída devem
+     decodificar para o mesmo conteúdo do original; a chave chDCe deve bater
+     entre barras, QR e texto. Se ALGUM ponto falha, ABORTA e não entrega
+     arquivo.
+  5. Renderiza a etiqueta em preto e branco (térmica), com os códigos
+     regenerados nítidos (escaneáveis) e validados na saída.
 """
+from __future__ import annotations
+
 import io
 import os
 import re
 import sys
+import tempfile
 
 import pypdf
 from PIL import Image
@@ -47,14 +48,13 @@ from barcode.writer import ImageWriter
 # --------------------------------------------------------------------------- #
 W_MM, H_MM = 100.0, 150.0
 MARG = 4.5
-DEFAULT_OUT = "DACE_ZD220_100x150.pdf"
 
 
 # --------------------------------------------------------------------------- #
 # extração de PDF
 # --------------------------------------------------------------------------- #
-def ler_pdf(path):
-    r = pypdf.PdfReader(path)
+def ler_pdf_bytes(dados: bytes):
+    r = pypdf.PdfReader(io.BytesIO(dados))
     if not r.pages:
         raise RuntimeError("PDF vazio")
     text = "\n".join((p.extract_text() or "") for p in r.pages)
@@ -93,7 +93,6 @@ def norm(s):
 
 def _capturar_label(bloco, labels, texto):
     """Dado um bloco de texto e uma lista de labels, extrai 'label: valor'."""
-    # encontrar todas as posições de ocorrência de cada label
     ocorrencias = []
     for lab in labels:
         for m in re.finditer(re.escape(lab), bloco):
@@ -141,7 +140,6 @@ def parse_campos(texto, bc_texto, qr_texto):
 
     remetente = seg("IDENTIFICAÇÃO DO REMETENTE")
     destinatario = seg("IDENTIFICAÇÃO DO DESTINATÁRIO")
-    # recorta remetente até o próximo título
     remetente = remetente.split("IDENTIFICAÇÃO DO DESTINATÁRIO")[0]
     destinatario = destinatario.split("TRANSPORTADORA")[0]
 
@@ -232,7 +230,6 @@ def gerar_barras(texto, dpi=300):
     cod = Code128(texto, writer=ImageWriter())
     opts = {"module_width": 0.38, "module_height": 9.0, "quiet_zone": 2.5,
             "text_distance": 2.0, "font_size": 0, "dpi": dpi}
-    import tempfile, os
     with tempfile.TemporaryDirectory() as td:
         path = cod.save(os.path.join(td, "b"), options=opts)
         return Image.open(path).convert("1"), dpi
@@ -393,7 +390,6 @@ def validar_saida(out_path, bc_texto, qr_texto, f):
     decod = zxingcpp.read_barcodes(img)
     encontrados = {str(r.format): r.text for r in decod}
     erros = []
-    # deve ter QR e Code128 decodificáveis na saída
     qr_out = None; bc_out = None
     for fmt, t in encontrados.items():
         if "QR" in fmt.upper():
@@ -411,64 +407,79 @@ def validar_saida(out_path, bc_texto, qr_texto, f):
     # texto da saída
     rp = pypdf.PdfReader(out_path)
     texto_out = rp.pages[0].extract_text() or ""
-    for campo, chave in [("Nº", "num"), ("total", "total"),
-                         ("CNPJ remetente", None)]:
-        pass
     if f.get("chdce") and f["chdce"].replace(" ", "") not in texto_out.replace(" ", ""):
         erros.append("chDCe não encontrado no texto da saída")
     return erros
 
 
 # --------------------------------------------------------------------------- #
-# principal
+# API do motor (usada pelo servidor local e pela linha de comando)
 # --------------------------------------------------------------------------- #
-def main():
-    if len(sys.argv) < 2:
-        print("Uso: python dace_to_zd220.py <pdf_entrada.pdf> [pdf_saida.pdf]")
-        sys.exit(2)
-    entrada = sys.argv[1]
-    saida = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUT
+def converter(dados_entrada: bytes) -> bytes:
+    """Converte os bytes de uma DACE em bytes do PDF da etiqueta ZD220.
 
-    print(f"[1/5] Lendo PDF: {entrada}")
-    texto, imagens = ler_pdf(entrada)
-    print(f"      textu: {len(texto)} chars | imagens: {len(imagens)}")
+    Levanta RuntimeError com a lista de erros quando a validação falha; o
+    arquivo de saída não é entregue (fail-safe).
+    """
+    with tempfile.TemporaryDirectory() as td:
+        entrada = os.path.join(td, "entrada.pdf")
+        saida = os.path.join(td, "etiqueta.pdf")
+        with open(entrada, "wb") as fh:
+            fh.write(dados_entrada)
 
-    print("[2/5] Decodificando código de barras 1D e QR-CODE das imagens")
-    (bc_texto, bc_img), (qr_texto, qr_img) = decodificar_imagens(imagens)
-    print(f"      barras 1D: {bc_texto!r}" if bc_texto else "      !! barras 1D não decodificou")
-    print(f"      QR-CODE : {qr_texto!r}" if qr_texto else "      !! QR não decodificou")
+        texto, imagens = ler_pdf_bytes(dados_entrada)
+        (bc_texto, bc_img), (qr_texto, qr_img) = decodificar_imagens(imagens)
+        f = parse_campos(texto, bc_texto, qr_texto)
 
-    print("[3/5] Parse dos campos")
-    f = parse_campos(texto, bc_texto, qr_texto)
+        erros, avisos = validar(f, bc_texto, qr_texto, bc_img, qr_img)
+        if erros:
+            raise RuntimeError("DACE inválida: " + "; ".join(erros))
 
-    print("[4/5] Validação obrigatória")
-    erros, avisos = validar(f, bc_texto, qr_texto, bc_img, qr_img)
-    for a in avisos:
-        print(f"      AVISO: {a}")
-    if erros:
-        for e in erros:
-            print(f"      ERRO: {e}")
-        print("\n✗ ABORTADO — não foi entregue arquivo (dados incompletos/divergentes).")
-        sys.exit(1)
-    print("      campos críticos: OK")
+        renderizar(f, bc_img, qr_img, saida)
 
-    print(f"[5/5] Renderizando etiqueta {W_MM}x{H_MM} mm -> {saida}")
-    renderizar(f, bc_img, qr_img, saida)
+        erros_out = validar_saida(saida, bc_texto, qr_texto, f)
+        if erros_out:
+            raise RuntimeError("Saída não passou na validação: " + "; ".join(erros_out))
 
-    print("      validando o arquivo de saída (re-decodificando)...")
-    erros_out = validar_saida(saida, bc_texto, qr_texto, f)
-    if erros_out:
-        for e in erros_out:
-            print(f"      ERRO SAÍDA: {e}")
-        print("\n✗ ABORTADO — saída não passou na validação; arquivo não considerado válido.")
-        os.remove(saida)
-        sys.exit(1)
+        with open(saida, "rb") as fh:
+            return fh.read()
 
+
+def main(argv=None):
+    argv = argv if argv is not None else sys.argv[1:]
+
+    # Modo de serviço (usado pelo servidor local): lê o PDF da DACE da entrada
+    # padrão e escreve o PDF da etiqueta na saída padrão. Em caso de falha de
+    # validação, escreve a mensagem na saída padrão e encerra com código 1 —
+    # assim o servidor não entrega arquivo quando os dados estão incompletos.
+    if "--stdin" in argv and "--stdout" in argv:
+        dados = sys.stdin.buffer.read()
+        try:
+            etiqueta = converter(dados)
+        except RuntimeError as e:
+            sys.stdout.buffer.write(f"ERRO: {e}".encode("utf-8"))
+            return 1
+        sys.stdout.buffer.write(etiqueta)
+        return 0
+
+    if len(argv) < 1:
+        print("Uso: python dace_engine.py <pdf_entrada.pdf> [pdf_saida.pdf]")
+        return 2
+    entrada = argv[0]
+    saida = argv[1] if len(argv) > 1 else "DACE_ZD220_100x150.pdf"
+
+    with open(entrada, "rb") as fh:
+        dados = fh.read()
+    try:
+        etiqueta = converter(dados)
+    except RuntimeError as e:
+        print(f"\n✗ ABORTADO — {e}")
+        return 1
+    with open(saida, "wb") as fh:
+        fh.write(etiqueta)
     print(f"\n✓ CONCLUÍDO — {saida}")
-    print(f"    Nº {f['num']} | SÉRIE {f['serie']} | chDCe {f['chdce']}")
-    print(f"    bens: {len(f['bens'])} itens | total {f['total']}")
-    print(f"    barras 1D + QR-CODE: escaneáveis (validados na saída)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

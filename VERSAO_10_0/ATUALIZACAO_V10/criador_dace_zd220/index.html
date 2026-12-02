@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DACE → Etiqueta ZD220</title>
+<link rel="stylesheet" href="../assets/tema-v10.css">
+<link rel="stylesheet" href="../assets/fonts.css">
+<script>
+/* anti-piscada: o tema é posto antes do primeiro paint, igual aos outros módulos. */
+(function(){try{
+  var antigos={dark:1,oxford:1,asphalt:1,asphaltsolid:1,burgundy:1,crimson:1,sunset:1,ocean:1,neon:1,stratos:1,kiwi:1,tech:1,coral:1,lime:1,violet:1};
+  var salvo=localStorage.getItem('vooalto_tema')||localStorage.getItem('vooalto_theme_v5')||'escuro';
+  var escuro=(salvo==='escuro')||!!antigos[salvo];
+  document.documentElement.setAttribute('data-theme',escuro?'escuro':'claro');
+  document.documentElement.style.colorScheme=escuro?'dark':'light';
+}catch(e){}})();
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--az:#1E2937;--azm:#2D3F55;--azc:#EEF2F8;--ro:#D4187A;
+--tx:#1a1a2e;--txl:#6b7280;--bd:#D1D5DB;
+--bg:#F9FAFB;--panel:rgba(255,255,255,.62);--card:rgba(255,255,255,.88);
+--text:#17172a;--muted:#6b7280;--line:rgba(31,41,55,.10);
+--black:#050505;--green:#34c759;--yellow:#ffb020;--red:#ff3b64;--blue:#2563eb;
+--radius-card:12px;--radius-btn:10px;
+}
+html,body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:13px;color:var(--text);background:var(--bg)}
+body{padding:20px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{font-size:14px;margin-bottom:12px}
+
+/* área de arrastar/soltar o PDF da DACE */
+.drop{border:2px dashed var(--bd);border-radius:var(--radius-card);padding:34px 20px;text-align:center;cursor:pointer;transition:.15s;background:rgba(99,102,241,.03)}
+.drop:hover,.drop.over{border-color:var(--ro);background:rgba(212,24,122,.05)}
+.drop .ico{font-size:34px;margin-bottom:8px}
+.drop .l1{font-weight:600;font-size:14px}
+.drop .l2{color:var(--muted);font-size:12px;margin-top:4px}
+.drop input{display:none}
+
+.file-info{display:none;margin-top:12px;align-items:center;gap:10px;background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.2);border-radius:8px;padding:10px 12px}
+.file-info.show{display:flex}
+.file-info .fi-ico{font-size:20px}
+.file-info .fi-name{font-weight:600;word-break:break-all}
+.file-info .fi-size{color:var(--muted);font-size:11px}
+.file-info .fi-x{margin-left:auto;cursor:pointer;border:none;background:none;color:var(--muted);font-size:18px;padding:0 4px}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:var(--radius-btn);padding:11px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit}
+.btn-primary{background:var(--ro);color:#fff}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary:disabled{background:var(--bd);cursor:not-allowed}
+.btn-sec{background:transparent;color:var(--text);border:1px solid var(--bd)}
+.btn-sec:hover{background:rgba(0,0,0,.04)}
+.actions{margin-top:16px;display:flex;gap:10px;align-items:center}
+
+/* preview da etiqueta */
+.preview{display:none;margin-top:16px}
+.preview.show{display:block}
+.preview-box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center}
+.preview-box iframe{width:100%;max-width:360px;height:540px;border:none;background:#fff;border-radius:4px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17172a;color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:50}
+.toast.show{opacity:1}
+.toast.err{background:#b91c1c}
+.toast.ok{background:#15803d}
+
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.howto{font-size:12px;color:var(--muted);line-height:1.7}
+.howto b{color:var(--text)}
+.howto ol{margin:6px 0 0 18px}
+
+.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.warn b{color:var(--text)}
+</style>
+</head>
+<body>
+  <h1>🏷️ DACE → Etiqueta ZD220</h1>
+  <div class="sub">
+    Jogue o PDF da <b>DACE</b> (Declaração Auxiliar de Conteúdo Eletrônica) e o sistema gera a
+    etiqueta <b>100×150 mm</b> para a impressora térmica <b>Zebra ZD220</b>. O código de barras
+    (Code 128) e o QR-CODE são decodificados do original e regenerados nítidos, e o sistema
+    <b>não entrega arquivo</b> se faltar qualquer dado crítico — o produto nunca volta atrás.
+  </div>
+
+  <div class="card">
+    <h2>1 · PDF da DACE</h2>
+    <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+      <div class="ico">📄</div>
+      <div class="l1">Arraste o PDF da DACE aqui</div>
+      <div class="l2">ou clique para escolher · máximo 25 MB</div>
+      <input type="file" id="file" accept="application/pdf,.pdf">
+    </div>
+    <div class="file-info" id="fileInfo">
+      <span class="fi-ico">📄</span>
+      <div>
+        <div class="fi-name" id="fiName"></div>
+        <div class="fi-size" id="fiSize"></div>
+      </div>
+      <button class="fi-x" id="fiX" title="Remover">✕</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Gerar a etiqueta</h2>
+    <div class="actions">
+      <button class="btn btn-primary" id="btnGerar" disabled onclick="gerar()">🖨️ Gerar etiqueta ZD220</button>
+      <span id="status" style="color:var(--muted);font-size:12px"></span>
+    </div>
+    <div class="warn" id="depsWarn" style="display:none"></div>
+
+    <div class="preview" id="preview">
+      <div class="preview-box">
+        <iframe id="previewFrame" title="Etiqueta gerada"></iframe>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" id="btnBaixar" style="text-decoration:none" download="etiqueta_dace_zd220.pdf">⬇️ Baixar PDF</a>
+        <span style="color:var(--muted);font-size:12px">Imprima esse PDF na impressora ZD220 (203 dpi).</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Como funciona</h2>
+    <div class="howto">
+      <ol>
+        <li>O PDF da DACE é enviado ao <b>servidor local</b> do Vooalto (não vai para a internet).</li>
+        <li>O motor decodifica o <b>código de barras 1D (Code 128)</b> e o <b>QR-CODE</b> e extrai todos os campos.</li>
+        <li>Validação obrigatória: todo campo crítico deve estar presente e os códigos da saída devem bater com o original.</li>
+        <li>A etiqueta <b>100×150 mm</b> é gerada em preto e branco (térmica), com os códigos escaneáveis.</li>
+      </ol>
+      <div class="warn"><b>Requer Python:</b> o sistema DACE roda em Python. As dependências
+        (pypdf, reportlab, qrcode, python-barcode, zxing-cpp, pymupdf) devem estar instaladas.
+        Caso não esteja, o botão “Gerar” mostra o que fazer.</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id)};
+  var file=null;
+  var previewUrl=null;
+
+  /* ── tema ─────────────────────────────────────────────────────────────── */
+  function aplicarTema(t){
+    var escuro=(t==='escuro');
+    document.documentElement.setAttribute('data-theme',escuro?'escuro':'claro');
+    document.documentElement.style.colorScheme=escuro?'dark':'light';
+  }
+  window.addEventListener('message',function(ev){
+    var d=ev.data;
+    if(d&&d.type==='vooalto-theme'){aplicarTema(d.theme);}
+  });
+
+  function toast(msg,tipo){
+    var el=$('toast');
+    el.textContent=msg;
+    el.className='toast show'+(tipo?' '+tipo:'');
+    clearTimeout(el._t);
+    el._t=setTimeout(function(){el.className='toast'+(tipo?' '+tipo:'')},3000);
+  }
+
+  function fmtSize(b){
+    if(b<1024)return b+' B';
+    if(b<1024*1024)return (b/1024).toFixed(1)+' KB';
+    return (b/1024/1024).toFixed(2)+' MB';
+  }
+
+  /* ── seleção do arquivo ──────────────────────────────────────────────── */
+  var drop=$('drop'), input=$('file');
+  ['dragenter','dragover'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();drop.classList.add('over')});
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();drop.classList.remove('over')});
+  });
+  drop.addEventListener('drop',function(e){
+    var f=e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f)escolher(f);
+  });
+  input.addEventListener('change',function(){
+    if(input.files[0])escolher(input.files[0]);
+  });
+  function escolher(f){
+    if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){
+      toast('Selecione um arquivo PDF da DACE.','err');return;
+    }
+    if(f.size>25*1024*1024){
+      toast('PDF muito grande (máximo 25 MB).','err');return;
+    }
+    file=f;
+    $('fiName').textContent=f.name;
+    $('fiSize').textContent=fmtSize(f.size);
+    $('fileInfo').classList.add('show');
+    $('btnGerar').disabled=false;
+    $('status').textContent='';
+    $('depsWarn').style.display='none';
+  }
+  $('fiX').addEventListener('click',function(){
+    file=null;input.value='';
+    $('fileInfo').classList.remove('show');
+    $('btnGerar').disabled=true;
+    $('status').textContent='';
+    $('preview').classList.remove('show');
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+  });
+
+  /* ── gerar ───────────────────────────────────────────────────────────── */
+  function gerar(){
+    if(!file)return;
+    var btn=$('btnGerar'), status=$('status');
+    btn.disabled=true;
+    status.innerHTML='<span class="spinner"></span> Convertendo…';
+    $('depsWarn').style.display='none';
+    $('preview').classList.remove('show');
+
+    var reader=new FileReader();
+    reader.onload=function(){
+      var dados=reader.result;
+      var xhr=new XMLHttpRequest();
+      xhr.open('POST','/__dace_convert',true);
+      xhr.responseType='arraybuffer';
+      xhr.onload=function(){
+        btn.disabled=false;
+        if(xhr.status===200 && xhr.response&&xhr.response.byteLength){
+          var blob=new Blob([xhr.response],{type:'application/pdf'});
+          if(previewUrl){URL.revokeObjectURL(previewUrl);}
+          previewUrl=URL.createObjectURL(blob);
+          $('previewFrame').src=previewUrl;
+          $('btnBaixar').href=previewUrl;
+          $('preview').classList.add('show');
+          status.textContent='✓ Etiqueta gerada e validada.';
+          toast('Etiqueta ZD220 gerada com sucesso.','ok');
+        }else{
+          var msg=(xhr.response&&xhr.response.byteLength)
+            ?new TextDecoder().decode(new Uint8Array(xhr.response)).trim()
+            :'Não foi possível converter este PDF.';
+          status.textContent='';
+          var warn=$('depsWarn');
+          warn.textContent='⚠️ '+msg;
+          warn.style.display='block';
+          toast('Não foi possível gerar a etiqueta.','err');
+        }
+      };
+      xhr.onerror=function(){
+        btn.disabled=false;status.textContent='';
+        $('depsWarn').textContent='⚠️ Erro de comunicação com o servidor local. Recarregue o módulo e tente.';
+        $('depsWarn').style.display='block';
+        toast('Erro ao contactar o servidor local.','err');
+      };
+      xhr.send(dados);
+    };
+    reader.onerror=function(){
+      btn.disabled=false;status.textContent='';
+      toast('Falha ao ler o arquivo.','err');
+    };
+    reader.readAsArrayBuffer(file);
+  }
+})();
+</script>
+</body>
+</html>

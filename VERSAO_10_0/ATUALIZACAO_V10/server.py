@@ -18,6 +18,8 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 HEALTH_PATH = "/__vooalto_health"
+# POST /__dace_convert: converte uma DACE (PDF) em etiqueta ZD220 (PDF).
+DACE_PATH = "/__dace_convert"
 # Uso normal: 127.0.0.1 (só este computador). Para ver o app numa prévia ou de
 # outro aparelho da rede: VOOALTO_HOST=0.0.0.0.
 HOST = os.environ.get("VOOALTO_HOST") or "127.0.0.1"
@@ -117,7 +119,74 @@ class VooaltoHandler(SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_POST(self):
+        path = urlsplit(self.path).path
+        if path == DACE_PATH:
+            self._handle_dace_convert()
+            return
         self._send_method_not_allowed()
+
+    def _handle_dace_convert(self):
+        """POST /__dace_convert: roda o motor DACE (Python) e devolve o PDF.
+
+        O corpo da requisição é o PDF da DACE. A resposta é o PDF da etiqueta
+        (200, application/pdf) ou o texto do erro (422, em caso de falha de
+        validação do motor — que aborta sem entregar arquivo).
+        """
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0:
+            self._send_text(400, "Nenhum PDF enviado.")
+            return
+        if length > 25 * 1024 * 1024:
+            self._send_text(413, "DACE muito grande (máximo 25 MB).")
+            return
+        dados = self.rfile.read(length)
+        if not dados:
+            self._send_text(400, "Nenhum PDF enviado.")
+            return
+
+        try:
+            sys.path.insert(0, str(ROOT / "criador_dace_zd220"))
+            import dace_engine  # importa o motor do sistema DACE
+            etiqueta = dace_engine.converter(dados)
+        except ImportError as erro:
+            self._send_text(
+                503,
+                "O sistema DACE precisa das dependências Python instaladas "
+                "(pypdf, reportlab, qrcode, python-barcode, zxing-cpp, pymupdf). "
+                "Instale com: pip install -r criador_dace_zd220/requirements.txt "
+                f"(detalhe: {erro})",
+            )
+            return
+        except RuntimeError as erro:
+            # Falha de validação: o motor abortou e não entregou arquivo.
+            self._send_text(422, str(erro))
+            return
+        except Exception as erro:  # qualquer outro erro do motor
+            self._send_text(500, f"O motor do sistema DACE não conseguiu converter este PDF: {erro}")
+            return
+
+        body = etiqueta
+        self.send_response(200)
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Disposition", 'attachment; filename="etiqueta_dace_zd220.pdf"')
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _send_text(self, status: int, text: str):
+        body = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def do_PUT(self):
         self._send_method_not_allowed()
@@ -134,7 +203,7 @@ class VooaltoHandler(SimpleHTTPRequestHandler):
     def _send_method_not_allowed(self):
         body=b'405 Method Not Allowed'
         self.send_response(405)
-        self.send_header('Allow','GET, HEAD')
+        self.send_header('Allow','GET, HEAD, POST ' + DACE_PATH)
         self.send_header('Content-Type','text/plain; charset=utf-8')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()

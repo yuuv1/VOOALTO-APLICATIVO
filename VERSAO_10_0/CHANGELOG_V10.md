@@ -12,6 +12,34 @@
 
 # VOOALTO V10 — Registro de alterações
 
+## V10.17.0 — Sistema DACE → Etiqueta ZD220 dentro do app (2026-12-02)
+
+**O pedido:** *“é pra você adicionar o sistema junto do aplicativo da vooalto
+igual todos os outros sistemas”*. O conversor DACE saiu da raiz do repositório
+e entrou dentro do app Vooalto, como mais um sistema da barra de navegação.
+
+- **Novo sistema “🏷️ DACE”** na barra superior, junto de Ficha, Orçamento,
+  Recibo e Contrato. Abre como aba em iframe, carregada sob demanda, igual
+  aos demais.
+- **Motor Python integrado** (`criador_dace_zd220/dace_engine.py`): converte
+  uma DACE (PDF) em etiqueta **100×150 mm** para a **Zebra ZD220**. Decodifica
+  o código de barras 1D (Code 128) e o QR-CODE do original e os regenera
+  nítidos (escaneáveis).
+- **Validação obrigatória preservada** (o “cuidado extremo”): todo campo
+  crítico deve estar presente, os códigos da saída devem bater com o original
+  e a chave chDCe deve coincidir entre barras, QR e texto. Se algo falha, o
+  sistema **aborta e não entrega arquivo** — o produto não volta atrás.
+- **Endpoint local** `POST /__dace_convert` no servidor (Node `server.js` e
+  fallback Python `server.py`), que roda o motor e devolve o PDF da etiqueta.
+  O PDF da DACE só vai para o servidor local, nunca para a internet.
+- **Página do sistema** (`criador_dace_zd220/index.html`) com arrastar/soltar
+  do PDF, geração, preview da etiqueta e download, seguindo o tema do app.
+- **Dependências** listadas em `criador_dace_zd220/requirements.txt`
+  (pypdf, reportlab, qrcode, python-barcode, zxing-cpp, pymupdf).
+- **Testes**: regressão do motor (converter direto + modo stdin/stdout +
+  fail-safe), roteamento do endpoint no servidor (Node e Python) e paridade
+  do cabeçalho `Allow`.
+
 ## V10.15.0 — Atualizar a data de emissão da Ficha Técnica (2026-12-01)
 
 **O pedido:** *“se caso eu fizer alguma alteração na ficha e precise clicar lá
