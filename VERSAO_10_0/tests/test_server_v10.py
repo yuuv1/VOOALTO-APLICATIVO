@@ -75,10 +75,11 @@ class VooaltoPythonServerTests(unittest.TestCase):
 
         status, headers, _body = self.fetch("/", "POST")
         self.assertEqual(status, 405)
-        # O endpoint POST do sistema DACE (/__dace_convert) é permitido; os demais POSTs são 405.
+        # A conversão DACE → ZD220 roda 100% no navegador, sem endpoint de servidor:
+        # qualquer POST é 405, e o Allow não menciona o DACE.
         allow = headers.get("Allow", "")
         self.assertIn("GET, HEAD", allow)
-        self.assertIn("POST /__dace_convert", allow)
+        self.assertNotIn("__dace_convert", allow)
 
         # V9.1.2 — paridade com o server.js: tudo que não é GET/HEAD é 405.
         # OPTIONS caía no 501 padrão do http.server, e o .bat usa este servidor
@@ -88,13 +89,6 @@ class VooaltoPythonServerTests(unittest.TestCase):
             self.assertEqual(status, 405, metodo)
             allow = headers.get("Allow", "")
             self.assertIn("GET, HEAD", allow, metodo)
-            self.assertIn("POST /__dace_convert", allow, metodo)
-
-    def test_dace_endpoint_handles_empty_body(self):
-        # Endpoint do sistema DACE existe e trata entrada vazia (400) sem rodar o motor.
-        status, _headers, body = self.fetch(server_module.DACE_PATH, "POST")
-        self.assertEqual(status, 400)
-        self.assertIn("Nenhum PDF enviado", body.decode("utf-8"))
 
 
 if __name__ == "__main__":

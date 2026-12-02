@@ -9,6 +9,12 @@
     "build": "python build_v10_pwa.py"
   },
   "devDependencies": {
-    "jsdom": "^26.1.0"
+    "@zxing/library": "^0.21.3",
+    "jsbarcode": "^3.12.3",
+    "jsdom": "^26.1.0",
+    "jspdf": "^4.2.1",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
+    "qrcodejs": "^1.0.0"
   }
 }
