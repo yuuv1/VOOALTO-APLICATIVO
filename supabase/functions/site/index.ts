@@ -85,6 +85,15 @@ const ROTAS: Record<string, string> = {
   'site-supabase': 'site-supabase.html',
 }
 
+/* Prefixo de rota → diretório real. Um módulo publicado pode referenciar
+   arquivos da própria pasta de forma relativa (ex.: o DACE carrega
+   `dace_engine.js` de dentro de /site/dace/). A rota limpa `dace/` serve
+   o index.html, mas os sub-arquivos precisam ser buscados na pasta real
+   `criador_dace_zd220/`. */
+const PREFIXOS: Record<string, string> = {
+  'dace/': 'criador_dace_zd220/',
+}
+
 const TEXTUAIS = new Set(['html', 'htm', 'js', 'mjs', 'css', 'json', 'webmanifest', 'txt', 'svg', 'map'])
 
 function tipoHtml(): string {
@@ -122,6 +131,20 @@ function pedidoRelativo(pathname: string): string {
 
 /** Rota limpa → arquivo. Devolve o caminho do arquivo no repositório. */
 function arquivoDe(rel: string): string {
+  // Sub-arquivos de um módulo publicado (ex.: /site/dace/dace_engine.js)
+  // vão para a pasta real do módulo. Aplica antes da rota exata para que
+  // `dace/dace_engine.js` → `criador_dace_zd220/dace_engine.js`.
+  for (const [prefixo, destino] of Object.entries(PREFIXOS)) {
+    if (rel.startsWith(prefixo)) {
+      const restante = rel.slice(prefixo.length)
+      // `dace/` (rota do index) e `dace/sub/` → índice da pasta real;
+      // `dace/dace_engine.js` → sub-arquivo da pasta real.
+      if (restante === '' || restante.endsWith('/')) {
+        return destino + (restante || '') + 'index.html'
+      }
+      return destino + restante
+    }
+  }
   const rota = rel.replace(/\/+$/, '')
   if (ROTAS[rota]) return ROTAS[rota]
   if (!rel || rel.endsWith('/')) return rel + 'index.html'
