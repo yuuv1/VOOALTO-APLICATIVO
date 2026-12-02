@@ -376,6 +376,9 @@ transition:background .13s,border-color .13s;
 .sb-ficha-act button:hover{background:var(--sb-active);color:var(--sb-t1)}
 .sb-ficha-act button.del:hover{background:var(--v10-err-bg);color:var(--v10-err)}
 .sb-ficha-act svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* V10.16 — ficha com incoerência na lista "Minhas fichas" */
+.sb-ficha.inc{border-left:2px solid var(--v10-err)}
+.sb-ficha-inc{display:block;font-size:7.5px;font-weight:800;color:var(--v10-err);margin-top:1px;letter-spacing:.2px}
 .sb-empty{font-size:9.5px;color:var(--sb-t3);text-align:center;padding:13px 10px;line-height:1.5;border:1px dashed var(--sb-line2);border-radius:7px}
 .sb-empty b{color:var(--sb-t2);font-weight:700}
 
@@ -562,6 +565,29 @@ transition:background .15s,border-color .15s,color .15s;
 .grade-copiar span{font-size:6.5px;font-weight:800;letter-spacing:.2px;text-transform:uppercase;text-align:center;line-height:1.25}
 .grade-copiar:hover{background:#FFF0F8;border-color:var(--ro);color:var(--ro)}
 .grade-copiar:active{transform:translateY(1px)}
+
+/* V10.16 — AVISO PERSISTENTE DE INCOERÊNCIA DA FICHA
+   Um banner no topo do editor que não some enquanto a ficha tiver
+   incoerência. Ele detecta quando a GRADE de tamanhos não bate com a
+   PRODUÇÃO (total de peças da grade ≠ soma das quantidades da produção),
+   na duas direções (grade maior ou grade menor que a produção), e avisa
+   — mas NÃO impede o salvamento. Só some quando tudo bater. */
+#v10IncBanner{display:none;width:100%;max-width:794px;margin:0 auto 18px;background:#FEF2F2;border:2px solid var(--vm);border-radius:8px;overflow:hidden;box-shadow:0 6px 24px rgba(220,38,38,.28);font-family:'Segoe UI',system-ui,sans-serif}
+#v10IncBanner.ativo{display:block}
+.v10-inc-head{display:flex;align-items:center;gap:6px;padding:7px 11px;background:var(--vm);color:#fff}
+.v10-inc-ic{font-size:13px;line-height:1}
+.v10-inc-ttl{font-size:10px;font-weight:900;letter-spacing:.4px;text-transform:uppercase}
+.v10-inc-body{padding:6px 11px;display:flex;flex-direction:column;gap:4px}
+.v10-inc-item{display:flex;align-items:center;gap:6px;font-size:9.5px;color:#7F1D1D;line-height:1.4;flex-wrap:wrap}
+.v10-inc-item b{color:#991B1B}
+.v10-inc-num{font-weight:900;color:#991B1B;background:#FEE2E2;border-radius:3px;padding:1px 6px;font-size:9px;white-space:nowrap}
+.v10-inc-seta{color:var(--vm);font-weight:900}
+/* Botão "↻ 50%" da entrada automática (R$ 50% da produção) */
+.v10-entrada-auto{flex-shrink:0;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;border-radius:4px;padding:1px 6px;font-size:8px;font-weight:800;cursor:pointer;font-family:inherit;line-height:1.4;white-space:nowrap;transition:background .12s,border-color .12s;margin-left:2px}
+.v10-entrada-auto:hover{background:rgba(255,255,255,.32)}
+.v10-entrada-auto.off{opacity:.5;border-style:dashed}
+/* Sem impressa: o banner é só do editor */
+@media print{#v10IncBanner{display:none!important}}
 
 /* SEPARADOR */
 .sep-wrap{display:flex;justify-content:center;padding:2px 0;flex-shrink:0;position:relative;margin-left:-14px;margin-right:-14px;}
@@ -1404,6 +1430,10 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
 
 <div id="pw">
 
+<!-- V10.16 — AVISO PERSISTENTE DE INCOERÊNCIA (grade × produção).
+     Não some enquanto houver incoerência; não impede o salvamento. -->
+<div id="v10IncBanner"></div>
+
 <!-- ═══ PÁGINA 1 ═══ -->
 <div class="page-label" id="label_folha1">— PÁGINA 1 —</div>
 <div class="folha" id="folha1">
@@ -1505,7 +1535,8 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
 <span class="fin-lbl-white">Entrada</span>
 <div style="display:flex;align-items:center;gap:3px">
 <span class="fin-rs-white">R$</span>
-<input class="fin-inp-white" id="entradaVal" type="text" placeholder="0,00" oninput="v7MascaraEntrada(this);calcEntrada()" onfocus="v7MascaraEntradaFocus(this)" onblur="v7MascaraEntradaBlur(this)">
+<input class="fin-inp-white" id="entradaVal" type="text" placeholder="0,00" oninput="v7MascaraEntrada(this);v10EntradaMarcarLivre();calcEntrada()" onfocus="v7MascaraEntradaFocus(this)" onblur="v7MascaraEntradaBlur(this)">
+<button type="button" class="v10-entrada-auto" id="v10EntradaAutoBtn" title="Entrada automática: 50% do total da produção. Clique para re-aplicar o 50%." onclick="v10EntradaReauto()">↻ 50%</button>
 </div>
 </div>
 <div class="fin-row">
@@ -2256,7 +2287,8 @@ return `
 <div class="tot-card"><div class="tot-lbl">Total da Produção</div><div class="tot-val" id="totalDisp_${pid}">R$ 0,00</div></div>
 <div class="fin-row entrada"><span class="fin-lbl-white">Entrada</span>
 <div style="display:flex;align-items:center;gap:3px"><span class="fin-rs-white">R$</span>
-<input class="fin-inp-white" id="entradaVal_${pid}" type="text" placeholder="0,00" oninput="v7MascaraEntrada(this);calcEntradaExtra('${pid}')" onfocus="v7MascaraEntradaFocus(this)" onblur="v7MascaraEntradaBlur(this)">
+<input class="fin-inp-white" id="entradaVal_${pid}" type="text" placeholder="0,00" oninput="v7MascaraEntrada(this);v10EntradaMarcarLivre();calcEntradaExtra('${pid}')" onfocus="v7MascaraEntradaFocus(this)" onblur="v7MascaraEntradaBlur(this)">
+<button type="button" class="v10-entrada-auto" id="v10EntradaAutoBtn_${pid}" title="Entrada automática: 50% do total da produção. Clique para re-aplicar o 50%." onclick="v10EntradaReauto()">↻ 50%</button>
 </div></div>
 <div class="fin-row"><span class="fin-lbl">Restante</span>
 <div style="display:flex;align-items:center;gap:3px"><span class="fin-rs">R$</span>
@@ -2798,12 +2830,14 @@ const v=parseBRL(inps[1]?inps[1].value:'0');
 const q=parseFloat(inps[2]?inps[2].value:'0')||0;
 const vt=$(`vt_${pid}_${id}`);if(vt)vt.textContent=(v&&q)?'R$\u00a0'+fmt(v*q):'—';
 calcTotalExtra(p);
+v10AplicarEntrada50();
 }
-function removerLExtra(pid,id){const el=$(`ln_${pid}_${id}`);if(el)el.remove();const p=paginas.find(x=>x.id===pid);if(p)calcTotalExtra(p);}
+function removerLExtra(pid,id){const el=$(`ln_${pid}_${id}`);if(el)el.remove();const p=paginas.find(x=>x.id===pid);if(p)calcTotalExtra(p);v10AplicarEntrada50();}
 function calcTotalExtra(p){
 const t=getTotalLinhasExtra(p);
 const td=$('totalDisp_'+p.id);if(td)td.textContent='R$\u00a0'+fmt(t);
 calcEntradaExtra(p.id,t);
+try{v10AtualizarIncoerencia();}catch(e){}
 }
 function calcEntradaExtra(pid,total){
 const p=paginas.find(x=>x.id===pid);
@@ -2823,6 +2857,7 @@ document.querySelectorAll(`.gi[data-g="${pid}i"]`).forEach(x=>i+=parseInt(x.valu
 const tM=$('tM_'+pid),tB=$('tB_'+pid),tI=$('tI_'+pid),tp=$('totalPecas_'+pid);
 if(tM)tM.textContent=m||'—';if(tB)tB.textContent=b||'—';if(tI)tI.textContent=i||'—';
 if(tp)tp.textContent=(m+b+i)||'—';
+try{v10AtualizarIncoerencia();}catch(e){}
 }
 
 /* ═══ V10.7 — A GRADE É DE CADA PÁGINA ═══
@@ -3801,6 +3836,9 @@ if(l.type==='rect'||l.type==='circle'){b.fillColor=l.fillColor;b.strokeColor=l.s
 return b;
 }
 function restState(s){
+/* V10.16 — durante o desfazer/refazer a entrada automática NÃO reaplica o
+   50%: senão o Ctrl+Z perdia o valor de entrada que estava naquele estado. */
+v10EntradaSuppress=true;
 /* V10.10 — a formatação volta junto com o resto do estado (Ctrl+Z) */
 rfLimparTudo();
 CAMPOS_INPUT.forEach(id=>{const el=$(id);if(el&&s[id]!==undefined)el.value=s[id];});
@@ -3856,6 +3894,9 @@ salvarNum();calcTotal();
 /* O desfazer devolve os campos da folha 1; as páginas extras precisam voltar
    junto (antes ficavam com a configuração do estado desfeito). */
 try{if(typeof sincronizarPaginasExtra==='function')sincronizarPaginasExtra();}catch(e){}
+v10EntradaSuppress=false;
+/* o aviso de incoerência acompanha o estado desfeito/refeito */
+try{v10AtualizarIncoerencia();}catch(e){}
 }
 function snap(){
 if(v7SuppressSnap)return;
@@ -7312,14 +7353,147 @@ $('prodLinhas').appendChild(tr);
 rfReaplicar();
 }
 function getTotalLinhas(){let t=0;document.querySelectorAll('#prodLinhas tr').forEach(tr=>{const inps=tr.querySelectorAll('input');t+=parseBRL(inps[1]?inps[1].value:'0')*(parseFloat(inps[2]?inps[2].value:'0')||0);});return t;}
-function recalcL(id){const tr=$(`ln_${id}`);if(!tr)return;const inps=tr.querySelectorAll('input');const v=parseBRL(inps[1]?inps[1].value:'0');const q=parseFloat(inps[2]?inps[2].value:'0')||0;const vt=$(`vt_${id}`);if(vt)vt.textContent=(v&&q)?'R$\u00a0'+fmt(v*q):'—';calcTotal();}
-function removerL(id){const el=$(`ln_${id}`);if(el)el.remove();calcTotal();}
-function calcTotal(){const t=getTotalLinhas();const td=$('totalDisp');if(td)td.textContent='R$\u00a0'+fmt(t);calcEntrada(t);}
+function recalcL(id){const tr=$(`ln_${id}`);if(!tr)return;const inps=tr.querySelectorAll('input');const v=parseBRL(inps[1]?inps[1].value:'0');const q=parseFloat(inps[2]?inps[2].value:'0')||0;const vt=$(`vt_${id}`);if(vt)vt.textContent=(v&&q)?'R$\u00a0'+fmt(v*q):'—';calcTotal();v10AplicarEntrada50();}
+function removerL(id){const el=$(`ln_${id}`);if(el)el.remove();calcTotal();v10AplicarEntrada50();}
+function calcTotal(){const t=getTotalLinhas();const td=$('totalDisp');if(td)td.textContent='R$\u00a0'+fmt(t);calcEntrada(t);try{v10AtualizarIncoerencia();}catch(e){}}
 function calcEntrada(total){const t=total===undefined?getTotalLinhas():total;const ev=$('entradaVal'),rv=$('restanteVal');if(!ev||!rv)return;rv.value=fmt(t-parseBRL(ev.value));}
 
 /* ═══ GRADE P1 ═══ */
 function cg(inp){const v=parseInt(inp.value)||0;inp.classList.toggle('v',v>0);recalcGrade();}
-function recalcGrade(){let m=0,b=0,i=0;document.querySelectorAll('.gi[data-g="m"]').forEach(x=>m+=parseInt(x.value)||0);document.querySelectorAll('.gi[data-g="b"]').forEach(x=>b+=parseInt(x.value)||0);document.querySelectorAll('.gi[data-g="i"]').forEach(x=>i+=parseInt(x.value)||0);const tM=$('tM'),tB=$('tB'),tI=$('tI'),tp=$('totalPecas');if(tM)tM.textContent=m||'—';if(tB)tB.textContent=b||'—';if(tI)tI.textContent=i||'—';if(tp)tp.textContent=(m+b+i)||'—';}
+function recalcGrade(){let m=0,b=0,i=0;document.querySelectorAll('.gi[data-g="m"]').forEach(x=>m+=parseInt(x.value)||0);document.querySelectorAll('.gi[data-g="b"]').forEach(x=>b+=parseInt(x.value)||0);document.querySelectorAll('.gi[data-g="i"]').forEach(x=>i+=parseInt(x.value)||0);const tM=$('tM'),tB=$('tB'),tI=$('tI'),tp=$('totalPecas');if(tM)tM.textContent=m||'—';if(tB)tB.textContent=b||'—';if(tI)tI.textContent=i||'—';if(tp)tp.textContent=(m+b+i)||'—';try{v10AtualizarIncoerencia();}catch(e){}}
+
+/* ═══ V10.16 — INCOERÊNCIA DA FICHA (grade × produção) ═════════════════════
+   Um aviso PERSISTENTE (que não some até corrigir) quando a GRADE de
+   tamanhos não bate com a PRODUÇÃO. A regra: o TOTAL DE PEÇAS da grade
+   deve ser IGUAL à SOMA DAS QUANTIDADES (Qtd) da produção. Pode estar
+   errando pra MAIS (grade > produção) ou pra MENOS (grade < produção) —
+   em ambos os casos o aviso aparece. O aviso NÃO impede o salvamento:
+   quem quiser salvar com a incoerência pode, o aviso só fica lá até a
+   ficha bater de novo. */
+/* Soma os valores da grade de UMA página. pid vazio/undefined = folha 1. */
+function v10SomaGrade(pid){
+  let s=0;
+  const sel=pid?['.gi[data-g="'+pid+'m"]','.gi[data-g="'+pid+'b"]','.gi[data-g="'+pid+'i"]']:['.gi[data-g="m"]','.gi[data-g="b"]','.gi[data-g="i"]'];
+  sel.forEach(q=>{document.querySelectorAll(q).forEach(x=>{s+=parseInt(x.value)||0;});});
+  return s;
+}
+/* Soma as QUANTIDADES (Qtd) da produção de uma página. */
+function v10SomaQtdProd(pid){
+  let s=0;
+  document.querySelectorAll(pid?'#prodLinhas_'+pid+' tr':'#prodLinhas tr').forEach(tr=>{
+    const inps=tr.querySelectorAll('input');
+    s+=parseFloat((inps[2]?inps[2].value:'0')||'0')||0;
+  });
+  return s;
+}
+/* Nome curto da página para o aviso. */
+function v10NomePaginaInc(pid){
+  if(!pid)return 'Página 1';
+  const p=(typeof paginas!=='undefined'?paginas:[]).find(x=>x.id===pid);
+  return p?('Página '+p.num):'Página extra';
+}
+/* Lista as incoerências atuais da ficha. */
+function v10Incoerencias(){
+  const it=[];
+  const checar=(pid)=>{
+    const g=v10SomaGrade(pid),q=v10SomaQtdProd(pid);
+    /* só avisa quando há número de algum dos dois lados */
+    if(g===0&&q===0)return;
+    if(g!==q)it.push({pid:pid,nome:v10NomePaginaInc(pid),grade:g,prod:q,tipo:(g>q?'maior':'menor')});
+  };
+  checar(null);
+  (typeof paginas!=='undefined'?paginas:[]).forEach(p=>{if(p&&p.tipo!=='branca')checar(p.id);});
+  return it;
+}
+let v10IncAtual=false;   /* há incoerência na ficha aberta (vai para o salvamento) */
+let v10IncLastSig='';    /* assinatura do último aviso renderizado (anti-rebuild) */
+/* Atualiza o aviso persistente + o indicador da barra lateral. */
+function v10AtualizarIncoerencia(){
+  try{
+    const it=v10Incoerencias();
+    /* assinatura leve: só rebuilda o banner quando o conjunto de incoerências muda */
+    const sig=it.map(x=>x.pid+':'+x.grade+'>'+x.prod).join('|');
+    const banner=$('v10IncBanner');
+    if(banner&&sig!==v10IncLastSig){
+      v10IncLastSig=sig;
+      if(it.length){
+        banner.className='ativo';
+        banner.innerHTML=
+          '<div class="v10-inc-head"><span class="v10-inc-ic">⚠</span><span class="v10-inc-ttl">Ficha com incoerência — a grade não bate com a produção</span></div>'+
+          '<div class="v10-inc-body">'+
+          it.map(x=>
+            '<div class="v10-inc-item"><b>'+escHtml(x.nome)+'</b> '+
+            (x.tipo==='maior'
+              ?'grade <span class="v10-inc-num">'+x.grade+'</span> <span class="v10-inc-seta">&gt;</span> produção <span class="v10-inc-num">'+x.prod+'</span> (a grade tem MAIS peças)'
+              :'grade <span class="v10-inc-num">'+x.grade+'</span> <span class="v10-inc-seta">&lt;</span> produção <span class="v10-inc-num">'+x.prod+'</span> (a grade tem MENOS peças)')+
+            ' — ajuste a grade ou a produção. O aviso some quando baterem.</div>'
+          ).join('')+
+          '</div>';
+      }else{
+        banner.className='';
+        banner.innerHTML='';
+      }
+    }
+    /* a flag de incoerência vai para o salvamento (o "Minhas fichas" marca
+       fichas com incoerência); só grava quando mudou, para não gravar a cada
+       tecla. */
+    if(v10IncAtual!==(it.length>0)){
+      v10IncAtual=it.length>0;
+      try{localStorage.setItem('vooalto_v10_inc_atual',v10IncAtual?'1':'0');}catch(e){}
+    }
+  }catch(e){ /* o aviso nunca pode quebrar a ficha */ }
+}
+
+/* ═══ V10.16 — ENTRADA AUTOMÁTICA 50% DO TOTAL DA PRODUÇÃO ═══════════════════
+   A entrada (R$) nasce em 50% do total da produção, porque é o que os
+   clientes costumam fazer. A pessoa pode alterar livremente: na primeira
+   edição manual a entrada deixa de ser automática. O botão ↻ 50% re-aplica
+   o 50% e volta a ser automático. O auto só age na folha 1 (a entrada é
+   um dado da ficha, espelhada para as páginas extras). */
+const V10_ENTRADA_AUTO_KEY='vooalto_v10_entrada_auto';
+let v10EntradaSuppress=false;   /* true durante restauração/undo: não reaplica o 50% */
+function v10EntradaAuto(){try{return localStorage.getItem(V10_ENTRADA_AUTO_KEY)!=='0';}catch(e){return true;}}
+function v10EntradaSetAuto(v){try{localStorage.setItem(V10_ENTRADA_AUTO_KEY,v?'1':'0');}catch(e){}v10AtualizarBotaoEntrada();}
+/* Sincroniza o estado (auto/livre) dos botões ↻ 50%. */
+function v10AtualizarBotaoEntrada(){
+  const on=v10EntradaAuto();
+  document.querySelectorAll('.v10-entrada-auto').forEach(el=>{if(el)el.classList.toggle('off',!on);});
+}
+/* Espelha a entrada da folha 1 para as páginas extras. */
+function v10EspalarEntrada(){
+  const ev=$('entradaVal');if(!ev)return;
+  (typeof paginas!=='undefined'?paginas:[]).forEach(p=>{
+    const ev2=$('entradaVal_'+p.id);
+    if(ev2&&ev2.value!==ev.value){ev2.value=ev.value;try{calcEntradaExtra(p.id);}catch(e){}}
+    try{if(typeof rfEspelhar==='function')rfEspelhar('entradaVal','entradaVal_'+p.id);}catch(e){}
+  });
+}
+/* Se a entrada é automática, grava 50% do total da produção (folha 1). */
+function v10AplicarEntrada50(){
+  try{
+    if(v10EntradaSuppress)return;
+    if(!v10EntradaAuto())return;
+    const t=getTotalLinhas();
+    if(!(t>0))return;                 /* sem produção: não toca na entrada */
+    const ev=$('entradaVal');if(!ev)return;
+    const metade=fmt(t/2);
+    if(ev.value!==metade){
+      ev.value=metade;
+      try{v7MascaraEntrada(ev);}catch(e){}
+      try{calcEntrada(t);}catch(e){}
+      v10EspalarEntrada();
+      try{snap();}catch(e){}
+    }
+  }catch(e){ /* a entrada automática nunca pode quebrar a ficha */ }
+}
+/* A pessoa editou a entrada na mão: a entrada deixa de ser automática. */
+function v10EntradaMarcarLivre(){if(v10EntradaAuto())v10EntradaSetAuto(false);}
+/* Botão ↻ 50%: volta a automática e re-aplica o 50%. */
+function v10EntradaReauto(){
+  v10EntradaSetAuto(true);
+  v10AplicarEntrada50();
+  try{toast('↻ Entrada ajustada para 50% do total da produção','sucesso',2200);}catch(e){}
+}
 
 /* ═══ NÚMERO / RODAPÉ / SEPARADOR ═══ */
 function salvarNum(){
@@ -7360,6 +7534,7 @@ exportarFichaJSON();
 }
 function carregarDados(){
 const raw=localStorage.getItem('va3_dados');if(!raw)return;
+v10EntradaSuppress=true;
 try{
 const d=JSON.parse(raw);
 CAMPOS_INPUT_SAVE.forEach(id=>{const el=$(id);if(el&&d[id]!==undefined)el.value=d[id];});
@@ -7368,6 +7543,8 @@ CAMPOS_CE_SAVE.forEach(id=>{const el=$(id);if(el&&d[id]!==undefined)el.innerHTML
 if(d._grade){document.querySelectorAll('.gi[data-g="m"],.gi[data-g="b"],.gi[data-g="i"]').forEach((el,i)=>{if(d._grade[i]!==undefined){el.value=d._grade[i];el.classList.toggle('v',(parseInt(el.value)||0)>0);}});}
 recalcGrade();calcTotal();
 }catch(e){}
+v10EntradaSuppress=false;
+try{v10AtualizarIncoerencia();}catch(e){}
 }
 
 /* ═══ PDF ═══ */
@@ -7416,6 +7593,9 @@ tt.addEventListener('focus',()=>{if(tt.textContent.trim()==='')tt.innerHTML='';}
 tt.addEventListener('blur',()=>{if(tt.textContent.trim()==='')tt.innerHTML='';});
 }
 setTimeout(()=>snap(),1000);
+/* V10.16 — o aviso de incoerência e o estado do botão ↻ 50% começam certos */
+try{v10AtualizarBotaoEntrada();}catch(e){}
+try{v10AtualizarIncoerencia();}catch(e){}
 });
 
 
@@ -8475,7 +8655,7 @@ function aplicarPreenchimentoRapido(){
     if(typeof salvarNum==='function'){try{salvarNum();}catch(e){}}
   }
   if($('v4qAviso').value) setVal('avisoTxt',$('v4qAviso').value);
-  if($('v4qEntrada')&&$('v4qEntrada').value.trim()!==''){ setVal('entradaVal',$('v4qEntrada').value); if(typeof calcEntrada==='function')calcEntrada(); }
+  if($('v4qEntrada')&&$('v4qEntrada').value.trim()!==''){ setVal('entradaVal',$('v4qEntrada').value); if(typeof calcEntrada==='function')calcEntrada(); /* V10.16 — a entrada digitada no preenchimento rápido é intencional: não fica automática */ try{if(typeof v10EntradaMarcarLivre==='function')v10EntradaMarcarLivre();}catch(e){} }
   /* modelos — substitui as linhas apenas se algo foi preenchido */
   const rows=[...document.querySelectorAll('#v4ModelRows tr')].map(r=>({
     modelo:(r.querySelector('[data-modelo]')||{}).value||'',
@@ -8553,6 +8733,7 @@ function v8LimparPaginasExtras(){
 
 function limparParaNovaFicha(novoNum) {
   v7SuppressSnap=true;
+  v10EntradaSuppress=true;
   try{ localStorage.removeItem('vooalto_v7_ficha_ativa'); }catch(e){}
   try{ undoStack=[];redoStack=[];undoSeqStack=[];redoSeqStack=[];snapLastSig='';estadoAtual=null;updUR(); }catch(e){}
   try{ v7PageUndoStack=[]; v7PageRedoStack=[]; }catch(e){}
@@ -8588,6 +8769,8 @@ function limparParaNovaFicha(novoNum) {
   /* a ficha nova é o "antes" do próximo gesto: o primeiro Ctrl+Z tem que
      ter o que desfazer */
   v8SemearHistorico(true);
+  v10EntradaSuppress=false;
+  try{v10AtualizarIncoerencia();}catch(e){}
   const nomeEl=$('dc_nome');if(nomeEl){try{nomeEl.focus();}catch(e){}}
   toast('📋 Nova ficha Nº '+String(novoNum).padStart(4,'0')+' pronta!','sucesso',2600);
 }
@@ -8643,6 +8826,9 @@ function importarFichaJSON(e) {
 
 function restaurarDeJSON(d) {
   v8FichaAtualId=null;   /* V8: quem chama decide se isto é um registro salvo */
+  /* V10.16 — abrir uma ficha salva não reaplica a entrada 50% automaticamente:
+     o valor do arquivo fica, e só vira 50% se a pessoa mexer na produção. */
+  v10EntradaSuppress=true;
   /* o histórico recomeça com a ficha aberta como "antes" do próximo gesto
      (sem isto o primeiro Ctrl+Z depois de abrir não tinha o que desfazer) */
   /* Documento novo = histórico novo. Sem limpar, o primeiro Ctrl+Z depois de
@@ -8717,6 +8903,8 @@ function restaurarDeJSON(d) {
   /* a ficha aberta é o "antes" do próximo gesto: sem isto o primeiro Ctrl+Z
      depois de abrir a ficha não tinha o que desfazer */
   v8SemearHistorico(true);
+  v10EntradaSuppress=false;
+  try{v10AtualizarIncoerencia();}catch(e){}
 }
 
 /* ══ Modal Revincular Imagens ══ */
@@ -9376,8 +9564,8 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
       const atual=d.id===v8FichaAtualId;
       const num=String(d.num||'').trim();
       const detalhe=[num?'Nº '+num:'',d.date||''].filter(Boolean).join(' · ');
-      return '<div class="sb-ficha'+(atual?' aberta':'')+'" title="Abrir o backup de '+esc(d.name)+'" onclick="v8AbrirFicha(\''+esc(d.id)+'\')">'
-        +'<div class="sb-ficha-txt"><b>'+esc(d.name)+'</b><small>'+esc(detalhe)+'</small></div>'
+      return '<div class="sb-ficha'+(atual?' aberta':'')+(d.inc?' inc':'')+'" title="Abrir o backup de '+esc(d.name)+'" onclick="v8AbrirFicha(\''+esc(d.id)+'\')">'
+        +'<div class="sb-ficha-txt"><b>'+esc(d.name)+'</b><small>'+esc(detalhe)+'</small>'+(d.inc?'<span class="sb-ficha-inc" title="Ficha com incoerência: a grade não bate com a produção">⚠ incoerência</span>':'')+'</div>'
         +'<div class="sb-ficha-act">'
         +'<button title="Renomear o backup" onclick="event.stopPropagation();v8RenomearFicha(\''+esc(d.id)+'\')">'+ic('pen')+'</button>'
         +'<button type="button" title="Fazer uma cópia deste backup (novo cliente, mesmo pedido)" onclick="event.stopPropagation();v8DuplicarFicha(\''+esc(d.id)+'\')">⧉</button>'
@@ -9473,7 +9661,7 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
     const meta=getMeta().filter(m=>m.id!==id&&normNomeFicha(m.name)!==normNomeFicha(nome));
     /* o nome do backup é o CLIENTE (ao lado do nº, na lista, para dois
        clientes com o mesmo nº de pedido não se confundirem) */
-    meta.unshift({id,name:nome,date:nowBR(),num:data._numFicha,cliente:data._cliente||v8NomeClienteV10()});
+    meta.unshift({id,name:nome,date:nowBR(),num:data._numFicha,cliente:data._cliente||v8NomeClienteV10(),inc:!!v10IncAtual});
     v8FichaAtualId=id;
     if(!setMeta(meta)){
       /* O arquivo foi para o IndexedDB, mas o índice (que é o que a lista lê)
@@ -9814,6 +10002,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)v7SalvarAut
 /* ── Aplicar dados salvos de uma página extra ── */
 function v7AplicarPaginaSalva(p,s){
   if(!p||!s)return;
+  v10EntradaSuppress=true;
   const pid=p.id;
   const setH=(id,v)=>{const el=$(id);if(el&&v!==undefined&&v!==''){if(el.tagName==='INPUT'||el.tagName==='TEXTAREA')el.value=v;else el.innerHTML=v;}};
   if(s.hdr){setH('fichaNum_'+pid,s.hdr.fichaNum);setH('fichaData_'+pid,s.hdr.fichaData);setH('previsao_'+pid,s.hdr.previsao);setH('sepTxt_'+pid,s.hdr.sepTxt);setH('tipoTecido_'+pid,s.hdr.tipoTecido);setH('entradaVal_'+pid,s.hdr.entradaVal);}
@@ -9881,6 +10070,8 @@ function v7AplicarPaginaSalva(p,s){
   }
   if(typeof updPhExtra==='function')updPhExtra(p);
   if(typeof snap==='function')snap();
+  v10EntradaSuppress=false;
+  try{v10AtualizarIncoerencia();}catch(e){}
 }
 
 /* ── Miniatura de página (clone escalado) ── */
