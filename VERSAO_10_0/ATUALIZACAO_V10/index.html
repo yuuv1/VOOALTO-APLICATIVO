@@ -164,6 +164,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
       <button class="switch-btn" id="btn-orcamento" onclick="showProject('orcamento')" title="Criar orçamento / proposta de venda">💰 Orçamento</button>
       <button class="switch-btn" id="btn-recibo" onclick="showProject('recibo')" title="Gerar o recibo de pagamento (total ou parcial) a partir da ficha técnica pronta">🧾 Recibo <span style="font-size:8px;font-weight:900;letter-spacing:.6px;background:rgba(212,24,122,.18);color:#D4187A;border:1px solid rgba(212,24,122,.45);border-radius:999px;padding:1px 5px;vertical-align:middle">TESTE</span></button>
       <button class="switch-btn" id="btn-contrato" onclick="showProject('contrato')" title="Gerar o documento contratual a partir da ficha ou da proposta">📄 Contrato</button>
+      <button class="switch-btn" id="btn-dace" onclick="showProject('dace')" title="Converter uma DACE (PDF) em etiqueta 100×150mm para a Zebra ZD220">🏷️ DACE</button>
     </nav>
     <div class="controls">
       <button class="utility-btn" id="btnBackupShell" onclick="openBackupModal()" title="Exportar ou importar backup completo (fichas, rascunhos, orçamentos, contrato e preferências)">💾 Backup</button>
@@ -186,6 +187,9 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
     <!-- Recibo: módulo novo da versão de teste. Carrega só quando a aba abre. -->
     <iframe class="project-frame" id="frame-recibo" data-src="criador_recibo/index.html" title="Criador de Recibo de Pagamento"></iframe>
     <iframe class="project-frame" id="frame-contrato" data-src="criador_contrato/index.html" title="Criador de Documento Contratual"></iframe>
+    <!-- DACE: sistema de conversão de DACE (PDF) em etiqueta ZD220. Carrega só
+         quando a aba abre (a conversão roda no servidor local via POST). -->
+    <iframe class="project-frame" id="frame-dace" data-src="criador_dace_zd220/index.html" title="Conversor DACE → Etiqueta ZD220"></iframe>
   </main>
 </div>
 
@@ -193,7 +197,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
   <div class="card wide">
     <button class="card-x" onclick="fecharTour()" title="Fechar a tela de boas-vindas (Esc)">✕</button>
     <h3>👋 Bem-vindo ao Vooalto V10</h3>
-    <div class="sub">Quatro ferramentas, sem etapas intermediárias: monte a ficha técnica, faça o orçamento, gere o recibo de pagamento e o contrato.</div>
+    <div class="sub">Cinco ferramentas, sem etapas intermediárias: monte a ficha técnica, faça o orçamento, gere o recibo de pagamento, o contrato e a etiqueta DACE para a ZD220.</div>
     <div class="tour-steps">
       <div class="tour-step">
         <div class="num">1</div>
@@ -228,7 +232,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
   <div class="card narrow">
     <button class="card-x" onclick="closeHelp()" title="Fechar a ajuda (Esc)">✕</button>
     <h3>Como usar o Vooalto V10</h3>
-    <div class="sub">Quatro ferramentas: ficha técnica de produção, orçamento, recibo de pagamento (em teste) e documento contratual. Tudo roda neste navegador — nada vai para a internet.</div>
+    <div class="sub">Cinco ferramentas: ficha técnica de produção, orçamento, recibo de pagamento (em teste), documento contratual e conversão de DACE para etiqueta ZD220. Tudo roda neste navegador — nada vai para a internet.</div>
     <div class="help-item"><div class="ico">📋</div><div>
       <b>1 · Ficha Técnica</b>
       <p>Dados do cliente, modelos, valores, cores, medidas, imagens e páginas extras. A ficha em edição é <b>salva automaticamente</b> (o selo <b>Salvo HH:MM</b> mostra a hora da última gravação). <b>Salvar ficha</b> guarda na lista <b>Minhas fichas</b>, de onde você reabre quando quiser. <b>Nova ficha</b> começa outra em branco e avança o número.</p>
@@ -994,15 +998,16 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
 <script>
 'use strict';
 /* ══ Vooalto V10 — shell ═══════════════════════════════════════════════
-   Quatro módulos em tela cheia: Ficha Técnica, Orçamento, Recibo (versão de
-   teste) e Contrato.
+   Cinco módulos em tela cheia: Ficha Técnica, Orçamento, Recibo (versão de
+   teste), Contrato e DACE (conversão para etiqueta ZD220).
    A V8 removeu a Catalogação; a ficha técnica voltou a abrir como aba
    normal (na V7 ela abria numa janela sobre o sistema). */
 const PROJECTS={
   ficha:{name:'Ficha Técnica',button:'btn-ficha',frame:'frame-ficha',pasta:'criador_ficha_tecnica',rota:'ficha'},
   orcamento:{name:'Orçamento',button:'btn-orcamento',frame:'frame-orcamento',pasta:'criador_orcamento',rota:'orcamento'},
   recibo:{name:'Recibo',button:'btn-recibo',frame:'frame-recibo',pasta:'criador_recibo',rota:'recibo'},
-  contrato:{name:'Contrato',button:'btn-contrato',frame:'frame-contrato',pasta:'criador_contrato',rota:'contrato'}
+  contrato:{name:'Contrato',button:'btn-contrato',frame:'frame-contrato',pasta:'criador_contrato',rota:'contrato'},
+  dace:{name:'DACE',button:'btn-dace',frame:'frame-dace',pasta:'criador_dace_zd220',rota:'dace'}
 };
 
 /* V10.2 — endereço de cada módulo DENTRO DO IFRAME.

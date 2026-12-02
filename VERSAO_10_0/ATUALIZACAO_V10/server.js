@@ -26,6 +26,10 @@ const IDENTIDADE = lerIdentidade();
 const APP_ID = IDENTIDADE.app;
 const APP_VERSION = IDENTIDADE.version;
 const HEALTH_PATH = '/__vooalto_health';
+/* POST /__dace_convert — converte uma DACE (PDF) em etiqueta ZD220 (PDF).
+   Roda o motor Python do sistema DACE; só serve localmente. O corpo da
+   requisição é o PDF da DACE; a resposta é o PDF da etiqueta ou um erro. */
+const DACE_PATH = '/__dace_convert';
 const requestedPort = Number(process.env.PORT);
 const PORT = Number.isInteger(requestedPort) && requestedPort > 0 && requestedPort <= 65535
   ? requestedPort
@@ -96,6 +100,116 @@ function isLocalHostHeader(hostHeader) {
   return /^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(String(hostHeader || '').trim());
 }
 
+/**
+ * Encontrar um interpretador Python local. O sistema DACE roda em Python;
+ * o app prefere Node.js, então aqui procuramos um Python válido (Windows usa
+ * o launcher `py -3`; o resto usa `python3`/`python`).
+ */
+function encontrarPython() {
+  const candidatos =
+    process.platform === 'win32'
+      ? [['py', ['-3']], ['python', []], ['python3', []]]
+      : [['python3', []], ['python', []]];
+  for (const [comando, args] of candidatos) {
+    try {
+      const probe = spawn(comando, args.concat(['--version']), { windowsHide: true });
+      return new Promise(resolve => {
+        let saida = '';
+        probe.stdout.on('data', c => { saida += c; });
+        probe.stderr.on('data', c => { saida += c; });
+        probe.on('error', () => resolve(null));
+        probe.on('close', code => resolve(code === 0 ? { comando, args } : null));
+      });
+    } catch (error) {
+      /* tenta o próximo */
+    }
+  }
+  return Promise.resolve(null);
+}
+
+/**
+ * POST /__dace_convert — roda o motor Python do sistema DACE.
+ * O corpo da requisição é o PDF da DACE; a resposta é o PDF da etiqueta
+ * (application/pdf) ou, em caso de falha, o texto do erro.
+ */
+function handleDaceConvert(req, res) {
+  const DACE_MAX = 25 * 1024 * 1024; // limite 25 MB para a DACE enviada
+  const chunks = [];
+  let tamanho = 0;
+  let abortado = false;
+
+  req.on('data', chunk => {
+    if (abortado) return;
+    tamanho += chunk.length;
+    if (tamanho > DACE_MAX) {
+      abortado = true;
+      sendText(res, 413, 'DACE muito grande (máximo 25 MB).', {});
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk);
+  });
+
+  req.on('error', () => {
+    if (!abortado) sendText(res, 400, 'Falha ao ler o PDF da DACE.', {});
+  });
+
+  req.on('end', async () => {
+    if (abortado) return;
+    const dados = Buffer.concat(chunks);
+    if (!dados.length) {
+      sendText(res, 400, 'Nenhum PDF enviado.', {});
+      return;
+    }
+
+    const python = await encontrarPython();
+    if (!python) {
+      sendText(res, 503,
+        'O sistema DACE precisa de Python 3.10+ com as dependências instaladas (pypdf, reportlab, qrcode, python-barcode, zxing-cpp, pymupdf). Instale Python e rode "pip install -r criador_dace_zd220/requirements.txt".', {});
+      return;
+    }
+
+    const script = path.join(ROOT, 'criador_dace_zd220', 'dace_engine.py');
+    const engine = spawn(python.comando, python.args.concat([script, '--stdin', '--stdout']), {
+      windowsHide: true
+    });
+
+    const saida = [];
+    const erro = [];
+    engine.stdout.on('data', c => saida.push(c));
+    engine.stderr.on('data', c => erro.push(c));
+
+    // Envia o PDF da DACE na entrada padrão do motor.
+    engine.stdin.on('error', () => {});
+    engine.stdin.end(dados);
+
+    engine.on('error', () => {
+      sendText(res, 500, 'Não foi possível iniciar o motor do sistema DACE.', {});
+    });
+
+    engine.on('close', code => {
+      const saidaBuf = Buffer.concat(saida);
+      // Código 0 = motor entregou um PDF válido (já validado por ele).
+      if (code === 0 && saidaBuf.length) {
+        res.writeHead(200, {
+          'Content-Type': 'application/pdf',
+          'Content-Length': saidaBuf.length,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Disposition': 'attachment; filename="etiqueta_dace_zd220.pdf"'
+        });
+        res.end(saidaBuf);
+        return;
+      }
+      // Falha de validação ou erro: o motor escreve a mensagem na saída.
+      const msg = saidaBuf.toString('utf8').trim() ||
+        Buffer.concat(erro).toString('utf8').trim() ||
+        'O motor do sistema DACE não conseguiu converter este PDF.';
+      sendText(res, 422, msg, {});
+    });
+  });
+}
+
 function createServer({ root = ROOT } = {}) {
   const absoluteRoot = path.resolve(root);
   return http.createServer((req, res) => {
@@ -106,8 +220,15 @@ function createServer({ root = ROOT } = {}) {
       return;
     }
 
+    // POST /__dace_convert: converte uma DACE (PDF) em etiqueta ZD220 (PDF).
+    // Roda o motor Python do sistema DACE. Só serve localmente.
+    if (req.method === 'POST' && (req.url === DACE_PATH || req.url.startsWith(DACE_PATH + '?'))) {
+      handleDaceConvert(req, res);
+      return;
+    }
+
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendText(res, 405, '405 Method Not Allowed', { Allow: 'GET, HEAD' }, req.method === 'HEAD');
+      sendText(res, 405, '405 Method Not Allowed', { Allow: 'GET, HEAD, POST ' + DACE_PATH }, req.method === 'HEAD');
       return;
     }
 
@@ -275,6 +396,7 @@ module.exports = {
   IDENTIDADE,
   APP_VERSION,
   HEALTH_PATH,
+  DACE_PATH,
   HOST,
   MIME,
   PORT,
