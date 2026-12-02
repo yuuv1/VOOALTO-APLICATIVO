@@ -10,6 +10,7 @@
 //   /orcamento/           → criador_orcamento/
 //   /recibo/              → criador_recibo/ (versão de teste)
 //   /contrato/            → criador_contrato/
+//   /dace/                → criador_dace_zd220/ (DACE → etiqueta ZD220)
 //   /<arquivo>            → qualquer arquivo do app
 //
 // Por que existe: o Supabase NÃO hospeda site estático — o Storage entrega
@@ -78,6 +79,7 @@ const ROTAS: Record<string, string> = {
   'orcamento': 'criador_orcamento/index.html',
   'recibo': 'criador_recibo/index.html',
   'contrato': 'criador_contrato/index.html',
+  'dace': 'criador_dace_zd220/index.html',
   'home': 'entrar.html',
   'entrar': 'entrar.html',
   'site-supabase': 'site-supabase.html',
