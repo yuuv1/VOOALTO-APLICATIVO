@@ -10,6 +10,34 @@
   um valor fixo global antigo fica na primeira página, sem repeti-lo nas demais
   (que iniciam em 50%).
 
+## V10.18.0 — Mensagem pro cliente: resumo automático da ficha (2026-12-04)
+
+**O pedido:** *“notamos que eles SEMPRE APROVAM A FICHA TÉCNICA SEM OLHAR O
+CONTEUDO — precisamos adicionar uma função de copiar uma mensagem pronta com
+todos os dados da ficha resumidos … mensagem bonitinha e resumida de forma
+automática pra eu só copiar e colar na conversa junto”* (base: ficha nº 3407 —
+Maysa Alves, 12/11/2026).
+
+- **Novo botão “Copiar mensagem”** no pé da barra lateral da Ficha Técnica,
+  logo abaixo de “Gerar recibo”.
+- **Resumo 100% automático** dos dados da ficha aberta: nº, itens da
+  produção, tecido e cores (paleta de cada página), grade detalhada por
+  cor/página (folha 1 + páginas extras), total/entrada/restante e prazo com
+  a data de emissão.
+- **Pagamento inteligente**: entrada igual ao total mostra “saldo R$ 0,00
+  (pedido quitado)”; com saldo, mostra “entrada + restante”; sem entrada
+  registrada, avisa o restante a pagar.
+- **Só o que a ficha prova**: bordado/silk/local da estampa ficam de fora
+  (é arte, não campo da ficha) — a mensagem não promete o que os dados não
+  trazem. Sem saudação e sem emoji (modelo A ajustado com o cliente).
+- **Modal de revisão**: pré-visualização editável antes de copiar; “📋 Copiar
+  mensagem” copia o que está na caixa, fecha e mostra “✔ Mensagem copiada”.
+  Texto em negrito de WhatsApp (`*asteriscos*`) e fechamento com checklist +
+  pedido de resposta “APROVADO”.
+- **Teste**: `tests/test_mensagem_cliente_v10.js` — monta a ficha da Maysa,
+  duas páginas com cores/grade próprias, pagamento parcial, grade vazia,
+  modal e cópia (27 asserções).
+
 # VOOALTO V10 — Registro de alterações
 
 ## V10.17.0 — Sistema DACE → Etiqueta ZD220 dentro do app (2026-12-02)

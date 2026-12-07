@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demonstração — Mensagem da Ficha Técnica</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#111b21;color:#111b21;display:flex;flex-direction:column;align-items:center;
+  }
+  /* ── Topo ── */
+  .topo{
+    width:100%;max-width:900px;background:#008069;color:#fff;padding:14px 18px;
+    display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 8px rgba(0,0,0,.25)
+  }
+  .topo .logo{
+    width:38px;height:38px;border-radius:50%;background:#fff;color:#008069;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0
+  }
+  .topo h1{font-size:16px;font-weight:700;line-height:1.2}
+  .topo p{font-size:12px;opacity:.9;margin-top:2px}
+  .topo .aviso{
+    margin-left:auto;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);
+    border-radius:8px;padding:6px 10px;font-size:11px;max-width:250px;line-height:1.35
+  }
+
+  /* ── Conversa ── */
+  .chat{
+    width:100%;max-width:900px;flex:1;
+    background-color:#efeae2;
+    background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);
+    background-size:22px 22px;
+    padding:18px 4% 60px;display:flex;flex-direction:column;gap:14px
+  }
+  .dia{
+    align-self:center;background:#fff;color:#54656f;border-radius:8px;padding:5px 12px;
+    font-size:11px;font-weight:600;letter-spacing:.4px;box-shadow:0 1px 1px rgba(11,20,26,.13)
+  }
+  .lbl-modelo{
+    align-self:flex-start;background:#008069;color:#fff;font-size:11px;font-weight:800;
+    padding:5px 11px;border-radius:8px;letter-spacing:.3px;box-shadow:0 1px 2px rgba(0,0,0,.18);
+    display:flex;align-items:center;gap:6px
+  }
+  .lbl-modelo .rec{
+    background:#ffc107;color:#333;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:900
+  }
+  .linha{display:flex;justify-content:flex-end;width:100%}
+  .bolha{
+    position:relative;max-width:min(560px,86%);background:#d9fdd3;border-radius:10px;
+    padding:8px 10px 6px;box-shadow:0 1px 1px rgba(11,20,26,.13);font-size:14.5px;line-height:1.45;
+    white-space:pre-wrap;word-wrap:break-word
+  }
+  .bolha::after{
+    content:"";position:absolute;right:-8px;top:0;border-width:0 0 10px 10px;
+    border-style:solid;border-color:transparent transparent transparent #d9fdd3
+  }
+  .bolha b{font-weight:700}
+  .meta{
+    display:flex;justify-content:flex-end;align-items:center;gap:5px;
+    font-size:10.5px;color:#667781;margin-top:3px;user-select:none
+  }
+  .meta .ck{color:#53bdeb;font-size:12px;letter-spacing:-3px}
+  .rodape-bolha{
+    display:flex;justify-content:flex-end;gap:8px;margin-top:7px;
+    border-top:1px solid rgba(0,0,0,.08);padding-top:7px
+  }
+  .btn-copiar{
+    background:#008069;color:#fff;border:none;border-radius:7px;padding:7px 14px;
+    font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;
+    transition:filter .15s,transform .05s;font-family:inherit
+  }
+  .btn-copiar:hover{filter:brightness(1.08)}
+  .btn-copiar:active{transform:translateY(1px)}
+  .btn-copiar.ok{background:#027a63}
+
+  /* ── Bolha do PDF (anexo) ── */
+  .anexo{display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:9px 11px;min-width:250px}
+  .anexo .ic{
+    width:40px;height:48px;border-radius:5px;background:#fff;border:1px solid #e0e0e0;
+    display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;position:relative
+  }
+  .anexo .ic::after{
+    content:"PDF";position:absolute;bottom:3px;left:0;right:0;text-align:center;
+    font-size:7.5px;font-weight:900;color:#e53935;letter-spacing:.5px
+  }
+  .anexo .nome{font-size:13px;font-weight:600;color:#111b21;line-height:1.3;word-break:break-all}
+  .anexo .sub{font-size:11px;color:#667781;margin-top:3px}
+
+  /* ── Rodapé ── */
+  .rodape{
+    width:100%;max-width:900px;background:#1f2c34;color:#aebac1;padding:12px 18px;
+    font-size:11.5px;line-height:1.5;text-align:center
+  }
+  .rodape b{color:#e9edef}
+  /* ── Toast ── */
+  #toast{
+    position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#1f2c34;color:#fff;padding:11px 22px;border-radius:9px;font-size:13.5px;
+    font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+    box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:640px){
+    .topo .aviso{display:none}
+    .bolha{max-width:94%}
+    .chat{padding:14px 3% 50px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <div class="logo">VA</div>
+  <div>
+    <h1>Demonstração — Mensagem automática da Ficha Técnica</h1>
+    <p>Assim que a mensagem chega no WhatsApp do cliente (ficha junto, resumo no corpo)</p>
+  </div>
+  <div class="aviso">Clique em <b>Copiar</b> em qualquer modelo — é exatamente o que o botão do app vai fazer.</div>
+</div>
+
+<div class="chat" id="chat">
+  <div class="dia">HOJE</div>
+
+  <!-- Anexo da ficha -->
+  <div class="linha">
+    <div class="bolha" style="background:#d9fdd3;padding:7px">
+      <div class="anexo">
+        <div class="ic">📄</div>
+        <div>
+          <div class="nome">Ficha técnica Maysa Alves 12-11-2026.pdf</div>
+          <div class="sub">PDF · 942 KB</div>
+        </div>
+      </div>
+      <div class="meta"><span>12:11</span><span class="ck">✓✓</span></div>
+    </div>
+  </div>
+
+  <!-- Modelos (injetados por JS) -->
+</div>
+
+<div class="rodape">
+  Os 4 modelos usam os <b>dados reais da Ficha nº 3407 (Maysa Alves)</b> — no app, todos os campos
+  (nº, cliente, itens, grade por cor, valores, prazo) saem <b>automáticos</b> da ficha aberta.
+</div>
+
+<div id="toast">✔ Mensagem copiada!</div>
+
+<script>
+const MODELOS = [
+  {
+    id:'A',
+    nome:'MODELO A — Completa com checklist (ESCOLHIDO)',
+    rec:true,
+    texto:`Segue em anexo a *Ficha Técnica nº 3407* e um resumo rápido pra você conferir sem precisar abrir o arquivo:
+
+*Camiseta Gola Polo Manga Curta*
+Tecido: PIQUET
+Cores: Preto e Branco
+Grade: *25 peças*
+ • Preto — 21 pçs (Masc: PP 5 · P 11 · M 3 | Baby look: P 2)
+ • Branco — 4 pçs (Masc: PP 4)
+
+*Valor total:* R$ 1.497,50
+Entrada: R$ 1.497,50 — saldo R$ 0,00 (pedido quitado)
+
+*Previsão de entrega:* 30 dias (emissão 12/11/2026)
+
+Pra eu fechar a produção, me confirma:
+1. Produtos, cores e quantidades
+2. Valor e forma de pagamento
+3. Prazo de entrega
+
+Se estiver tudo certo, é só responder "APROVADO" que já inicio!`
+  },
+  {
+    id:'B',
+    nome:'MODELO B — Rápida e direta',
+    rec:false,
+    texto:`Oi, Maysa! Resumo da ficha *nº 3407*:
+
+• 25× Camiseta Gola Polo Manga Curta — piquet, bordado na frente
+• Cores: preto e branco
+• Total: *R$ 1.497,50* (entrada integral, sem saldo a pagar)
+• Entrega: *30 dias*
+
+Tudo certo? Me confirma que já paro na produção 🙌`
+  },
+  {
+    id:'C',
+    nome:'MODELO C — Formal / corporativa',
+    rec:false,
+    texto:`Prezada Maysa Alves,
+
+Segue em anexo a Ficha Técnica de Produção nº 3407, emitida em 12/11/2026.
+
+Resumo do pedido:
+• Produto: Camiseta Gola Polo Manga Curta, com bordado na frente
+• Tecido: Piquet — cores preto e branco
+• Quantidade: 25 peças (detalhamento da grade no anexo)
+• Valor total: R$ 1.497,50 — entrada de R$ 1.497,50, saldo restante de R$ 0,00
+• Prazo de entrega: 30 dias
+
+Para darmos início à produção, pedimos a confirmação de que os dados acima estão corretos. Havendo qualquer divergência, favor comunicar antes do início da produção.
+
+Atenciosamente,
+Guilherme — Vooalto Uniformes`
+  },
+  {
+    id:'D',
+    nome:'MODELO D — Bonitinha / festiva',
+    rec:false,
+    texto:`🎀 *FICHA TÉCNICA PRONTA* 🎀
+*Nº 3407* — Maysa Alves
+
+✨ *O pedido:*
+Camiseta Gola Polo Manga Curta
+Bordado na frente · Tecido Piquet
+
+🌈 *Cores:* Preto + Branco
+
+🧮 *Grade — 25 peças:*
+Preto: 21 → Masc PP 5 · P 11 · M 3 | Baby P 2
+Branco: 4 → Masc PP 4
+
+💵 *Total:* R$ 1.497,50
+💚 Pagamento já realizado por inteiro!
+
+⏳ *Entrega em:* 30 dias
+
+Confere aí e me responde *APROVADO* que eu já lanço em produção! 💨`
+  }
+];
+
+/* Escapa HTML e depois converte *negrito* do WhatsApp em <b> */
+function renderizar(txt){
+  const esc = txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return esc.replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+async function copiar(id){
+  const m=MODELOS.find(x=>x.id===id);
+  try{
+    await navigator.clipboard.writeText(m.texto);
+  }catch(e){
+    /* fallback (http não seguro) */
+    const ta=document.createElement('textarea');
+    ta.value=m.texto;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();
+  }
+  const btn=document.getElementById('btn_'+id);
+  btn.classList.add('ok');
+  btn.innerHTML='✔ Copiado!';
+  toast('✔ Modelo '+id+' copiado — é só colar no WhatsApp!');
+  setTimeout(()=>{btn.classList.remove('ok');btn.innerHTML='📋 Copiar';},2200);
+}
+
+const chat=document.getElementById('chat');
+MODELOS.forEach(m=>{
+  const lbl=document.createElement('div');
+  lbl.className='lbl-modelo';
+  lbl.innerHTML=m.nome+(m.rec?' <span class="rec">RECOMENDADO</span>':'');
+  chat.appendChild(lbl);
+
+  const linha=document.createElement('div');
+  linha.className='linha';
+  linha.innerHTML=`
+    <div class="bolha">
+      <div class="txt">${renderizar(m.texto)}</div>
+      <div class="meta"><span>12:11</span><span class="ck">✓✓</span></div>
+      <div class="rodape-bolha">
+        <button class="btn-copiar" id="btn_${m.id}" onclick="copiar('${m.id}')">📋 Copiar</button>
+      </div>
+    </div>`;
+  chat.appendChild(linha);
+});
+</script>
+</body>
+</html>
