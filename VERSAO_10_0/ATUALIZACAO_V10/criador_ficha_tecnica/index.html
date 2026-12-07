@@ -319,6 +319,8 @@ transition:background .13s,border-color .13s;
    ação de saída, como PDF/PNG. */
 .sb-recibo{margin-top:5px;border-color:rgba(212,24,122,.45);background:rgba(212,24,122,.10);color:#E0278A;font-weight:800}
 .sb-recibo:hover{background:rgba(212,24,122,.18);border-color:rgba(212,24,122,.7)}
+.sb-msg{margin-top:5px;border-color:rgba(37,211,102,.45);background:rgba(37,211,102,.10);color:#25D366;font-weight:800}
+.sb-msg:hover{background:rgba(37,211,102,.18);border-color:rgba(37,211,102,.7)}
 .sb-export-half{flex:1;width:auto;height:28px;font-size:10px;font-weight:600;background:transparent;border-color:var(--sb-line);color:var(--sb-t2)}
 .sb-export-half:hover{background:var(--sb-hover);color:var(--sb-t1);border-color:var(--sb-line2)}
 .sb-version{font-size:7.5px;color:var(--sb-t3);text-align:center;letter-spacing:1.2px;padding-top:1px;opacity:.65}
@@ -925,7 +927,7 @@ body.sem-hover #pageStripWrap:hover:not(.aberto):not(.focado):not(.arrastando) #
 .v7-strip-btn{flex-shrink:0;width:38px;height:38px;border-radius:10px;border:1px dashed var(--v10-line-2);background:var(--v10-hover);color:var(--v10-t1);font-size:17px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;line-height:1}
 .v7-strip-btn:hover{background:var(--v10-active)}
 @media(max-width:900px){#pageStripWrap{max-width:96vw;bottom:0}#pageStripList{max-width:min(80vw,880px)}}
-@media print{#pageStripWrap,#v7DownloadModal,#v7PageToolbar{display:none!important}}
+@media print{#pageStripWrap,#v7DownloadModal,#msgClienteModal,#v7PageToolbar{display:none!important}}
 #v7DownloadModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9700;align-items:center;justify-content:center;padding:16px}
 #v7DownloadModal.open{display:flex}
 .v7-dl-card{width:min(780px,96vw);max-height:92vh;background:var(--v10-surface);color:var(--v10-t1);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 80px rgba(0,0,0,.35);font-family:'Segoe UI',system-ui,sans-serif}
@@ -948,6 +950,13 @@ body.sem-hover #pageStripWrap:hover:not(.aberto):not(.focado):not(.arrastando) #
 .v7-btn.sec:hover{background:#E5E7EB}
 .v7-btn.primary{background:#111827;color:#fff}
 .v7-btn.primary:hover{background:#1F2937}
+
+/* V10.18 — MODAL DA MENSAGEM PRO CLIENTE (resumo automático p/ copiar) */
+#msgClienteModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9700;align-items:center;justify-content:center;padding:16px}
+#msgClienteModal.open{display:flex}
+.msgc-aviso{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;color:var(--v10-t2);background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.3);border-radius:9px;padding:9px 11px;margin-bottom:10px;line-height:1.5}
+.msgc-ta{width:100%;min-height:270px;resize:vertical;border:1px solid var(--v10-line-2);border-radius:10px;padding:12px 13px;font:13px/1.55 'Segoe UI',system-ui,sans-serif;background:var(--v10-surface);color:var(--v10-t1);outline:none}
+.msgc-ta:focus{border-color:var(--v10-pink)}
 
 /* V7 — TOOLBAR DE PÁGINA + ARRASTAR PARA REORDENAR */
 #v7PageToolbar{position:fixed;z-index:9650;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--v10-surface);border:1px solid var(--v10-line-2);border-radius:12px;padding:7px 6px;box-shadow:var(--v10-shadow)}
@@ -1227,6 +1236,7 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
 <symbol id="i-folder"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
 <symbol id="i-folder-open"><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2"/></symbol>
 <symbol id="i-help"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-copy"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
 <symbol id="i-save"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol>
 <symbol id="i-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
 <symbol id="i-print"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
@@ -1370,6 +1380,11 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
     <button class="sb-footer-btn sb-recibo" onclick="abrirReciboDaFicha()" title="Gerar o recibo de pagamento (total ou parcial) com os dados desta ficha">
       <span style="font-size:13px;line-height:1">🧾</span>
       <span>Gerar recibo</span>
+    </button>
+
+    <button class="sb-footer-btn sb-msg" onclick="abrirMensagemCliente()" title="Gerar uma mensagem de WhatsApp com o resumo desta ficha (produtos, grade por cor, valores e prazo) pra você copiar e colar no chat do cliente, junto do PDF">
+      <svg viewBox="0 0 24 24"><use href="#i-copy"/></svg>
+      <span>Copiar mensagem</span>
     </button>
 
     <div class="sb-version">VOOALTO UNIFORMES · V9</div>
@@ -1794,6 +1809,9 @@ window.__v8MedFabrica=[...document.querySelectorAll('#folha1 .med-inp')].map(i=>
 <!-- ═══ V7 — MODAL BAIXAR COM SELEÇÃO DE PÁGINAS ═══ -->
 <div id="v7DownloadModal"><div class="v7-dl-card"><div class="v7-dl-head"><h3>⬇ Baixar ficha</h3><button title="Fechar" class="v7-btn sec" onclick="fecharV7Download()">✕</button></div><div class="v7-dl-body"><div style="font-size:11px;color:#6B7280;margin-bottom:10px">Selecione as páginas que quer baixar (todas marcadas por padrão):</div><div class="v7-dl-pages" id="v7DlPages"></div><div class="v7-dl-fmt"><span>Formato:</span><label><input type="radio" name="v7DlFmt" value="png" checked> 📸 PNG (imagens)</label><label><input type="radio" name="v7DlFmt" value="pdf"> 🖨 PDF (imprimir)</label></div></div><div class="v7-dl-foot"><button title="Cancelar" class="v7-btn sec" onclick="fecharV7Download()">Cancelar</button><button title="Baixar as páginas selecionadas" class="v7-btn primary" onclick="v7Baixar()">Baixar selecionadas</button></div></div></div>
 
+
+<!-- ═══ V10.18 — MODAL: MENSAGEM PRO CLIENTE (resumo automático da ficha) ═══ -->
+<div id="msgClienteModal" onclick="if(event.target===this)fecharMensagemCliente()"><div class="v7-dl-card" style="width:min(560px,96vw)"><div class="v7-dl-head"><h3>📋 Mensagem pro cliente</h3><button title="Fechar" class="v7-btn sec" onclick="fecharMensagemCliente()">✕</button></div><div class="v7-dl-body"><div class="msgc-aviso">✨ Resumo automático da ficha aberta — nº, itens, grade por cor, valores e prazo. Dá pra editar aqui mesmo antes de copiar.</div><textarea class="msgc-ta" id="msgClienteTxt" spellcheck="true" placeholder="A mensagem aparece aqui…"></textarea></div><div class="v7-dl-foot"><button class="v7-btn sec" onclick="fecharMensagemCliente()">Cancelar</button><button class="v7-btn primary" onclick="copiarMensagemCliente()">📋 Copiar mensagem</button></div></div></div>
 
 <!-- INPUTS FILE -->
 
@@ -7405,6 +7423,170 @@ restAllPx();
 paginas.forEach(p=>{p.layers.forEach(l=>{const el=document.getElementById('ly_'+p.id+'_'+l.id);if(el)posElExtra(p,l,el,false);});});
 });
 
+/* ═══ MENSAGEM PRO CLIENTE (V10.18) ═══
+   O cliente costuma aprovar a ficha SEM OLHAR o conteúdo. Este resumo nasce
+   automático dos campos da ficha e vai no corpo do WhatsApp junto do PDF:
+   nº, itens, grade por cor/página, valores e prazo. O que é arte (bordado,
+   silk, local da estampa) fica de fora: a ficha não guarda isso como dado,
+   então a mensagem não promete o que os campos não provam. */
+const MSGC_TAM_M=['PP','P','M','G','GG','3G','4G','5G','6G','7G'];
+const MSGC_TAM_I=['2a','4a','6a','8a','10a','12a','14a'];
+const MSGC_ROW={m:'Masc',b:'Baby look',i:'Infantil'};
+
+function msgcVal(el){return el?String(el.value||'').trim():'';}
+function msgcTxt(el){return el?String(el.textContent||'').replace(/\s+/g,' ').trim():'';}
+function msgcTitle(s){
+  return String(s).toLowerCase().split(/[\s\/]+/).map(w=>w?w.charAt(0).toUpperCase()+w.slice(1):w).join(' ');
+}
+function msgcLista(a){
+  if(a.length<=1)return a[0]||'';
+  if(a.length===2)return a[0]+' e '+a[1];
+  return a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+}
+function msgcQtd(n){return String(Math.round(n*100)/100).replace('.',',');}
+/* Cores da paleta de UMA página (folha 1 = #coresList; extras = #coresList_<id>).
+   'COR' é o nome-coringa padrão: não vira texto na mensagem. */
+function msgcCores(pid){
+  const sel=pid?('#coresList_'+pid+' [id^="cni_"]'):'#coresList [id^="cni_"]';
+  const out=[];
+  document.querySelectorAll(sel).forEach(inp=>{
+    const n=msgcVal(inp);
+    if(!n||n.toUpperCase()==='COR')return;
+    const t=msgcTitle(n);
+    if(!out.some(x=>x.toLowerCase()===t.toLowerCase()))out.push(t);
+  });
+  return out;
+}
+function msgcTecido(pid){
+  return msgcTxt(pid?$('tipoTecido_'+pid):$('tipoTecido'));
+}
+/* Grade de UMA página: {total, linhas}. Folha 1 = data-g="m|b|i"; as extras
+   usam data-g="<pid>m|b|i" (mesmo par de seletores de _pagGradeArr). */
+function msgcGrade(pid){
+  const pega=g=>[...document.querySelectorAll(pid?`.gi[data-g="${pid}${g}"]`:`.gi[data-g="${g}"]`)];
+  const linhas=[];let total=0;
+  ['m','b','i'].forEach(g=>{
+    const tams=g==='i'?MSGC_TAM_I:MSGC_TAM_M;
+    const partes=[];let sub=0;
+    pega(g).forEach((el,i)=>{
+      const v=parseInt(el.value,10)||0;
+      if(v>0){partes.push((tams[i]||'?')+' '+v);sub+=v;}
+    });
+    if(!sub)return;
+    total+=sub;
+    linhas.push(MSGC_ROW[g]+': '+partes.join(' · '));
+  });
+  return {total,linhas};
+}
+/* Itens da produção: só linha com descrição E quantidade > 0. */
+function msgcItens(){
+  const itens=[];
+  document.querySelectorAll('#prodLinhas tr').forEach(tr=>{
+    const inps=tr.querySelectorAll('input');
+    const nome=msgcVal(inps[0]);
+    const qtd=parseFloat(msgcVal(inps[2]).replace(',','.'))||0;
+    if(nome&&qtd>0)itens.push({nome,qtd});
+  });
+  return itens;
+}
+function msgcDataBR(iso){
+  if(!iso)return '';
+  const d=new Date(iso+'T12:00:00');
+  if(isNaN(d))return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function msgClienteTexto(){
+  const blocos=[];
+  const num=msgcVal($('fichaNum'));
+  /* 1) cabeçalho — a ficha vai como anexo, o resumo vai no corpo */
+  blocos.push('Segue em anexo a *Ficha Técnica'+(num?' nº '+num:'')+'* e um resumo rápido pra você conferir sem precisar abrir o arquivo:');
+  /* 2) peça + tecido + cores + grade (uma folha da ficha = um item da grade) */
+  const itens=msgcItens();
+  const pags=[{pid:'',cores:msgcCores(''),tecido:msgcTecido('')}];
+  (typeof paginas!=='undefined'?paginas:[]).forEach(p=>{
+    if(p.tipo==='branca')return;
+    pags.push({pid:p.id,cores:msgcCores(p.id),tecido:msgcTecido(p.id)});
+  });
+  const tecU=[],coresU=[];
+  pags.forEach(pg=>{
+    if(pg.tecido&&!tecU.some(t=>t.toLowerCase()===pg.tecido.toLowerCase()))tecU.push(pg.tecido);
+    pg.cores.forEach(c=>{if(!coresU.some(x=>x.toLowerCase()===c.toLowerCase()))coresU.push(c);});
+  });
+  const corpo=[];
+  if(itens.length===1)corpo.push('*'+itens[0].nome+'*');
+  else itens.forEach(it=>corpo.push('*'+it.nome+'* — '+msgcQtd(it.qtd)+' un.'));
+  if(tecU.length)corpo.push('Tecido: '+tecU.join(' / '));
+  if(coresU.length)corpo.push('Cores: '+msgcLista(coresU));
+  let totalGrade=0;
+  const gradeLinhas=[];
+  pags.forEach(pg=>{
+    const g=msgcGrade(pg.pid);
+    if(!g.total)return;
+    totalGrade+=g.total;
+    const rot=pg.cores.length?pg.cores.join(' + ')+' — ':'';
+    gradeLinhas.push(' • '+rot+g.total+(g.total===1?' pç':' pçs')+' ('+g.linhas.join(' | ')+')');
+  });
+  if(totalGrade>0){
+    corpo.push('Grade: *'+totalGrade+(totalGrade===1?' peça':' peças')+'*');
+    gradeLinhas.forEach(l=>corpo.push(l));
+  }else if(itens.length){
+    const q=itens.reduce((s,it)=>s+it.qtd,0);
+    if(q>0)corpo.push('Quantidade: *'+q+(q===1?' peça':' peças')+'*');
+  }
+  if(corpo.length)blocos.push(corpo.join('\n'));
+  /* 3) valores — "quitado" só quando NÃO sobra saldo */
+  const total=getTotalLinhas();
+  const entrada=parseBRL(msgcVal($('entradaVal')));
+  const rest=Math.max(0,total-entrada);
+  if(total>0){
+    const v=['*Valor total:* R$ '+fmt(total)];
+    if(entrada>0){
+      v.push(rest<=0
+        ? 'Entrada: R$ '+fmt(entrada)+' — saldo R$ 0,00 (pedido quitado)'
+        : 'Entrada: R$ '+fmt(entrada)+' — restante: R$ '+fmt(rest));
+    }else if(rest>0){
+      v.push('Restante: R$ '+fmt(rest)+' (sem entrada registrada)');
+    }
+    blocos.push(v.join('\n'));
+  }
+  /* 4) prazo — texto livre sai como está; com a emissão, mostra a data */
+  const previsao=msgcVal($('previsao'));
+  if(previsao){
+    const emis=msgcDataBR(msgcVal($('fichaData')));
+    blocos.push('*Previsão de entrega:* '+previsao+(emis?' (emissão '+emis+')':''));
+  }
+  /* 5) confirmação — aprovar sem olhar é justamente o problema: pedir resposta */
+  blocos.push('Pra eu fechar a produção, me confirma:\n1. Produtos, cores e quantidades\n2. Valor e forma de pagamento\n3. Prazo de entrega');
+  blocos.push('Se estiver tudo certo, é só responder "APROVADO" que já inicio!');
+  return blocos.join('\n\n');
+}
+function abrirMensagemCliente(){
+  const m=$('msgClienteModal');if(!m)return;
+  const ta=$('msgClienteTxt');
+  if(ta)ta.value=msgClienteTexto();
+  m.classList.add('open');
+  if(ta)setTimeout(()=>{try{ta.focus();ta.setSelectionRange(0,0);}catch(e){}},80);
+}
+function fecharMensagemCliente(){const m=$('msgClienteModal');if(m)m.classList.remove('open');}
+async function copiarMensagemCliente(){
+  const ta=$('msgClienteTxt');
+  const txt=ta?String(ta.value||''):'';
+  if(!txt.trim()){toast('A mensagem está vazia.','erro');return;}
+  let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);ok=true;}}catch(e){}
+  if(!ok){
+    try{if(ta){ta.focus();ta.select();ok=document.execCommand('copy');}}catch(e){}
+  }
+  if(ok){
+    fecharMensagemCliente();
+    toast('✔ Mensagem copiada — é só colar no WhatsApp do cliente!','sucesso',3200);
+  }else{
+    toast('Não consegui copiar automaticamente: selecione o texto e use Ctrl+C.','erro',4200);
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMensagemCliente();});
+
 /* ═══ INIT ═══ */
 const fd=$('fichaData');if(fd&&!fd.value)fd.value=v7HojeISO();
 document.addEventListener('DOMContentLoaded',()=>{
@@ -10876,6 +11058,7 @@ window.addEventListener('DOMContentLoaded', ()=>{ applyGlobalTheme(v8TemaSalvo()
     <h4>Exportar</h4>
     <ul>
       <li><b>Baixar (escolher páginas)</b> gera o PDF só com as páginas marcadas; <b>Exportar PDF</b> imprime pelo navegador (também dá <b>Ctrl+P</b>) e <b>Exportar PNG</b> salva a página atual como imagem.</li>
+      <li><b>Copiar mensagem</b> monta sozinho um resumo da ficha em texto de WhatsApp (itens, grade por cor, valores e prazo) pra você colar no chat do cliente junto do PDF — dá para editar antes de copiar.</li>
     </ul>
     <h4>Rascunho</h4>
     <ul>
