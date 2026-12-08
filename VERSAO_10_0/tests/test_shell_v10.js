@@ -37,6 +37,12 @@ const { BASE } = require('./_base');
     return ms.length ? ms[ms.length-1].theme : null;
   };
 
+  // O shell monta o src do iframe carimbado com o hash dos módulos (endereço
+  // = versão dos arquivos, não a versão guardada no localStorage da máquina).
+  const carimboShell = w.eval('typeof vooaltoCarimboModulos === "function" ? vooaltoCarimboModulos() : ""');
+  const enderecoShell = base => base + (carimboShell ? '?v=' + carimboShell : '');
+  ok('carimbo de build presente no shell', /^[0-9a-f]{8,16}$/.test(carimboShell), carimboShell);
+
   console.log('===== SHELL V8 =====');
   /* O tour de boas-vindas aparece sozinho na primeira visita (depois de ~600 ms). */
   const tourSozinho = doc.getElementById('tourV8').classList.contains('open');
@@ -58,12 +64,12 @@ const { BASE } = require('./_base');
   /* ── lazy-load do orçamento ── */
   w.eval(`showProject('orcamento')`);
   await new Promise(r => setTimeout(r, 80));
-  ok('abrir orçamento define o src', doc.getElementById('frame-orcamento').getAttribute('src') === 'criador_orcamento/index.html');
+  ok('abrir orçamento define o src', doc.getElementById('frame-orcamento').getAttribute('src') === enderecoShell('criador_orcamento/index.html'), doc.getElementById('frame-orcamento').getAttribute('src'));
   ok('orçamento ativo', doc.getElementById('frame-orcamento').classList.contains('active') && !doc.getElementById('frame-ficha').classList.contains('active'));
   ok('aba do orçamento marcada', doc.getElementById('btn-orcamento').classList.contains('active') && !doc.getElementById('btn-ficha').classList.contains('active'));
   w.eval(`showProject('recibo')`);
   await new Promise(r => setTimeout(r, 80));
-  ok('abrir recibo define o src', doc.getElementById('frame-recibo').getAttribute('src') === 'criador_recibo/index.html');
+  ok('abrir recibo define o src', doc.getElementById('frame-recibo').getAttribute('src') === enderecoShell('criador_recibo/index.html'), doc.getElementById('frame-recibo').getAttribute('src'));
   ok('recibo ativo e aba marcada', doc.getElementById('frame-recibo').classList.contains('active') && doc.getElementById('btn-recibo').classList.contains('active'));
   w.eval(`showProject('ficha')`);
   await new Promise(r => setTimeout(r, 60));

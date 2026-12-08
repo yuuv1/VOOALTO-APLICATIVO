@@ -41,6 +41,7 @@ import {
 import { AnaliseResultado, analyzeUploadedFile } from "./utils/browserExtractor";
 import { generateContractFiles, triggerDownload } from "./utils/browserGenerator";
 import { ContractPreviewA4 } from "./components/ContractPreviewA4";
+import { salvarEstado } from "./utils/armazenamento";
 import { ImageCropModal } from "./components/ImageCropModal";
 import { SettingsModal } from "./components/SettingsModal";
 
@@ -90,6 +91,10 @@ export const App: React.FC = () => {
     type: "info" | "success" | "warn";
     text: string;
   } | null>(null);
+  // Aviso PERSISTENTE do autosave: não entra no `banner` porque o banner é
+  // de feedback momentâneo e muda a cada clique — sumiria justamente quando o
+  // usuário mais precisa ler.
+  const [avisoArmazenamento, setAvisoArmazenamento] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
   const [showCropModal, setShowCropModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
@@ -101,16 +106,23 @@ export const App: React.FC = () => {
   const shirtImgInputRef = useRef<HTMLInputElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
 
+  // Autosave com 500 ms de espera. Sem o debounce, cada tecla serializava os
+  // base64 dos croquis (vários MB) e derrubava o campo de texto em máquinas
+  // simples — o mesmo trabalho que estourava a cota do localStorage.
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore quota if large images */
-    }
+    const timer = setTimeout(() => {
+      const r = salvarEstado(STORAGE_STATE_KEY, state);
+      setAvisoArmazenamento(r.ok ? null : r.mensagem);
+    }, 500);
+    return () => clearTimeout(timer);
   }, [state]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_GEMINI_KEY, geminiKey);
+    try {
+      localStorage.setItem(STORAGE_GEMINI_KEY, geminiKey);
+    } catch {
+      /* chave de API não cabe / navegador bloqueado: o campo continua usável */
+    }
   }, [geminiKey]);
 
   // Verifica se há API opcional ativa (ignorando protocolo file:// local para evitar aviso CORS)
@@ -837,6 +849,24 @@ export const App: React.FC = () => {
               className="text-[11px] font-semibold opacity-70 hover:opacity-100"
             >
               Fechar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Autosave não conseguiu guardar tudo: fica no ar até o usuário agir */}
+      {avisoArmazenamento && (
+        <div className="no-print border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-950">
+          <div className="mx-auto flex max-w-[1680px] items-start justify-between gap-3">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>{avisoArmazenamento}</span>
+            </div>
+            <button
+              onClick={() => setAvisoArmazenamento(null)}
+              className="shrink-0 text-[11px] font-semibold opacity-70 hover:opacity-100"
+            >
+              Entendi
             </button>
           </div>
         </div>

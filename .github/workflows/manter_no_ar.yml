@@ -42,6 +42,9 @@ jobs:
       BASE: https://eeurdquvrdmoyjgzgpac.supabase.co
       SITE: https://eeurdquvrdmoyjgzgpac.supabase.co/functions/v1/site
     steps:
+      - name: Baixar o repositório (para comparar byte a byte)
+        uses: actions/checkout@v4
+
       - name: O app responde com HTML?
         shell: bash
         run: |
@@ -113,3 +116,16 @@ jobs:
             exit 1
           fi
           echo "::notice title=Numeração ok::próximo livre = $valor"
+
+      # ── não basta "o site respondeu": tem de ser O COMMIT ────────────────
+      # A função lê Storage → GitHub → local. Um espelho velho no bucket
+      # `app` faz o site servir a versão anterior enquanto tudo parece vivo
+      # (HTTP 200, content-type certo). É por isso que "no sistema não
+      # atualizou nada" nunca aparecia em lugar nenhum. Este step compara
+      # byte a byte o que o navegador recebe com o que está no main.
+      - name: O publicado é o commit do main?
+        shell: bash
+        env:
+          TENTATIVAS: '3'      # o raw.githubusercontent.com segura cada
+          ESPERA: '60'         # arquivo por alguns minutos após o push
+        run: bash VERSAO_10_0/tools/conferir_publicacao.sh

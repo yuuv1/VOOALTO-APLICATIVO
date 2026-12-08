@@ -1011,6 +1011,18 @@ const PROJECTS={
   dace:{name:'DACE',button:'btn-dace',frame:'frame-dace',pasta:'criador_dace_zd220',rota:'dace'}
 };
 
+/* V10.20.1 — carimbo do BUILD dos módulos.
+   O build_v10_pwa.py substitui o token abaixo pelo hash dos módulos. Ele fica
+   no shell, mas é calculado SEM o shell: se dependesse do próprio texto onde é
+   escrito, o valor mudaria o hash que o gera e o build nunca convergiria. */
+window.__VOOALTO_CARIMBO_MODULOS__='ad3e57ead04b';
+function vooaltoCarimboModulos(){
+  const c=String(window.__VOOALTO_CARIMBO_MODULOS__||'');
+  /* Checkout sem build (ou build antigo): sem carimbo, sem query. */
+  if(!c||c.indexOf('@')===0||c==='undefined')return '';
+  return c;
+}
+
 /* V10.2 — endereço de cada módulo DENTRO DO IFRAME.
    A regra não é estética, é técnica: o gateway do Supabase decide o
    content-type pela extensão do caminho e devolve `text/plain` para tudo que
@@ -1026,10 +1038,13 @@ function enderecoModulo(key){
   /* V10.20 — carimbo da versão no endereço do módulo. A Edge Function serve do
      GitHub e ignora a query; o que ela faz é impedir que o cache do navegador
      devolva o módulo de ontem depois de uma publicação. Em file:// o carimbo
-     NUNCA entra: query em URL de arquivo faz o Chrome procurar outro nome. */
+     NUNCA entra: query em URL de arquivo faz o Chrome procurar outro nome.
+     V10.21.0 — o carimbo é o do BUILD, não o do localStorage: na primeira
+     abertura depois de publicar, o valor guardado ainda é a versão ANTIGA, e
+     carimbar com ele devolveria justamente o módulo velho. */
   if(location.protocol==='file:')return base;
-  const v=vooaltoVersaoInstalada();
-  return v ? base+'?v='+encodeURIComponent(v) : base;
+  const c=vooaltoCarimboModulos();
+  return c ? base+'?v='+c : base;
 }
 const THEME_KEY='vooalto_tema';
 const THEME_KEY_LEGADO='vooalto_theme_v5';

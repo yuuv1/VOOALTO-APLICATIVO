@@ -527,6 +527,104 @@ async function main() {
   assert.match(bigText, /864 PEÇAS/, "864 peças do pedido grande fecham no total");
   console.log(`✓ TESTE 6 APROVADO: ${bigDoc.numPages} folhas, 8 itens + grades de 12 cores completos, nada fora da área útil.`);
 
+  // ── TESTE 7 ─────────────────────────────────────────────────────────────
+  // O autosave engolia o erro de cota do localStorage. Com alguns croquis de
+  // celular o contrato digitado parava de ser gravado SEM AVISO e o F5
+  // devolvia tudo em branco. A nova camada tem de: guardar o texto quando não
+  // couber a imagem, não riscar o estado em memória e falar a verdade.
+  console.log("\n=== TESTE 7: autosave com cota estourada não perde o contrato ===");
+  const { salvarEstado, estadoSemCroquis } = await import("../src/utils/armazenamento.js");
+
+  function storageFake(limiteBytes: number) {
+    const mapa = new Map<string, string>();
+    let usado = 0;
+    return {
+      mapa,
+      getItem: (k: string) => mapa.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        const novo = usado - (mapa.get(k)?.length || 0) + v.length;
+        if (novo > limiteBytes) {
+          const err = new Error("quota") as Error & { name: string; code: number };
+          err.name = "QuotaExceededError";
+          err.code = 22;
+          throw err;
+        }
+        usado = novo;
+        mapa.set(k, v);
+      },
+    };
+  }
+
+  const baseState = sdk.createDefaultState();
+  baseState.cliente.nome_razao_social = "PREFEITURA DE APARECIDA DE GOIÂNIA";
+  baseState.producao.itens[0] = {
+    ...baseState.producao.itens[0],
+    modelo: "CAMISETA GOLA V MASC",
+    quantidade: 243,
+    valor_unitario: "54,80",
+  };
+  const croqueGrande = "data:image/jpeg;base64," + "A".repeat(2_000_000);
+  const stateCheio = {
+    ...baseState,
+    producao: {
+      ...baseState.producao,
+      imagens_referencia: Array.from({ length: 4 }, (_, i) => ({
+        id: `img-${i}`,
+        titulo: `Frente ${i + 1}`,
+        data_url: croqueGrande,
+      })),
+    },
+  };
+
+  // (a) cabe tudo → salva completo
+  const folgadao = storageFake(50_000_000);
+  const r1 = salvarEstado("vooalto_contrato_state_v2", stateCheio, folgadao);
+  assert.equal(r1.ok, true, "com espaço de sobra o salvamento tem de ser completo");
+  assert.equal(r1.nivel, "completo");
+  assert.match(folgadao.getItem("vooalto_contrato_state_v2") || "", /data:image\/jpeg/);
+
+  // (b) 5 MB de cota para ~8 MB de imagem → salva sem os croquis
+  const apertado = storageFake(5 * 1024 * 1024);
+  const r2 = salvarEstado("vooalto_contrato_state_v2", stateCheio, apertado);
+  assert.equal(r2.ok, false, "não coube: tem de reportar, não fingir que salvou");
+  assert.equal(r2.motivo, "quota");
+  assert.equal(r2.nivel, "sem_croquis");
+  const gravado = apertado.getItem("vooalto_contrato_state_v2") || "";
+  assert.ok(gravado.length > 0, "o rascunho tem de existir, ainda sem imagens");
+  assert.ok(!gravado.includes("data:image"), "as imagens não cabidas não podem ser gravadas");
+  assert.match(gravado, /PREFEITURA DE APARECIDA DE GOI\u00c2NIA|PREFEITURA DE APARECIDA DE GOIÂNIA/);
+  assert.match(gravado, /CAMISETA GOLA V MASC/);
+  assert.match(gravado, /243/);
+  assert.match(r2.mensagem, /SEM as 4 imagem/, "o aviso diz quantas imagens ficaram de fora");
+
+  // (c) o estado em memória não pode ser mutilado pelo salvamento
+  assert.equal(stateCheio.producao.imagens_referencia[0].data_url.length, croqueGrande.length,
+    "salvar sem imagem não pode apagar a imagem da tela");
+  assert.deepEqual(
+    estadoSemCroquis(stateCheio).producao.imagens_referencia[0].data_url,
+    "",
+    "estadoSemCroquis zera só o base64"
+  );
+  assert.equal(estadoSemCroquis(stateCheio).producao.imagens_referencia[0].titulo, "Frente 1");
+
+  // (d) nem o texto coube → diz que nada foi guardado
+  const semNada = storageFake(200);
+  const r3 = salvarEstado("k", stateCheio, semNada);
+  assert.equal(r3.ok, false);
+  assert.match(r3.mensagem, /Nada foi guardado/);
+
+  // (e) navegador sem localStorage (modo privado)
+  const r4 = salvarEstado("k", stateCheio, null);
+  assert.equal(r4.motivo, "indisponivel");
+  assert.match(r4.mensagem, /Baixe o contrato/);
+
+  // (f) regressão: a gravação não pode voltar a viver num catch silencioso
+  const appSrc = fs.readFileSync(path.join(repoRoot, "web/src/App.tsx"), "utf8");
+  assert.match(appSrc, /salvarEstado\(STORAGE_STATE_KEY/, "o autosave tem de usar a camada de armazenamento");
+  assert.ok(!/ignore quota if large images/.test(appSrc), "o catch silencioso voltou");
+
+  console.log("✓ TESTE 7 APROVADO: cota estourada salva o texto, avisa o que ficou de fora e não mexe na tela.");
+
   // Verificação opcional com uma ficha REAL fora do repositório (não é teste:
   // serve para ver se o contrato do cliente cabe em 1 folha ou passa para as
   // seguintes com tudo que a ficha tem).  FICHA=/caminho.pdf npm test

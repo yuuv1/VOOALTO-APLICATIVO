@@ -59,10 +59,13 @@ jobs:
         shell: bash
         run: |
           python build_v10_pwa.py
-          if ! git diff --quiet -- ATUALIZACAO_V10/sw.js; then
-            echo "::error title=sw.js dessincronizado::O sw.js commitado não corresponde ao conteúdo do app. Rode 'npm run build' e commite."
-            git diff --stat -- ATUALIZACAO_V10/sw.js
-            git diff -- ATUALIZACAO_V10/sw.js | head -40
+          # nem o sw.js nem o carimbo do shell podem mudar: os dois são gerados
+          # a partir do conteúdo do app (index.html recebe ?v=<hash> no build).
+          ARQUIVOS="ATUALIZACAO_V10/sw.js ATUALIZACAO_V10/index.html"
+          if ! git diff --quiet -- $ARQUIVOS; then
+            echo "::error title=build dessincronizado::O sw.js e/ou o carimbo do shell commitado não correspondem ao conteúdo do app. Rode 'npm run build' e commite."
+            git diff --stat -- $ARQUIVOS
+            git diff -- $ARQUIVOS | head -60
             exit 1
           fi
-          echo "sw.js em sincronia com o conteúdo do app."
+          echo "sw.js e carimbo dos módulos em sincronia com o conteúdo do app."

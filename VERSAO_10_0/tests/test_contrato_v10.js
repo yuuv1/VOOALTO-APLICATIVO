@@ -77,6 +77,12 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
     w.eval('fecharTour()');
 
     const fr = d.getElementById('frame-contrato');
+    // O endereço do iframe sai carimbado com o hash dos módulos (não com a
+    // versão do localStorage da máquina): online, cada push muda o ?v= e o
+    // navegador abandona o HTML velho sozinho.
+    const carimbo = w.eval('typeof vooaltoCarimboModulos === "function" ? vooaltoCarimboModulos() : ""');
+    ok('o shell carrega com um carimbo de módulo válido', /^[0-9a-f]{8,16}$/.test(carimbo), carimbo);
+    const srcContrato = 'criador_contrato/index.html' + (carimbo ? '?v=' + carimbo : '');
     ok('a aba Contrato existe na barra', !!d.getElementById('btn-contrato'));
     ok('o iframe do contrato existe', !!fr);
     ok('o contrato NÃO carrega junto com o sistema (~10 MB)', !fr.getAttribute('src') && !!fr.dataset.src);
@@ -85,14 +91,14 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
 
     w.eval("showProject('contrato')");
     await wait(120);
-    ok('abrir Contrato define o src', fr.getAttribute('src') === 'criador_contrato/index.html');
+    ok('abrir Contrato define o src', fr.getAttribute('src') === srcContrato, fr.getAttribute('src'));
     ok('a aba Contrato fica ativa', fr.classList.contains('active') && !d.getElementById('frame-ficha').classList.contains('active'));
     ok('o botão Contrato fica marcado', d.getElementById('btn-contrato').classList.contains('active'));
 
     w.eval("showProject('ficha')");
     await wait(60);
     ok('voltar para a Ficha mantém o contrato carregado (não recarrega 10 MB)',
-      d.getElementById('frame-ficha').classList.contains('active') && fr.getAttribute('src') === 'criador_contrato/index.html');
+      d.getElementById('frame-ficha').classList.contains('active') && fr.getAttribute('src') === srcContrato);
 
     /* o contrato ignora tema: o shell pode mandar, ele não quebra */
     w.dispatchEvent(new w.MessageEvent('message', { data: { type: 'vooalto-switch-tab', tab: 'contrato' }, origin: 'http://localhost:4800' }));

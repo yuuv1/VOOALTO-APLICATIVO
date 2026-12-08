@@ -1,3 +1,81 @@
+## V10.21.0 — A versão passa a sair dos ARQUIVOS (e o contrato para de se apagar sozinho) (2026-12-08)
+
+**O pedido:** *"alguma sugestão do que podemos melhorar?"* — e a resposta foi
+fechar os três buracos que ainda podiam fazer "subi" ≠ "chegou nas máquinas".
+
+### 1. O `?v=` dos módulos é o hash do build, não a versão do localStorage
+
+O endereço do iframe vinha `...?v=<vooalto_versao_em_uso>` — ou seja, a máquina
+carimbava os módulos com a versão que **ela mesma achava** que estava rodando.
+Uma máquina parada na 10.19.0 pedia `index.html?v=10.19.0`, a resposta não era a
+10.20.0, e a própria correção ficava presa atrás do problema que tentava
+resolver. Agora:
+
+- `build_v10_pwa.py` calcula `carimbo_modulos()` — o hash de tudo o que o shell
+  endereça, **exceto o próprio shell** (senão o valor injetado entraria no hash
+  que o injeta e o build nunca convergiria) — e grava
+  `window.__VOOALTO_CARIMBO_MODULOS__` no `index.html` no lugar da marca
+  `@@CARIMBO_MODULOS@@`.
+- `enderecoModulo()` usa esse carimbo. Push novo ⇒ carimbo novo ⇒ o navegador
+  abandona o HTML velho sozinho, sem botão "atualizar" e sem limpar cache.
+- A versão do localStorage continua mandando para o `version.json` (é dali que
+  sai o aviso "tem atualização"); só não decide mais endereço de arquivo.
+- `file://` continua **sem** `?v=`: query em URL de arquivo faz o Chrome
+  procurar outro nome de arquivo e o ZIP baixado pararia de abrir. Quem atualiza
+  a cópia local continua sendo o botão "Atualizar agora".
+
+### 2. CI e o watch de 6h agora comparam o SERVIDO com o COMMIT
+
+`tools/conferir_publicacao.sh` baixa `version.json`, o shell, o `sw.js`, o
+`contrato/` e o `ficha/` e confere **byte a byte** com o `main`, mais o carimbo
+dos módulos. Ele existe porque a Edge Function lê `Storage → GitHub → local`: um
+espelho velho no bucket `app` faz o site servir a versão anterior enquanto tudo
+parece vivo (HTTP 200, content-type certo) — exatamente o "no sistema não
+atualizou nada" que não aparecia em lugar nenhum.
+
+- `manter_no_ar.yml` ganhou `actions/checkout` + o step da conferência (3
+  tentativas, 60 s de espera: o `raw.githubusercontent.com` segura cada arquivo
+  por alguns minutos depois do push).
+- Sai com `1` quando publicado ≠ repositório e diz o que fazer (commite no main,
+  rode `atualizar_contrato.py`, `npm run build`, veja o CI).
+- O step de build do `ci.yml` passou a exigir que **nem** `sw.js` **nem** o
+  carimbo do shell mudem ao rodar o build — se alguém editar um módulo e esquecer
+  de regerar, o CI pega.
+- À mão: `npm run conferir:publicacao`.
+
+### 3. Autosave do contrato: cota estourada não apaga mais o trabalho
+
+O `localStorage` tem ~5 MB por origem **compartilhados** com as chaves `vooalto_*`
+do shell, e os croquis vão para o estado como base64 — dois croquis de celular
+passam disso. A gravação vivia dentro de um `catch` que só tinha um comentário
+"ignore quota": quando estourava, o `setItem` não gravava nada, nenhum aviso
+aparecia, e o F5 devolvia o contrato em branco. Agora, em
+`src/utils/armazenamento.ts`:
+
+- tenta guardar tudo; se a cota estourar, **guarda o contrato sem as imagens**
+  (texto, itens e valores continuam protegidos) e avisa quantas imagens ficaram
+  de fora;
+- se nem o texto couber, diz "nada foi guardado — baixe o contrato";
+- navegador sem `localStorage` (modo privado, `file://` travado) recebe aviso
+  próprio em vez de falha silenciosa;
+- o estado em memória não é mutilado: só a cópia gravada perde o base64;
+- o autosave ganhou debounce de 500 ms — serializar vários MB a cada tecla
+  travava o campo de texto em máquina simples.
+
+### Testes
+
+- `test_build_v10.py`: 15 → 18 (carimbo cobre todos os módulos, ignora o shell,
+  shell commitado está carimbado com o hash atual).
+- `test_site_publicado_v10.js`: o shell publicado tem de trazer um carimbo de
+  12 hex (não o token `@@CARIMBO_MODULOS@@`); `localhost` mantém `index.html?v=`;
+  `file://` continua sem query.
+- `test_contrato_v10.js` / `test_shell_v10.js`: passaram a esperar o src
+  carimbado (e a conferir que o carimbo é hex de build, não versão salva).
+- `test_standalone_e2e.ts`: **TESTE 7** — 4 croquis de 2 MB contra uma cota de
+  5 MB salva o texto, avisa, não toca na tela; e regressão contra o catch
+  silencioso voltar.
+- Suítes: 39/39 `npm test` OK · 18 `test:python` OK · 7/7 e2e do contrato OK.
+
 ## V10.20.0 — Contrato grande continua nas FOLHAS SEGUINTES (e chega sozinho nas máquinas) (2026-12-08)
 
 **O pedido:** *"ele não consegue encaixar tudo em 1 folha. Quando não der pra
