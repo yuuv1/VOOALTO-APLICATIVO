@@ -457,6 +457,116 @@ async function main() {
   assert.ok(unusualZip.file(`${unusualBundle.nomeBase}.pdf`) && unusualZip.file(`${unusualBundle.nomeBase}.docx`), "ZIP inclui PDF e Word completos");
   fs.writeFileSync(path.join(outDir, "unusual_5_items.pdf"), Buffer.from(await unusualBundle.pdfBlob.arrayBuffer()));
   console.log(`✓ TESTE 5 APROVADO: 5 grades atípicas completas em ${unusualDoc.numPages} página(s), PDF/DOCX/ZIP.`);
+
+  // Regressão de transbordo: uma ficha grande o bastante para NÃO caber em uma
+  // folha. O contrato tem de continuar nas folhas seguintes com tudo que a ficha
+  // tem — nada de texto desenhado fora da página ou conteúdo perdido.
+  console.log("\n=== TESTE 6: ficha grande (8 itens, grades longas, 8 croquis) — transbordo para as folhas seguintes ===");
+  const bigState = sdk.applyAnalysisToState(sdk.createDefaultState(), mptoRes);
+  bigState.producao.itens = Array.from({ length: 8 }, (_, i) => ({
+    ...mptoRes.itens[i % 5],
+    id: `grande-${i}`,
+    numero: String(i + 1).padStart(2, "0"),
+    modelo: `Camiseta gola polo manga curta — conjunto ${i + 1}`,
+    grade: Array.from({ length: 12 }, (_, c) =>
+      `Cor ${String.fromCharCode(65 + c)} - Masc (9): 1PP · 2P · 3M · 2G · 1GG`).join("\n"),
+    quantidade: 108,
+    valor_unitario: "57.90",
+  }));
+  bigState.producao.imagens_referencia = Array.from({ length: 8 }, (_, i) => ({
+    ...mptoRes.imagens_sugeridas[i % 5],
+    id: `grande-ref-${i}`,
+    titulo: `0${i + 1} · Conjunto ${i + 1} (108 un.)`,
+  }));
+  bigState.pagamento.entrada_percentual = null;
+  bigState.pagamento.saldo_percentual = null;
+  bigState.pagamento.entrada_valor = "6604.20";
+  bigState.pagamento.saldo_valor = "6720.00";
+
+  const bigBundle = await sdk.generateContractFiles(bigState, false, false);
+  // pdfjs transfere o ArrayBuffer para o worker: grave o arquivo ANTES de ler.
+  const bigBytes = new Uint8Array(await bigBundle.pdfBlob.arrayBuffer());
+  fs.writeFileSync(path.join(outDir, "grande_8_itens.pdf"), Buffer.from(bigBytes));
+  const bigDoc = await pdfjs.getDocument({ data: bigBytes }).promise;
+  const bigPages: string[] = [];
+  const foraDaFolha: string[] = [];
+  for (let n = 1; n <= bigDoc.numPages; n++) {
+    const pg = await bigDoc.getPage(n);
+    const itensTexto = (await pg.getTextContent()).items.filter((it) => "str" in it && String(it.str).trim());
+    bigPages.push(itensTexto.map((it) => String((it as { str: string }).str)).join(" "));
+    // pdf-lib usa origem no canto inferior esquerdo: texto com y < 20 (rodapé)
+    // ou y > 822 (acima da margem) foi desenhado fora da área útil da folha.
+    for (const it of itensTexto) {
+      const str = String((it as { str: string }).str);
+      // O próprio rodapé vive abaixo da linha de 28 pt: não é conteúdo perdido.
+      if (/^\d+ \/ \d+$/.test(str) || str.startsWith("VOOALTO UNIFORMES · Contrato")) continue;
+      const transform = (it as { transform: number[] }).transform;
+      const x = transform[4], yy = transform[5];
+      if (yy < 30 || yy > 828 || x < 5 || x > 590) foraDaFolha.push(`fl.${n} (${x.toFixed(0)},${yy.toFixed(0)}) ${str.slice(0, 40)}`);
+    }
+  }
+  const bigText = bigPages.join(" ");
+  assert.ok(bigDoc.numPages >= 3, `Ficha de 8 itens × 12 cores precisa de várias folhas (saiu com ${bigDoc.numPages})`);
+  assert.equal(foraDaFolha.length, 0, `Nenhum texto pode sair da área útil da folha: ${foraDaFolha.slice(0, 6).join(" | ")}`);
+  for (let i = 1; i <= 8; i++) {
+    assert.ok(bigText.includes(`conjunto ${i}`), `Item 0${i} do pedido grande sumiu do contrato`);
+  }
+  for (const letra of "ABCDEFGHIJKL") {
+    assert.equal((bigText.match(new RegExp(`Cor ${letra} - Masc`, "g")) || []).length, 8, `Cor ${letra} de cada um dos 8 itens`);
+  }
+  // pdfSafe troca travessão por hífen na hora de desenhar o PDF.
+  // cada modelo aparece 2x: no quadro de itens e no quadro de grades
+  assert.equal((bigText.match(/Camiseta gola polo manga curta - conjunto/g) || []).length, 16, "Os 8 modelos aparecem no contrato (itens + grades)");
+  assert.equal((bigText.match(/GRADE DE TAMANHOS POR MODELO/g) || []).length, 1, "Quadro de grades tem um único título, mesmo paginado");
+  assert.equal((bigText.match(/CONTINUAÇÃO/g) || []).length, bigDoc.numPages - 1, "Toda folha extra se identifica como continuação");
+  assert.equal((bigText.match(/3\. CONDIÇÕES DE PAGAMENTO/g) || []).length, 1);
+  assert.match(bigPages.at(-1) || "", /Assinatura do\(a\) Contratante/, "Fechamento (pagamento + assinaturas) termina na última folha");
+  assert.ok(bigText.includes("R$ 6.604,20") && bigText.includes("R$ 6.720,00"), "Entrada e saldo saem como moeda (R$), não como número solto");
+  assert.ok(!/\b6604\.20\b|\b6720\.00\b/.test(bigText), "Nenhum valor cru aparece no contrato");
+  assert.equal((bigText.match(/TOTAL DE PEÇAS:/g) || []).length, 1);
+  assert.match(bigText, /864 PEÇAS/, "864 peças do pedido grande fecham no total");
+  console.log(`✓ TESTE 6 APROVADO: ${bigDoc.numPages} folhas, 8 itens + grades de 12 cores completos, nada fora da área útil.`);
+
+  // Verificação opcional com uma ficha REAL fora do repositório (não é teste:
+  // serve para ver se o contrato do cliente cabe em 1 folha ou passa para as
+  // seguintes com tudo que a ficha tem).  FICHA=/caminho.pdf npm test
+  if (process.env.FICHA) {
+    console.log(`\n=== FICHA REAL (${path.basename(process.env.FICHA)}): análise → contrato ===`);
+    const fbytes = fs.readFileSync(process.env.FICHA);
+    const ffile = new File([fbytes], path.basename(process.env.FICHA), { type: "application/pdf" });
+    const fres = await sdk.analyzeUploadedFile(ffile, false, "", (m) => console.log("  [ficha]", m));
+    console.log(
+      JSON.stringify(
+        {
+          itens: fres.itens.map((i) => ({
+            n: i.numero,
+            modelo: i.modelo,
+            cor: i.cor,
+            qtd: i.quantidade,
+            unit: i.valor_unitario,
+            linhasGrade: i.grade ? i.grade.split("\n").length : 0,
+          })),
+          refs: fres.imagens_sugeridas.length,
+          avisos: fres.avisos,
+        },
+        null,
+        2
+      )
+    );
+    const fstate = sdk.applyAnalysisToState(sdk.createDefaultState(), fres);
+    const fsum = sdk.computeContractSummary(fstate);
+    console.log({ countDisplay: fsum.countDisplay, totalDisplay: fsum.totalDisplay, advance: fsum.advanceDisplay, saldo: fsum.balanceDisplay });
+    const fbundle = await sdk.generateContractFiles(fstate, false, false);
+    const fpdf = new Uint8Array(await fbundle.pdfBlob.arrayBuffer());
+    fs.writeFileSync("/tmp/contrato_ficha_real.pdf", Buffer.from(fpdf));
+    const fdoc = await pdfjs.getDocument({ data: fpdf }).promise;
+    console.log(`\nCONTRATO: ${fdoc.numPages} folha(s) | PDF ${(fpdf.length / 1024).toFixed(0)} KB | DOCX ${(fbundle.docxBlob.size / 1024).toFixed(0)} KB`);
+    for (let n = 1; n <= fdoc.numPages; n++) {
+      const pg = await fdoc.getPage(n);
+      const parts = (await pg.getTextContent()).items.map((it) => ("str" in it ? it.str : "")).filter((s) => s.trim());
+      console.log(`\n--- folha ${n} (${parts.length} trechos) ---\n${parts.join(" ").slice(0, 1400)}`);
+    }
+  }
   process.exit(0);
 }
 

@@ -70,6 +70,7 @@ html[data-theme="escuro"] .switch-btn.active{background:#f8fafc;color:#050505}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:var(--bar-text);background:var(--shell-bg,#eef0ff);z-index:10;font-weight:760;font-size:13px}
 .loading .spin{width:34px;height:34px;border:3px solid rgba(127,127,140,.3);border-top-color:currentColor;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+@keyframes vooaltoPulsar{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
 
 .toast{position:fixed;right:18px;bottom:18px;background:rgba(17,24,39,.90);color:#fff;padding:11px 15px;border-radius:999px;font-size:12px;font-weight:760;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9999;max-width:min(78vw,420px)}
 .toast.show{opacity:1;transform:translateY(0)}
@@ -1021,7 +1022,14 @@ function enderecoModulo(key){
   const p=PROJECTS[key];
   if(!p)return '';
   const publicado=/\/functions\/v1\/site/i.test(location.pathname);
-  return publicado ? (p.rota+'/') : (p.pasta+'/index.html');
+  const base=publicado ? (p.rota+'/') : (p.pasta+'/index.html');
+  /* V10.20 — carimbo da versão no endereço do módulo. A Edge Function serve do
+     GitHub e ignora a query; o que ela faz é impedir que o cache do navegador
+     devolva o módulo de ontem depois de uma publicação. Em file:// o carimbo
+     NUNCA entra: query em URL de arquivo faz o Chrome procurar outro nome. */
+  if(location.protocol==='file:')return base;
+  const v=vooaltoVersaoInstalada();
+  return v ? base+'?v='+encodeURIComponent(v) : base;
 }
 const THEME_KEY='vooalto_tema';
 const THEME_KEY_LEGADO='vooalto_theme_v5';
@@ -1411,13 +1419,16 @@ else initVooalto();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',v8TourDecidir);
 else v8TourDecidir();
 
-/* ── V10.2 — o site na nuvem e a atualização automática ────────────────────
-   O app agora também roda hospedado (Supabase, path /functions/v1/site/). O
-   service worker é por origem+caminho: quem usa localhost e quem usa o site
-   tem caches separados, e cada um recebe a sua atualização.
-   Aqui o shell: (1) registra o SW, (2) procura versão nova a cada 30 min e
-   quando a aba volta a ficar visível, (3) avisa com um botão "Atualizar" em
-   vez de recarregar debaixo do dedo de quem está digitando uma ficha. */
+/* ── V10.20 — o site na nuvem e a atualização das máquinas ─────────────────
+   O app roda hospedado (Supabase, path /functions/v1/site/) e a Edge Function
+   serve os arquivos direto do GitHub `main`: publicar é subir o commit. Mas
+   cada máquina tem um service worker com a versão que baixou, e era isso que
+   fazia o sistema "não atualizar nada" depois de publicado.
+
+   O shell então: (1) registra o SW, (2) procura versão nova a cada 5 min (era
+   30) e sempre que a aba volta a ficar visível, (3) já dispara o download do
+   pacote novo ao detectar a diferença, (4) avisa com o botão "Atualizar" — e
+   não recarrega debaixo do dedo de quem está digitando uma ficha. */
 const VOOALTO_PONTE_APP = (function(){
   /* Endereço do site na nuvem — usado no aviso "já está no ar" e na ajuda. */
   return 'https://eeurdquvrdmoyjgzgpac.supabase.co/functions/v1/site/';
@@ -1430,7 +1441,24 @@ function vooaltoVersaoInstalada(){
 function vooaltoMarcarVersao(v){
   try{if(v)localStorage.setItem('vooalto_versao_em_uso',v)}catch(e){}
 }
+async function vooaltoAplicarAtualizacao(){
+  /* Troca o service worker pela versão nova e joga fora o cache do pacote
+     antigo — inclusive o bundle de ~10 MB do Contrato, que é o maior culpado
+     de máquina "presa" na versão de ontem. */
+  try{
+    if(vooaltoSWReg&&vooaltoSWReg.waiting)vooaltoSWReg.waiting.postMessage({type:'SKIP_WAITING'});
+    const chaves=await caches.keys().catch(()=>[]);
+    await Promise.all(chaves.filter(k=>/^vooalto-v10-/.test(k)).map(k=>caches.delete(k).catch(()=>{})));
+  }catch(e){}
+  vooaltoMarcarVersao(vooaltoNovaVersao||'');
+  location.reload();
+}
+let vooaltoNovaVersao=null;
 function vooaltoMostrarAtualizacao(versao){
+  vooaltoNovaVersao=versao;
+  /* Puxa o pacote novo imediatamente: o clique no botão passa a trocar de
+     versão na hora, em vez de esperar mais um download de ~10 MB. */
+  try{if(vooaltoSWReg)vooaltoSWReg.update()}catch(e){}
   if(document.getElementById('vooaltoAtualizar'))return;
   const bar=document.createElement('div');
   bar.id='vooaltoAtualizar';
@@ -1442,16 +1470,16 @@ function vooaltoMostrarAtualizacao(versao){
     '<button type="button" title="Agora não" style="border:0;background:transparent;color:#8d99ac;font-size:15px;cursor:pointer">✕</button>';
   const [btnAtualizar,,btnFechar]=bar.querySelectorAll('button');
   btnFechar.onclick=()=>bar.remove();
-  btnAtualizar.onclick=async()=>{
-    btnAtualizar.textContent='Atualizando…';
-    try{
-      if(vooaltoSWReg&&vooaltoSWReg.waiting)vooaltoSWReg.waiting.postMessage({type:'SKIP_WAITING'});
-      const chaves=await caches.keys().catch(()=>[]);
-      await Promise.all(chaves.filter(k=>/^vooalto-v10-/.test(k)).map(k=>caches.delete(k).catch(()=>{})));
-    }catch(e){}
-    location.reload();
-  };
+  btnAtualizar.onclick=()=>vooaltoAplicarAtualizacao();
   document.body.appendChild(bar);
+  /* A barra sumia do radar de quem trabalha com o app aberto o dia todo. */
+  setTimeout(()=>{
+    const b=document.getElementById('vooaltoAtualizar');
+    if(!b)return;
+    const span=b.querySelector('span');
+    if(span)span.textContent='⚠️ VOOALTO '+(versao||'nova')+' pronto para instalar — clique em Atualizar';
+    b.style.animation='vooaltoPulsar 1.6s ease-in-out 3';
+  },2*60*1000);
 }
 function vooaltoChecarVersao(){
   const url='./version.json?t='+Date.now();
@@ -1476,9 +1504,18 @@ if('serviceWorker' in navigator){
           if(novo.state==='installed'&&navigator.serviceWorker.controller)vooaltoChecarVersao();
         });
       });
-      setInterval(()=>{reg.update().catch(()=>{})},30*60*1000);
+      /* 5 minutos: publicar no main chega às máquinas antes do fim do expediente. */
+      setInterval(()=>{reg.update().catch(()=>{});vooaltoChecarVersao();},5*60*1000);
     }).catch(()=>{});
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)vooaltoChecarVersao()});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)return;
+      try{if(vooaltoSWReg)vooaltoSWReg.update()}catch(e){}
+      vooaltoChecarVersao();
+      /* Quem voltou para a aba depois de aceitar a troca vê a versão nova. */
+      if(vooaltoNovaVersao&&vooaltoVersaoInstalada()===vooaltoNovaVersao&&document.getElementById('vooaltoAtualizar')){
+        document.getElementById('vooaltoAtualizar').remove();
+      }
+    });
     let controlado=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(controlado)return;controlado=true;/* deixa a pessoa decidir no botão */
