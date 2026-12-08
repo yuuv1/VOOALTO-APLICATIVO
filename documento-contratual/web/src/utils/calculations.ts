@@ -4,6 +4,23 @@ export function uid(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
+/**
+ * Item que entra na tabela do contrato.
+ *
+ * `valor_unitario` vazio = preço NÃO lido (o extrator avisa e o item fica de
+ * fora); "0.00" = o documento imprime 0,00 de propósito (reposição /
+ * bonificação): essas peças são entregues e contam no total de peças, mas não
+ * somam dinheiro. Distinguir os dois casos é o que evita um contrato com
+ * "R$ 0,00" inventado ou com peças de reposição desaparecidas da contagem.
+ */
+export function isBillableItem(it: ItemProducao): boolean {
+  if (it.modelo.trim() === "") return false;
+  if (!(it.quantidade > 0)) return false;
+  const raw = (it.valor_unitario || "").trim();
+  if (!raw || !/\d/.test(raw)) return false;
+  return parseCents(raw) >= 0;
+}
+
 export function parseCents(raw: string | number | null | undefined): number {
   if (raw === null || raw === undefined) return 0;
   const str = String(raw).trim().replace(/[R$\s]/gi, "");
@@ -99,9 +116,7 @@ export interface ComputedSummary {
 }
 
 export function computeContractSummary(state: ContratoState): ComputedSummary {
-  const validItems = state.producao.itens.filter(
-    (it) => it.modelo.trim() !== "" && it.quantidade > 0 && parseCents(it.valor_unitario) > 0
-  );
+  const validItems = state.producao.itens.filter(isBillableItem);
 
   if (validItems.length === 0) {
     const nRows = Math.max(1, Math.min(12, state.producao.linhas_em_branco || 4));
@@ -206,8 +221,11 @@ export function computeContractSummary(state: ContratoState): ComputedSummary {
 
 export function buildPythonCompatiblePayload(state: ContratoState) {
   const summary = computeContractSummary(state);
+  // Linha de REPOSIÇÃO / BONIFICAÇÃO existe na ficha (R$ 0,00 × N peças): ela
+  // entra no contrato com valor zero, porque é peça produzida — só não é peça
+  // cobrada. Itens sem modelo ou sem quantidade continuam fora.
   const validItems = state.producao.itens.filter(
-    (it) => it.modelo.trim() !== "" && it.quantidade > 0 && parseCents(it.valor_unitario) > 0
+    (it) => it.modelo.trim() !== "" && it.quantidade > 0
   );
 
   return {

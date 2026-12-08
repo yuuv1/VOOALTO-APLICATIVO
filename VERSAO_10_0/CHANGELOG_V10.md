@@ -1,3 +1,45 @@
+## V10.19.0 — Contrato a partir da FICHA TÉCNICA IMPRESSA (2026-12-08)
+
+**O pedido:** *"temos uma nova ficha técnica de produção (Nº 3443, MPTO, 6
+páginas) para ler e gerar contrato; ela é impressa, sem texto selecionável"*.
+
+- **Leitor por zonas do template** (`web/src/utils/fichaTemplate.ts`): a ficha
+  impressa em 300 dpi passa a ser lida caixa a caixa — cabeçalho, tabela
+  comercial, grade, painéis de cor/tecido, pagamento — em vez de um OCR da
+  página inteira. Cada campo é recortado do próprio pixel da folha, o OCR lê só
+  aquela região e a soma é conferida contra o que a ficha imprime.
+- **A folha manda no OCR, não o contrário:** célula sem tinta é zero (não
+  "ilegível"); a linha de grade só fecha se a atribuição for ÚNICA; e quando uma
+  célula não foi lida, o valor vem do total impresso da linha, com aviso. É o
+  fim do "1" que engolia o "36" e do número inventado para fechar a conta.
+- **Rótulo ≠ valor:** as barras azul-marinho ("CORES DO TECIDO", "TIPO DE
+  TECIDO") são reconhecidas pela cor exata do título; a caixa de valor é o
+  primeiro bloco abaixo delas (preta "PRETO", azul "AZUL MARINHO", amarela
+  "PIQUET PV"). Antes, o valor do campo virava o nome do campo.
+- **Dinheiro lido onde está impresso:** total, entrada e restante saem das
+  faixas da tabela (com leitura por palavras quando o dígito falha) e viram
+  `entrada_valor`/`saldo_valor`; 50/50 só é aplicado quando a ficha confirma o
+  percentual. Nada de divisão silenciosa.
+- **Linha de reposição (R$ 0,00 × N) entra no contrato:** peça produzida, não
+  cobrada — antes o filtro de preço `> 0` a descartava.
+- **Divergência é aviso, nunca correção muda o preço:** quando as folhas somam
+  mais peças do que a ficha cobra, o contrato segue a QUANTIDADE E O VALOR
+  COBRADOS na tabela e o aviso explica as páginas envolvidas.
+- **Ficha de outro layout não é forçada:** se o dinheiro não sai ou falta
+  croqui, o leitor de template devolve `null` e o OCR genérico assume (fichas
+  3374 e 3371 continuam com zero avisos).
+- **Colheitadeira comum** (`web/src/utils/fichaText.ts`): nomes de cor, tecido,
+  valores e títulos agora são normalizados por uma função só, compartilhada
+  entre os dois leitores — o que corrigiu a razão social do MPTO (entrava com
+  "CPF /" no meio) e "Palmas TO -" → "Palmas - TO".
+- **Validado na ficha real:** 3443 → 01 polo R$ 57,90 × 181 = 10.479,90; 02
+  gola redonda R$ 49,90 × 57 = 2.844,30; reposição 5 × R$ 0,00; total impresso
+  13.324,20; entrada 6.604,20 e restante 6.720,00; grades 36/17 (caixa 53),
+  31/25 (56), 46/30 (76), 12/18 (30), 9/13 (22), 6 — cores Preto/Branco/Azul
+  Marinho, tecidos Piquet PV e 100% algodão, prazo 30 dias, vendedor Gabriel.
+- `package.json`/`version.json` alinhados em 10.19.0 (o `test_identidade_unica`
+  comparava 10.18.0 com 10.17.0).
+
 ## Correção — Entrada do orçamento por página (2026-11-26)
 
 - Cada página é um orçamento independente: total do painel e entrada usam
