@@ -193,7 +193,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
           </table>
 
           {/* Barra escura de totais */}
-          <div className="flex items-center justify-between bg-[#19232D] px-3 py-1.5 text-white">
+          <div className="a4-bloco flex items-center justify-between bg-[#19232D] px-3 py-1.5 text-white">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wide">
                 Total de peças:
@@ -227,7 +227,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
           </div>
 
           {/* Prazo e Observações */}
-          <div className="mt-2 grid grid-cols-2 gap-2.5">
+          <div className="a4-bloco mt-2 grid grid-cols-2 gap-2.5">
             <div>
               <div className="text-[8.8px] font-bold uppercase text-[#626E78] mb-0.5">
                 Prazo de produção / previsão de entrega
@@ -256,7 +256,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
                 <div
                   key={bIdx}
                   style={{ gridTemplateColumns: `repeat(${colsPerRow}, minmax(0, 1fr))` }}
-                  className="grid gap-2"
+                  className="a4-bloco grid gap-2"
                 >
                   {Array.from({ length: colsPerRow }, (_, slot) => {
                     const ref = batch[slot];
@@ -300,7 +300,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
           <h2 className="text-[11.2px] font-bold uppercase tracking-wide text-[#19232D] mb-1.5">
             3. Condições de Pagamento
           </h2>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="a4-bloco grid grid-cols-2 gap-2.5">
             {[
               { label: summary.advanceLabel, val: summary.advanceDisplay },
               { label: summary.balanceLabel, val: summary.balanceDisplay },
@@ -324,7 +324,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
             ))}
           </div>
 
-          <div className="mt-2 grid grid-cols-12 gap-2.5">
+          <div className="a4-bloco mt-2 grid grid-cols-12 gap-2.5">
             <div className="col-span-7">
               <div className="text-[8.8px] font-bold uppercase text-[#626E78] mb-0.5">
                 Forma de pagamento (Pix, depósito bancário ou cartão)
@@ -350,7 +350,7 @@ export const ContractPreviewA4: React.FC<Props> = ({
             As partes declaram estar de acordo com os dados da produção, especificações, valores,
             prazos e condições estabelecidos neste contrato.
           </p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="a4-bloco grid grid-cols-2 gap-4">
             <div>
               <div className="text-[9.2px] font-bold uppercase text-[#626E78] mb-1">
                 Contratada (Empresa)
@@ -386,10 +386,11 @@ export const ContractPreviewA4: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Rodapé da folha */}
+      {/* Rodapé: sem contador de folha fixo. Um contrato grande pode continuar
+          em várias folhas na impressão, e escrever "1 / 1" nele seria mentira. */}
       <div className="mt-4 flex items-center justify-between border-t border-[#DCE3E9] pt-1.5 text-[9.2px] text-[#626E78]">
         <span>VOOALTO UNIFORMES · Contrato de confecção e fornecimento de uniformes</span>
-        <span>1 / 1</span>
+        <span>{summary.hasValidItems ? `${summary.countDisplay} · ${summary.totalDisplay}` : ""}</span>
       </div>
     </div>
   );

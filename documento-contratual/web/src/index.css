@@ -18,4 +18,38 @@
     width: 210mm !important;
     min-height: 297mm !important;
   }
+
+  /*
+   * Pedido grande não cabe em uma folha — e não deve ser cortado por isso.
+   * O contêiner do contrato é um flex com justify-between: ótimo para encher
+   * exatamente uma A4 na tela, péssimo para imprimir, porque o navegador não
+   * sabe onde quebrar um flex elástico e o conteúdo da segunda folha sai
+   * sobreposto. Em fluxo normal, com quebras declaradas, o contrato continua
+   * nas folhas seguintes com as linhas inteiras.
+   */
+  .a4-print-target {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .a4-print-target table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  .a4-print-target thead {
+    display: table-header-group;
+  }
+  .a4-print-target tfoot {
+    display: table-footer-group;
+  }
+  .a4-print-target tr,
+  .a4-print-target .a4-bloco {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .a4-print-target h2,
+  .a4-print-target h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
 }

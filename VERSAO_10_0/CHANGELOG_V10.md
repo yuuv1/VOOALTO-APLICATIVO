@@ -1,3 +1,60 @@
+## V10.20.0 — Contrato grande continua nas FOLHAS SEGUINTES (e chega sozinho nas máquinas) (2026-12-08)
+
+**O pedido:** *"ele não consegue encaixar tudo em 1 folha. Quando não der pra
+encaixar, não tem problema passar pra outras folhas, só preciso que seja
+funcional"* + *"no sistema não atualizou nada… tem que atualizar online pras
+máquinas"*.
+
+### O contrato deixa de espremer a folha 1
+
+- **Nada mais é desenhado fora da folha.** `ensurePdfSpace()` exigia espaço
+  para o bloco inteiro; se não houvesse, o texto ia para baixo do rodapé e
+  **desaparecia do PDF**. Agora cada linha dos quadros de itens e de grades é
+  dividida em partes: cabe aqui, desenha aqui; cabe numa folha nova, pula de
+  folha; é maior que uma folha, continua na seguinte com o cabeçalho do quadro
+  repetido e a marcação "continuação do item / da grade".
+- **Folha extra se identifica sozinha:** toda folha depois da primeira ganha
+  cabeçalho de CONTINUAÇÃO com logo, título, CNPJ da contratada e nome do
+  cliente. Quem imprime e solta as folhas na mesa não perde a referência — e
+  uma folha sem identificação não tem valor de contrato.
+- **Fim da reserva que espremia tudo:** o fechamento (pagamento + assinaturas)
+  era "reservado" junto dos croquis; em pedido grande o sistema comprimia a
+  folha 1 em vez de abrir a folha 2. O fechamento agora é um bloco que não se
+  parte, mas que PODE ir inteiro para a folha seguinte.
+- **Croquis com o tamanho que a arte pede:** a altura de cada linha de croqui
+  sai da proporção real da imagem (até 230 pt), em vez do quadro fixo de ~1,9 cm
+  que deixava o bordado ilegível. O quadro só cresce se o fechamento continuar
+  cabendo na mesma folha — senão a linha de croquis segue para a próxima.
+- **Dinheiro com cara de dinheiro:** entrada e saldo impressos na ficha
+  chegavam ao contrato como "6604.20" / "6720.00" (número puro do estado). Agora
+  saem "R$ 6.604,20" / "R$ 6.720,00" (`moneyDisplay()`); texto já escrito à mão
+  ("a combinar", "R$ 1.200") é preservado.
+- **Margem inferior honesta:** o limite do corpo passou de 38 para 42 pt, e a
+  impressão em HTML do A4 (`window.print`) deixou de usar o flex elástico que
+  cortava blocos — agora com `break-inside` nas linhas e cabeçalho de tabela
+  repetido, o que não coube continua na folha seguinte também na impressão.
+- **`TESTE 6` novo na suíte:** 8 itens × grades de 12 cores × 8 croquis →
+  exige ≥3 folhas, as 96 linhas de grade no PDF, nenhum texto fora da área útil
+  (verificado pelas coordenadas reais do `getTextContent()`), "CONTINUAÇÃO" em
+  cada folha extra, pagamento/assinaturas na última e nenhum valor cru.
+  6/6 testes aprovados, inclusive os 5 anteriores sem mudança de resultado.
+
+### A atualização publicada chega nas máquinas
+
+Publicar é subir o commit no `main`: a Edge Function `site` lê os arquivos do
+GitHub em cada requisição. Mas a máquina que deixa o app aberto o dia inteiro
+vivendo do service worker antigo não via nada mudar.
+
+- Verificação de versão a cada **5 minutos** (era 30) e `reg.update()` sempre
+  que a aba volta a ficar visível.
+- Ao detectar versão nova, o shell já **dispara o download do pacote novo**
+  (o bundle do Contrato tem ~10 MB) — o clique em "Atualizar" passa a trocar de
+  versão na hora.
+- A barra de aviso **pulsa e reforça o texto** se for ignorada por 2 minutos.
+- Cada módulo passa a ser aberto com carimbo `?v=<versão>`, para o cache do
+  navegador não devolver o módulo de ontem depois de uma publicação.
+- `package.json`/`package-lock.json`/`version.json` alinhados em 10.20.0.
+
 ## V10.19.0 — Contrato a partir da FICHA TÉCNICA IMPRESSA (2026-12-08)
 
 **O pedido:** *"temos uma nova ficha técnica de produção (Nº 3443, MPTO, 6

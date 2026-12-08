@@ -51,6 +51,28 @@ export function formatBRLFromCents(cents: number): string {
   return `R$ ${wholeFormatted},${rem.toString().padStart(2, "0")}`;
 }
 
+/**
+ * Valor de entrada/saldo para o contrato.
+ *
+ * A ficha imprime "ENTRADA 6.604,20 / RESTANTE 6.720.00": quando o documento não
+ * traz um percentual exato, o valor chega como número puro ("6604.20") e ia para o
+ * PDF do jeito que estava no estado — saía "6604.20" numa caixa que deveria dizer
+ * "R$ 6.604,20". Número puro vira moeda; texto já escrito ("R$ 6.604,20",
+ * "6.604,20", "a combinar") é preservado, porque pode ter vindo digitado.
+ */
+export function moneyDisplay(raw: string | null | undefined): string {
+  const t = String(raw ?? "").trim();
+  if (!t) return "";
+  if (/^r\$/i.test(t)) return t;
+  // "6604.20" / "12,50" / "1.234,56": tudo que tem dígitos e separador decimal
+  // é dinheiro e sai formatado. "a combinar" e afins continuam intactos.
+  if (/^\d[\d., ]*\d$|^\d$/.test(t) && /[,.\d]/.test(t)) {
+    const cents = parseCents(t);
+    if (cents > 0) return formatBRLFromCents(cents);
+  }
+  return t;
+}
+
 function cardinalPt(n: number): string {
   const units = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
   const teens = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
@@ -155,9 +177,9 @@ export function computeContractSummary(state: ContratoState): ComputedSummary {
       totalDisplay: state.producao.valor_total || "",
       wordsDisplay: "",
       advanceLabel: ep ? `${ep}% ANTECIPADO` : "ENTRADA / SINAL NA APROVAÇÃO",
-      advanceDisplay: state.pagamento.entrada_valor || "",
+      advanceDisplay: moneyDisplay(state.pagamento.entrada_valor),
       balanceLabel: sp ? `${sp}% NA ENTREGA FINAL` : "SALDO NA ENTREGA FINAL",
-      balanceDisplay: state.pagamento.saldo_valor || "",
+      balanceDisplay: moneyDisplay(state.pagamento.saldo_valor),
     };
   }
 
@@ -192,8 +214,8 @@ export function computeContractSummary(state: ContratoState): ComputedSummary {
   const sp = state.pagamento.saldo_percentual;
   let advanceLabel = "ENTRADA / SINAL NA APROVAÇÃO";
   let balanceLabel = "SALDO NA ENTREGA FINAL";
-  let advanceDisplay = state.pagamento.entrada_valor || "";
-  let balanceDisplay = state.pagamento.saldo_valor || "";
+  let advanceDisplay = moneyDisplay(state.pagamento.entrada_valor);
+  let balanceDisplay = moneyDisplay(state.pagamento.saldo_valor);
 
   if (ep !== null && sp !== null && ep + sp === 100) {
     const advCents = Math.round((totalCents * ep) / 100);

@@ -19,7 +19,7 @@ import {
   WidthType,
 } from "docx";
 import JSZip from "jszip";
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFImage, rgb, StandardFonts } from "pdf-lib";
 import { EMBEDDED_LOGO_DATA_URL, EMBEDDED_SIGNATURE_DATA_URL } from "../generatedAssets";
 import { ContratoState } from "../types";
 import { buildPythonCompatiblePayload, computeContractSummary } from "./calculations";
@@ -915,16 +915,49 @@ async function generatePdfOffline(
   );
 
   let y = dense ? 104 : 118;
-  const PDF_BODY_LIMIT = H - 38;
+  // 42 pt de respiro: o rodapé (linha em 28, texto em 16) nunca pode ser
+  // pisado por conteúdo do corpo.
+  const PDF_BODY_LIMIT = H - 42;
   const allPages = [page];
-  const ensurePdfSpace = (neededPt: number, drawRepeatHeader?: () => void) => {
+
+  // Folha extra precisa se identificar sozinha: quem imprime o contrato solta
+  // as folhas na mesa, e uma folha 2 sem cabeçalho não tem valor probatório.
+  const cabecalhoContinuacao = () => {
+    page.drawImage(logoImg, { x: M, y: H - 41, width: 96, height: 23.3 });
+    page.drawText("CONTRATO DE CONFECÇÃO E FORNECIMENTO DE UNIFORMES — CONTINUAÇÃO", {
+      x: M,
+      y: H - 53,
+      size: 8.4,
+      font: fontBold,
+      color: cInk,
+    });
+    page.drawText(
+      pdfSafe(`${co.nome_comercial} · CNPJ ${co.cnpj} · CONTRATANTE: ${cl.nome_razao_social}`),
+      { x: M, y: H - 62.5, size: 6.9, font: fontReg, color: cMuted }
+    );
+    page.drawLine({
+      start: { x: M, y: H - 68 },
+      end: { x: W - M, y: H - 68 },
+      thickness: 0.7,
+      color: cLine,
+    });
+    y = 76;
+  };
+
+  const ensurePdfSpace = (neededPt: number, drawRepeatHeader?: () => void): boolean => {
     if (y + neededPt > PDF_BODY_LIMIT) {
       page = pdfDoc.addPage([W, H]);
       allPages.push(page);
-      y = 34;
+      cabecalhoContinuacao();
       if (drawRepeatHeader) drawRepeatHeader();
+      return true;
     }
+    return false;
   };
+
+  // Altura útil de uma folha que acabou de começar (depois do cabeçalho de
+  // continuação e do cabeçalho da própria tabela).
+  const corpoFolhaNova = (extraTopo: number) => PDF_BODY_LIMIT - 76 - extraTopo - 12;
 
   const fitFieldFont = (txt: string, wPt: number, maxSz = 8.6): number => {
     if (!txt) return maxSz;
@@ -1026,36 +1059,104 @@ async function generatePdfOffline(
     return out;
   };
 
+
+  /**
+   * Desenha uma linha de tabela que pode ser mais alta que a folha.
+   *
+   *  - cabe no que resta da folha atual   -> desenha aqui;
+   *  - não cabe, mas cabe numa folha nova -> pula de folha e desenha inteira;
+   *  - é maior que uma folha inteira      -> divide em partes, repetindo o
+   *    cabeçalho da tabela.
+   *
+   * A terceira hipótese é a que perdia informação no contrato: uma grade com
+   * muitos tamanhos era desenhada embaixo do rodapé e sumia. Passar conteúdo
+   * para a folha seguinte é aceitável; cortá-lo não é.
+   */
+  const linhaEmFolhas = (opts: {
+    partes: Array<{ txt: string; lh: number }>;
+    alturaMinima: number;
+    alturaCabecalho: number;
+    repetirCabecalho: () => void;
+    desenho: (ini: number, qtd: number, rh: number, primeira: boolean) => void;
+  }) => {
+    const caixa = (ini: number, qtd: number) =>
+      Math.max(
+        opts.alturaMinima,
+        7 + opts.partes.slice(ini, ini + qtd).reduce((a, parte) => a + parte.lh, 0) + 3
+      );
+    const totalAltura = caixa(0, opts.partes.length);
+
+    if (totalAltura <= corpoFolhaNova(opts.alturaCabecalho)) {
+      ensurePdfSpace(totalAltura, opts.repetirCabecalho);
+      opts.desenho(0, opts.partes.length, totalAltura, true);
+      y += totalAltura;
+      return;
+    }
+
+    let ini = 0;
+    let primeira = true;
+    while (ini < opts.partes.length) {
+      if (PDF_BODY_LIMIT - y - 8 < opts.partes[ini].lh) ensurePdfSpace(26, opts.repetirCabecalho);
+      let qtd = 0;
+      while (ini + qtd < opts.partes.length && caixa(ini, qtd + 1) <= PDF_BODY_LIMIT - y - 4) qtd++;
+      qtd = Math.max(1, qtd);
+      const rh = caixa(ini, qtd);
+      opts.desenho(ini, qtd, rh, primeira);
+      y += rh;
+      ini += qtd;
+      primeira = false;
+    }
+  };
   summary.rows.forEach((r, idx) => {
     const modelSize = dense ? 7.2 : 7.8;
     const detSize = dense ? 6.2 : 6.8;
     const modelLines = r.modelo ? wrapPdfText(r.modelo, colW[1] - 10, modelSize) : [];
     const detLines = r.detalhes ? wrapPdfText(r.detalhes, colW[1] - 10, detSize) : [];
-    const rh = Math.max(dense ? 18 : 20.5, 7 + modelLines.length * 8.1 + detLines.length * 7.1 + 3);
-    ensurePdfSpace(rh, drawTableHeader);
-    page.drawRectangle({
-      x: M, y: H - y - rh, width: CW, height: rh,
-      color: idx % 2 === 0 ? rgb(1, 1, 1) : cPale,
-      borderColor: cLine, borderWidth: 0.45,
+    // Nome e detalhes dividem a mesma coluna: juntos são as "partes" que podem
+    // atravessar folhas sem que nenhuma linha de texto se perca.
+    const partes: Array<{ txt: string; lh: number; size: number; bold: boolean }> = [
+      ...modelLines.map((txt) => ({ txt, lh: 8.1, size: modelSize, bold: true })),
+      ...detLines.map((txt) => ({ txt, lh: 7.1, size: detSize, bold: false })),
+    ];
+    linhaEmFolhas({
+      partes,
+      alturaMinima: dense ? 18 : 20.5,
+      alturaCabecalho: thH,
+      repetirCabecalho: drawTableHeader,
+      desenho: (ini, qtd, rh, primeira) => {
+        page.drawRectangle({
+          x: M, y: H - y - rh, width: CW, height: rh,
+          color: idx % 2 === 0 ? rgb(1, 1, 1) : cPale, borderColor: cLine, borderWidth: 0.45,
+        });
+        let rx = M;
+        page.drawText(pdfSafe(primeira ? r.numero : `${r.numero}·`), {
+          x: rx + 7, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk,
+        });
+        rx += colW[0];
+        let dy = 9;
+        partes.slice(ini, ini + qtd).forEach((parte) => {
+          if (parte.txt) {
+            page.drawText(parte.txt, {
+              x: rx + 4.5, y: H - y - dy, size: parte.size,
+              font: parte.bold ? fontBold : fontReg, color: parte.bold ? cInk : cMuted,
+            });
+          }
+          dy += parte.lh;
+        });
+        rx += colW[1];
+        if (primeira) {
+          page.drawText(pdfSafe(r.quantidade), { x: rx + 6, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontReg, color: cInk });
+          rx += colW[2];
+          page.drawText(pdfSafe(r.unitario), { x: rx + 4.5, y: H - y - rh / 2 - 2.5, size: 7.5, font: fontReg, color: cInk });
+          rx += colW[3];
+          page.drawText(pdfSafe(r.subtotal), { x: rx + 4.5, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk });
+        } else {
+          page.drawText("continuação do item", {
+            x: rx + 6, y: H - y - rh / 2 - 2.5, size: 6.6, font: fontReg, color: cMuted,
+          });
+        }
+      },
     });
-    let rx = M;
-    page.drawText(pdfSafe(r.numero), { x: rx + 7, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk });
-    rx += colW[0];
-    modelLines.forEach((line, li) => page.drawText(line, {
-      x: rx + 4.5, y: H - y - 9 - li * 8.1,
-      size: modelSize, font: fontBold, color: cInk,
-    }));
-    detLines.forEach((line, li) => page.drawText(line, {
-      x: rx + 4.5, y: H - y - 9 - modelLines.length * 8.1 - li * 7.1,
-      size: detSize, font: fontReg, color: cMuted,
-    }));
-    rx += colW[1];
-    page.drawText(pdfSafe(r.quantidade), { x: rx + 6, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontReg, color: cInk });
-    rx += colW[2];
-    page.drawText(pdfSafe(r.unitario), { x: rx + 4.5, y: H - y - rh / 2 - 2.5, size: 7.5, font: fontReg, color: cInk });
-    rx += colW[3];
-    page.drawText(pdfSafe(r.subtotal), { x: rx + 4.5, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk });
-    y += rh;
   });
 
   const totBarH = dense ? 22 : 24.5;
@@ -1093,26 +1194,52 @@ async function generatePdfOffline(
   const gradeRowLayout = (r: (typeof summary.rows)[number]) => {
     const gradeLines = (r.grade || "A preencher").split(/\r?\n/).flatMap((line) => wrapPdfText(line, gradeW[2] - 12, 7.4));
     const modelLines = wrapPdfText(r.modelo || "A preencher", gradeW[1] - 12, 7.1);
-    const rh = Math.max(19, 7 + 8.7 * Math.max(gradeLines.length, modelLines.length) + 3);
-    return { gradeLines, modelLines, rh };
+    return { gradeLines, modelLines };
   };
-  ensurePdfSpace(11 + gradeHeaderH + (summary.rows[0] ? gradeRowLayout(summary.rows[0]).rh : 19));
+  // Reserva título + cabeçalho + um pedaço da primeira linha: evita aquele
+  // título de seção sozinho no pé da folha, com a tabela começando na seguinte.
+  ensurePdfSpace(11 + gradeHeaderH + 40);
   page.drawText("GRADE DE TAMANHOS POR MODELO", { x: M, y: H - y - 7, size: 8, font: fontBold, color: cInk });
   y += 11;
   drawGradeHeader();
   summary.rows.forEach((r, idx) => {
-    const { gradeLines, modelLines, rh } = gradeRowLayout(r);
-    ensurePdfSpace(rh, drawGradeHeader);
-    page.drawRectangle({ x: M, y: H - y - rh, width: CW, height: rh,
-      color: idx % 2 === 0 ? rgb(1, 1, 1) : cPale, borderColor: cLine, borderWidth: 0.45 });
-    page.drawText(pdfSafe(r.numero), { x: M + 7, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk });
-    modelLines.forEach((line, li) => page.drawText(line, {
-      x: M + gradeW[0] + 5, y: H - y - 10 - li * 8.7, size: 7.1, font: fontReg, color: cInk,
+    const { gradeLines, modelLines } = gradeRowLayout(r);
+    const n = Math.max(gradeLines.length, modelLines.length, 1);
+    const partes: Array<{ txt: string; lh: number }> = Array.from({ length: n }, (_, i) => ({
+      txt: gradeLines[i] || "",
+      lh: 8.7,
     }));
-    gradeLines.forEach((line, li) => page.drawText(line, {
-      x: M + gradeW[0] + gradeW[1] + 5, y: H - y - 10 - li * 8.7, size: 7.4, font: fontReg, color: cInk,
-    }));
-    y += rh;
+    linhaEmFolhas({
+      partes,
+      alturaMinima: 19,
+      alturaCabecalho: gradeHeaderH,
+      repetirCabecalho: drawGradeHeader,
+      desenho: (ini, qtd, rh, primeira) => {
+        page.drawRectangle({
+          x: M, y: H - y - rh, width: CW, height: rh,
+          color: idx % 2 === 0 ? rgb(1, 1, 1) : cPale, borderColor: cLine, borderWidth: 0.45,
+        });
+        page.drawText(pdfSafe(primeira ? r.numero : `${r.numero}·`), {
+          x: M + 7, y: H - y - rh / 2 - 2.5, size: 7.6, font: fontBold, color: cInk,
+        });
+        if (primeira) {
+          modelLines.forEach((line, li) => page.drawText(line, {
+            x: M + gradeW[0] + 5, y: H - y - 10 - li * 8.7, size: 7.1, font: fontReg, color: cInk,
+          }));
+        } else {
+          page.drawText("continuação da grade", {
+            x: M + gradeW[0] + 5, y: H - y - 12, size: 6.6, font: fontReg, color: cMuted,
+          });
+        }
+        partes.slice(ini, ini + qtd).forEach((parte, li) => {
+          if (parte.txt) {
+            page.drawText(parte.txt, {
+              x: M + gradeW[0] + gradeW[1] + 5, y: H - y - 10 - li * 8.7, size: 7.4, font: fontReg, color: cInk,
+            });
+          }
+        });
+      },
+    });
   });
   y += dense ? 3 : 5;
 
@@ -1124,28 +1251,64 @@ async function generatePdfOffline(
     dense ? 14.5 : 16
   );
 
-  // Reserva o fechamento junto dos croquis quando há até 5 modelos; evita uma segunda
-  // folha com somente pagamento/assinaturas em produções com grades longas.
+  // Pagamento + assinaturas formam um bloco que não se parte ao meio, mas que
+  // PODE ir inteiro para a folha seguinte. Antes ele era "reservado" junto dos
+  // croquis e, em pedido grande, o sistema espremia a folha 1 em vez de abrir
+  // a folha 2 — conteúdo ficava sobreposto e o cliente perca informação.
   const payH = dense ? 25 : 28;
   const closingH = 10.5 + payH + (dense ? 3.5 : 5) + 8.5 + (dense ? 14.5 : 16)
     + (dense ? 2.6 : 3.8) + 10 + (dense ? 34 : 39) + 9 + 12;
 
-  // Imagens de referência (todas as páginas/variações em grade ampla com paginação automática)
-  const pdfRefCols =
-    prod.imagens_referencia.length <= 3
-      ? 3
-      : prod.imagens_referencia.length <= 5
-      ? prod.imagens_referencia.length
-      : 4;
-  const pdfGapCm = pdfRefCols === 3 ? 0.3 : pdfRefCols === 4 ? 0.24 : 0.2;
+  // Imagens de referência: pré-embutidas para saber o tamanho REAL da arte e
+  // dar a cada linha de croquis a altura que ela precisa (ate 230 pt). Com
+  // quadro fixo de ~1,9 cm o desenho do croqui saia ilegivel.
+  const refs = prod.imagens_referencia;
+  const refsEmb: Array<{ emb: PDFImage; w: number; h: number } | null> = [];
+  for (const ref of refs) {
+    if (!ref?.data_url) { refsEmb.push(null); continue; }
+    try {
+      const bytes = base64ToUint8Array(ref.data_url);
+      const emb = ref.data_url.includes("jpeg") ? await pdfDoc.embedJpg(bytes) : await pdfDoc.embedPng(bytes);
+      refsEmb.push({ emb, w: emb.width, h: emb.height });
+    } catch {
+      refsEmb.push(null); // dados de imagem ruins não podem derrubar o contrato
+    }
+  }
+  // Colunas do quadro de croquis: até 3, uma linha por variação (4 e 5), e a
+  // partir de 6 imagens volta a 4 por linha. É o desenho histórico do contrato.
+  const pdfRefCols = refs.length <= 3 ? 3 : refs.length <= 5 ? refs.length : 4;
+  const pdfGapCm = pdfRefCols >= 4 ? 0.24 : 0.3;
   const slotW = ((18.0 - pdfGapCm * (pdfRefCols - 1)) / pdfRefCols) * CM_TO_PT;
   const slotGap = pdfGapCm * CM_TO_PT;
-  const slotH = dense && prod.imagens_referencia.length <= 5 ? 54 : 62;
-  const totalPdfSlots = Math.max(pdfRefCols, prod.imagens_referencia.length);
-  const imageRows = Math.ceil(totalPdfSlots / pdfRefCols);
-  ensurePdfSpace(prod.imagens_referencia.length <= 5
-    ? 9 + imageRows * (slotH + (dense ? 4.5 : 6.5)) + closingH
-    : 10 + slotH);
+  const totalPdfSlots = Math.max(pdfRefCols, refs.length);
+  const rowGap = dense ? 4.5 : 6.5;
+  const slotBase = dense ? 54 : 62;
+  // Altura que a arte PIDIA (proporção real da imagem), e altura que a folha
+  // PODE dar. O quadro cresce até onde couber; quando não cabe, a linha segue
+  // para a folha seguinte em vez de espremer o resto do contrato.
+  const slotAlturaIdeal = (rowStart: number) => {
+    let h = slotBase;
+    for (let c = 0; c < pdfRefCols; c++) {
+      const info = refsEmb[rowStart + c];
+      if (!info || !info.w || !info.h) continue;
+      h = Math.max(h, Math.min(230, ((slotW - 10) * info.h) / info.w + 13));
+    }
+    return h;
+  };
+  const linhasRestantes = (rowStart: number) =>
+    Math.ceil((totalPdfSlots - rowStart) / pdfRefCols);
+  const slotAlturaAqui = (rowStart: number) => {
+    const linhas = Math.max(1, linhasRestantes(rowStart));
+    const disponivel = PDF_BODY_LIMIT - y - 10 - rowGap * linhas;
+    // Só cresce o quadro de croquis se o FECHAMENTO (pagamento + assinaturas)
+    // continuar cabendo nesta folha. Crescer empurrando as assinaturas para a
+    // folha seguinte seria trocar um croqui bonito por um contrato incompleto.
+    const cabeFechamento = disponivel - closingH >= slotBase * linhas;
+    const livre = Math.floor((disponivel - (cabeFechamento ? closingH : 0)) / linhas);
+    return Math.max(slotBase, Math.min(slotAlturaIdeal(rowStart), Math.max(slotBase, livre)));
+  };
+
+  ensurePdfSpace(10 + slotBase + rowGap);
   page.drawText("CROQUIS / IMAGENS DE REFERÊNCIA DAS CAMISETAS (FICHA TÉCNICA)", {
     x: M,
     y: H - y - 6.5,
@@ -1155,8 +1318,10 @@ async function generatePdfOffline(
   });
   y += 9;
   for (let rowStart = 0; rowStart < totalPdfSlots; rowStart += pdfRefCols) {
-    if (rowStart > 0) {
-      ensurePdfSpace(slotH + 6);
+    let slotH = slotAlturaAqui(rowStart);
+    if (y + slotH + rowGap > PDF_BODY_LIMIT) {
+      ensurePdfSpace(slotH + rowGap);
+      slotH = slotAlturaAqui(rowStart);
     }
     for (let colOff = 0; colOff < pdfRefCols; colOff++) {
       const idxRef = rowStart + colOff;
@@ -1170,36 +1335,28 @@ async function generatePdfOffline(
         borderColor: cLine,
         borderWidth: 0.6,
       });
-      const ref = prod.imagens_referencia[idxRef];
-      if (ref?.data_url) {
-        try {
-          const bytes = base64ToUint8Array(ref.data_url);
-          const emb = ref.data_url.includes("jpeg") ? await pdfDoc.embedJpg(bytes) : await pdfDoc.embedPng(bytes);
-          const sc = Math.min((slotW - 7) / emb.width, (slotH - 12) / emb.height);
-          const dw = emb.width * sc;
-          const dh = emb.height * sc;
-          page.drawImage(emb, { x: sx + (slotW - dw) / 2, y: H - y - slotH + 9.5, width: dw, height: dh });
-          page.drawText(pdfSafe(ref.titulo).slice(0, 34), {
-            x: sx + 4,
-            y: H - y - slotH + 2.8,
-            size: pdfRefCols >= 5 ? 5.3 : 6.0,
-            font: fontBold,
-            color: cMuted,
-          });
-        } catch {
-          // Ignora imagem inválida
-        }
-      } else {
-        page.drawText(`Referência ${String(idxRef + 1).padStart(2, "0")} - Camiseta`, {
-          x: sx + 12,
-          y: H - y - slotH / 2 - 2,
-          size: 6.8,
+      const ref = refs[idxRef];
+      const info = refsEmb[idxRef];
+      if (info) {
+        const sc = Math.min((slotW - 7) / info.w, (slotH - 13) / info.h);
+        const dw = info.w * sc;
+        const dh = info.h * sc;
+        page.drawImage(info.emb, { x: sx + (slotW - dw) / 2, y: H - y - slotH + 10.5, width: dw, height: dh });
+        page.drawText(pdfSafe(ref?.titulo).slice(0, 40), {
+          x: sx + 4,
+          y: H - y - slotH + 2.8,
+          size: pdfRefCols >= 4 ? 5.3 : 6.0,
           font: fontBold,
           color: cMuted,
         });
+      } else {
+        page.drawText(
+          ref?.data_url ? "" : `Referência ${String(idxRef + 1).padStart(2, "0")} - Camiseta`,
+          { x: sx + 12, y: H - y - slotH / 2 - 2, size: 6.8, font: fontBold, color: cMuted }
+        );
       }
     }
-    y += slotH + (dense ? 4.5 : 6.5);
+    y += slotH + rowGap;
   }
 
   // Pagamento
