@@ -5,6 +5,8 @@ import { createWorker, Worker as TesseractWorker } from "tesseract.js";
 import { ItemProducao, PaginaDocumento } from "../types";
 import { uid } from "./calculations";
 import { parseNativeFicha, type NativeFichaPage, type NativeSpan } from "./browserNativeFicha";
+import { parseVooaltoFichaTemplate, type TemplateLine, type TemplatePage } from "./fichaTemplate";
+import { cleanColorPillText, parseMoneyToCents, titleCasePt } from "./fichaText";
 
 // Cria Blob Worker em memória no navegador real (incluindo file://); em Node/SSR usa fallback nativo
 const isRealBrowser =
@@ -32,6 +34,13 @@ export interface AnaliseResultado {
     entrada_percentual: number | null;
     saldo_percentual: number | null;
     forma_pagamento: string;
+    /**
+     * Valores FIXOS impressos na ficha (R$ entrada / R$ restante, em "6604.20").
+     * Entram quando o documento não fecha um percentual inteiro: o contrato
+     * reproduz o valor do papel em vez de arredondar para 50/50.
+     */
+    entrada_valor: string;
+    saldo_valor: string;
   }>;
   producao: Partial<{
     prazo_entrega: string;
@@ -50,6 +59,42 @@ export interface AnaliseResultado {
 export type ProgressCallback = (message: string) => void;
 
 const VOOALTO_CNPJ_DIGITS = "51919138000120";
+
+/**
+ * Converte o resultado do OCR (pixels) em linhas/palavras com caixa em FRAÇÃO da
+ * página — é o que o leitor de template usa para recortar cada campo exato.
+ */
+function ocrLinesFrom(data: { blocks?: unknown }, width: number, height: number): TemplateLine[] {
+  const W = Math.max(1, width);
+  const H = Math.max(1, height);
+  const out: TemplateLine[] = [];
+  for (const b of (data.blocks || []) as Array<{ paragraphs?: Array<{ lines?: Array<Record<string, unknown>> }> }>) {
+    for (const par of b.paragraphs || []) {
+      for (const ln of par.lines || []) {
+        const box = ln.bbox as { x0: number; y0: number; x1: number; y1: number };
+        let words = ((ln.words || []) as Array<{ text?: string; bbox?: { x0: number; y0: number; x1: number; y1: number } }>)
+          .filter((w) => (w.text || "").trim())
+          .map((w) => ({
+            t: (w.text || "").trim(),
+            x0: w.bbox!.x0 / W,
+            y0: w.bbox!.y0 / H,
+            x1: w.bbox!.x1 / W,
+            y1: w.bbox!.y1 / H,
+          }));
+        if (!words.length && ((ln.text as string) || "").trim()) {
+          words = [{ t: (ln.text as string).trim(), x0: box.x0 / W, y0: box.y0 / H, x1: box.x1 / W, y1: box.y1 / H }];
+        }
+        out.push({
+          t: ((ln.text as string) || "").trim(),
+          words,
+          y0: box?.y0 != null ? box.y0 / H : words.length ? Math.min(...words.map((w) => w.y0)) : 0,
+          y1: box?.y1 != null ? box.y1 / H : words.length ? Math.max(...words.map((w) => w.y1)) : 0,
+        });
+      }
+    }
+  }
+  return out;
+}
 
 let cachedOcrWorker: Promise<TesseractWorker> | null = null;
 
@@ -171,42 +216,12 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function parseMoneyToCents(raw: string): number | null {
-  const cleaned = raw.replace(/[R$\s]/gi, "").trim();
-  if (!cleaned) return null;
-  // Formato BR com vírgula decimal: 5.540,10 ou 57,90
-  if (cleaned.includes(",")) {
-    const norm = cleaned.replace(/\./g, "").replace(",", ".");
-    const val = Number(norm);
-    return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : null;
-  }
-  // Caso o OCR tenha omitido a vírgula dos centavos (ex: "5790" -> 57,90 ou "62910" -> 629,10)
-  if (/^\d{4,7}$/.test(cleaned)) {
-    const val = Number(cleaned);
-    return Number.isFinite(val) && val > 0 ? val : null;
-  }
-  const val = Number(cleaned);
-  return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : null;
-}
+// parseMoneyToCents / titleCasePt / cleanColorPillText / normalizeFabricName
+// vivem em `fichaText.ts` para que o leitor de template e este leitor genérico
+// normalizem dinheiro, cor e tecido exatamente da mesma forma.
 
 function centsToDecimalStr(cents: number): string {
   return (cents / 100).toFixed(2);
-}
-
-function titleCasePt(s: string): string {
-  const lowerWords = new Set(["de", "da", "do", "das", "dos", "e", "em", "no", "na", "ou", "por", "para"]);
-  return s
-    .trim()
-    .split(/\s+/)
-    .map((w, idx) => {
-      const low = w.toLowerCase();
-      if (idx > 0 && lowerWords.has(low)) return low;
-      if (/^(mpto|cpf|cnpj|cep|to|go|df|sp|rj|mg|ba|mt|ms|pa|ma|pi|pr|sc|rs|pe|ce)$/i.test(w)) {
-        return w.toUpperCase();
-      }
-      return low.charAt(0).toUpperCase() + low.slice(1);
-    })
-    .join(" ");
 }
 
 export interface FichaPageAnchors {
@@ -215,40 +230,6 @@ export interface FichaPageAnchors {
   detalhesY: number;
   coresY: number | null;
   tipoY: number | null;
-}
-
-function cleanColorPillText(raw: string): string {
-  const upper = raw
-    .toUpperCase()
-    .replace(/[^A-ZÀ-Ÿ\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!upper) return "";
-  if (upper.includes("MARINHO")) return "Azul Marinho";
-  if (upper.includes("ROYAL")) return "Azul Royal";
-  if (upper.includes("CELESTE") || upper.includes("CLARO")) return "Azul Claro";
-  if (upper.includes("PETROLEO") || upper.includes("PETRÓLEO")) return "Azul Petróleo";
-  if (upper.includes("TURQUESA")) return "Azul Turquesa";
-  if (upper.includes("OFF") && upper.includes("WHITE")) return "Off White";
-  if (upper.includes("BRANC")) return "Branco";
-  if (upper.includes("PRET")) return "Preto";
-  if (upper.includes("GRAFITE") || upper.includes("CHUMBO")) return "Cinza Chumbo";
-  if (upper.includes("MESCLA")) return "Cinza Mescla";
-  if (upper.includes("CINZA")) return "Cinza";
-  if (upper.includes("VINHO") || upper.includes("BORDO") || upper.includes("BORDÔ") || upper.includes("MARSALA")) return "Bordô";
-  if (upper.includes("VERMELH")) return "Vermelho";
-  if (upper.includes("BANDEIRA")) return "Verde Bandeira";
-  if (upper.includes("MUSGO") || upper.includes("MILITAR") || upper.includes("OLIVA")) return "Verde Militar";
-  if (upper.includes("VERDE")) return "Verde";
-  if (upper.includes("AMAREL")) return "Amarelo";
-  if (upper.includes("LARANJ")) return "Laranja";
-  if (upper.includes("ROSA") || upper.includes("PINK")) return "Rosa";
-  if (upper.includes("ROXO") || upper.includes("LILAS") || upper.includes("VIOLETA")) return "Roxo";
-  if (upper.includes("CAQUI") || upper.includes("CÁQUI")) return "Cáqui";
-  if (upper.includes("AREIA")) return "Areia";
-  if (upper.includes("BEGE") || upper.includes("CREME")) return "Bege";
-  if (upper.includes("MARROM") || upper.includes("TERRA")) return "Marrom";
-  return titleCasePt(upper);
 }
 
 /**
@@ -1947,6 +1928,7 @@ export async function analyzeUploadedFile(
   let nativeFichaPages: NativeFichaPage[] = [];
   let pageAnchors: FichaPageAnchors[] = [];
   let nativeMockupUrls: Array<string | null> = [];
+  const templatePages: TemplatePage[] = [];
   const staticSuggested: Array<{ id: string; titulo: string; data_url: string }> = [];
 
   if (ext.endsWith(".pdf")) {
@@ -2045,25 +2027,32 @@ export async function analyzeUploadedFile(
         `Lendo página ${i + 1} de ${hiCanvases.length} via OCR Neural no navegador...`
       );
       const srcCv = hiCanvases[i];
-      let ocrInputCv = srcCv;
-      let yOffsetPx = 0;
-      if (i >= 1 && detectedFichaP1) {
-        // Nas páginas 2..N da Ficha Técnica, o topo repete o cabeçalho da pág. 1 -> lê direto a metade útil (muito mais rápido!)
-        yOffsetPx = Math.floor(srcCv.height * 0.26);
-        const subCv = document.createElement("canvas");
-        subCv.width = srcCv.width;
-        subCv.height = srcCv.height - yOffsetPx;
-        subCv.getContext("2d")!.drawImage(srcCv, 0, yOffsetPx, srcCv.width, subCv.height, 0, 0, subCv.width, subCv.height);
-        ocrInputCv = subCv;
-      }
-
-      const { data } = await ocrWorker.recognize(canvasToOcrInput(ocrInputCv), {}, { blocks: true });
-      const rawTxt = data.text || "";
-      pageTexts.push(rawTxt);
-      if (i === 0 && /FICHA|GRADE\s+DA\s+PRODU|DETALHES\s+DO\s+MODELO/i.test(rawTxt)) {
+      const { data } = await ocrWorker.recognize(canvasToOcrInput(srcCv), {}, { blocks: true });
+      const pageLines = ocrLinesFrom(data, srcCv.width, srcCv.height);
+      const fullTxt = data.text || "";
+      // O recorte antigo (páginas 2..N lidas só a partir de 26% da altura, porque
+      // o topo repete o cabeçalho) CONTINUA valendo para o leitor genérico: sem
+      // ele a tabela da página 1 é relida em cada folha e as quantidades saem
+      // somadas duas vezes (ficha 3374: item 03 com 37 em vez de 27 peças).
+      // O leitor de template recebe a página inteira — ele recorta por zona e
+      // precisa dos campos que a ficha imprime em toda folha.
+      if (i === 0 && /FICHA|GRADE\s+DA\s+PRODU|DETALHES\s+DO\s+MODELO/i.test(fullTxt)) {
         detectedFichaP1 = true;
       }
+      const rawTxt =
+        i >= 1 && detectedFichaP1
+          ? pageLines.filter((l) => (l.y0 + l.y1) / 2 >= 0.26).map((l) => l.words.map((w) => w.t).join(" ")).join("\n")
+          : fullTxt;
+      pageTexts.push(rawTxt);
+      templatePages.push({
+        canvas: srcCv,
+        width: srcCv.width,
+        height: srcCv.height,
+        lines: pageLines,
+        mockup: nativeMockupUrls[i] ?? null,
+      });
 
+      let yOffsetPx = 0;
       let gradeY: number | null = null;
       let detalhesY: number | null = null;
       let coresY: number | null = null;
@@ -2099,6 +2088,56 @@ export async function analyzeUploadedFile(
 
   if (isFichaTecnica && hiCanvases.length > 0) {
     const w = ocrWorker || (await getBrowserOcrWorker(onProgress));
+
+    // Ficha Técnica VOOALTO impressa (sem camada de texto): leitor por ZONAS do
+    // template, com OCR de cada caixa e conferência aritmética. Só entra quando o
+    // template é reconhecido; qualquer outra folha continua no leitor genérico.
+    if (templatePages.length === hiCanvases.length) {
+      try {
+        const template = await parseVooaltoFichaTemplate({
+          filename: file.name,
+          pages: templatePages,
+          preview: previewPages,
+          ocr: async (crop, mode) => {
+            await w.setParameters({
+              tessedit_char_whitelist: mode === "text" ? "" : "0123456789",
+              // "digit" = uma palavra curta (2ª leitura de célula), "digits" =
+              // uma linha, "raw" = linha crua sem segmentação (algarismo único
+              // dentro da pílula: PSM 7/8 às vezes devolvem vazio e o 13 lê),
+              // "text" = coluna de texto.
+              tessedit_pageseg_mode: (mode === "digit" ? "8" : mode === "digits" ? "7" : mode === "raw" ? "13" : "6") as never,
+            });
+            const { data: cropped } = await w.recognize(canvasToOcrInput(crop), {}, { blocks: true });
+            // as dimensões NÃO vêm confiáveis no `data` do tesseract.js (são 1x1
+            // nos typings/runtime), então usamos o próprio canvas recortado.
+            const cW = Math.max(1, crop.width);
+            const cH = Math.max(1, crop.height);
+            const words: Array<{ t: string; x0: number; y0: number; x1: number; y1: number }> = [];
+            for (const b of cropped.blocks || [])
+              for (const par of b.paragraphs || [])
+                for (const ln of par.lines || [])
+                  for (const wl of ln.words || []) {
+                    const t = (wl.text || "").trim();
+                    if (!t || !wl.bbox) continue;
+                    words.push({
+                      t,
+                      x0: wl.bbox.x0 / cW,
+                      y0: wl.bbox.y0 / cH,
+                      x1: wl.bbox.x1 / cW,
+                      y1: wl.bbox.y1 / cH,
+                    });
+                  }
+            if (!words.length && cropped.text) words.push({ t: cropped.text.trim(), x0: 0, y0: 0, x1: 1, y1: 1 });
+            return words;
+          },
+        });
+        if (template) return template;
+      } catch (err) {
+        pageTexts = templatePages.map((p) => p.lines.map((l) => l.t).join("\n"));
+        void err;
+      }
+    }
+
     return await extractFichaTecnicaBrowser(
       file.name,
       pageTexts,

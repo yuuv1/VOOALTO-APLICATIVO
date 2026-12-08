@@ -32,6 +32,7 @@ import {
   PaginaDocumento,
 } from "./types";
 import {
+  centsToDecimalString,
   computeContractSummary,
   formatBRLFromCents,
   parseCents,
@@ -265,6 +266,14 @@ export const App: React.FC = () => {
             ...freshBase.pagamento,
             entrada_percentual: ep,
             saldo_percentual: sp,
+            entrada_valor:
+              res.pagamento?.entrada_valor !== undefined
+                ? res.pagamento.entrada_valor
+                : freshBase.pagamento.entrada_valor,
+            saldo_valor:
+              res.pagamento?.saldo_valor !== undefined
+                ? res.pagamento.saldo_valor
+                : freshBase.pagamento.saldo_valor,
             forma_pagamento:
               res.pagamento?.forma_pagamento || freshBase.pagamento.forma_pagamento,
           },
@@ -1454,6 +1463,67 @@ export const App: React.FC = () => {
                           ...p.pagamento,
                           entrada_percentual: ep,
                           saldo_percentual: ep === null ? null : 100 - ep,
+                          // Percentual e valor fixo são formas alternativas de escrever o
+                          // mesmo acordo: definir um anula o outro (nunca os dois no texto).
+                          entrada_valor: ep === null ? p.pagamento.entrada_valor : "",
+                          saldo_valor: ep === null ? p.pagamento.saldo_valor : "",
+                        },
+                      }));
+                    }}
+                    className="w-full rounded-lg border border-[#C9D3DC] bg-[#F4F7F9] px-3 py-2 text-xs font-semibold text-[#19232D]"
+                  />
+                </div>
+
+                {/* Entrada impressa em R$ na ficha (ex.: R$ 6.604,20 = 49,56% do
+                    total). Quando a ficha traz valores, o contrato cobra o VALOR
+                    e o percentual fica vazio — nunca 50/50 "por padrão". */}
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-[11px] font-semibold text-[#626E78]">
+                    Sinal / Entrada (R$)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={state.pagamento.entrada_valor}
+                    placeholder={state.pagamento.entrada_percentual === null ? "0,00" : ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const adv = parseCents(v);
+                      const saldo = summary.totalCents - adv;
+                      setState((p) => ({
+                        ...p,
+                        pagamento: {
+                          ...p.pagamento,
+                          entrada_valor: v,
+                          saldo_valor:
+                            /\d/.test(v) && adv > 0 && saldo > 0 ? centsToDecimalString(saldo) : p.pagamento.saldo_valor,
+                          entrada_percentual: /\d/.test(v) ? null : p.pagamento.entrada_percentual,
+                          saldo_percentual: /\d/.test(v) ? null : p.pagamento.saldo_percentual,
+                        },
+                      }));
+                    }}
+                    className="w-full rounded-lg border border-[#C9D3DC] bg-[#F4F7F9] px-3 py-2 text-xs font-semibold text-[#19232D]"
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-[11px] font-semibold text-[#626E78]">
+                    Saldo a Pagar (R$)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={state.pagamento.saldo_valor}
+                    placeholder={state.pagamento.entrada_percentual === null ? "0,00" : ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setState((p) => ({
+                        ...p,
+                        pagamento: {
+                          ...p.pagamento,
+                          saldo_valor: v,
+                          entrada_percentual: /\d/.test(v) ? null : p.pagamento.entrada_percentual,
+                          saldo_percentual: /\d/.test(v) ? null : p.pagamento.saldo_percentual,
                         },
                       }));
                     }}

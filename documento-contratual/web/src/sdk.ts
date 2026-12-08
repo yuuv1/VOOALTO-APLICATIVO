@@ -78,6 +78,12 @@ export function applyAnalysisToState(
         res.pagamento.entrada_percentual !== undefined ? res.pagamento.entrada_percentual : prev.pagamento.entrada_percentual,
       saldo_percentual:
         res.pagamento.saldo_percentual !== undefined ? res.pagamento.saldo_percentual : prev.pagamento.saldo_percentual,
+      // Valores fixos impressos na ficha (usados quando o pagamento não é
+      // percentual exato). undefined = documento não disse nada -> preserva o editor.
+      entrada_valor:
+        res.pagamento.entrada_valor !== undefined ? res.pagamento.entrada_valor : prev.pagamento.entrada_valor,
+      saldo_valor:
+        res.pagamento.saldo_valor !== undefined ? res.pagamento.saldo_valor : prev.pagamento.saldo_valor,
       forma_pagamento: res.pagamento.forma_pagamento || prev.pagamento.forma_pagamento,
     },
     execucao: {

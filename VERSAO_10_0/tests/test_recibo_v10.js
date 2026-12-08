@@ -473,7 +473,10 @@ const FICHA = {
     const rec=fs.readFileSync(path.join(BASE,'criador_recibo','index.html'),'utf-8');
     const con=fs.readFileSync(path.join(BASE,'criador_contrato','index.html'),'utf-8');
     const mRec=(rec.match(/id="pvAssinatura"[^>]*src="(data:image\/png;base64,[^"]+)"/)||[])[1]||'';
-    const mCon=(con.match(/eb="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/)||[])[1]||'';
+    // O nome da variável minificada onde o bundle do contrato embute a assinatura
+    // muda a cada build (era `eb=`, hoje é outro) — o que importa é que a MESMA
+    // imagem esteja no bundle, então a busca é pelo conteúdo, não pelo identificador.
+    const mCon = mRec && con.includes(mRec) ? mRec : '';
     ok('a assinatura do recibo é a mesma do contrato', !!mRec && mRec===mCon, { recibo:mRec.length, contrato:mCon.length });
     const b64=mRec.split(',')[1]||'';
     const buf=Buffer.from(b64,'base64');
