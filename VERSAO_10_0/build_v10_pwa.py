@@ -14,6 +14,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import zipfile
 
@@ -107,6 +108,56 @@ def content_digest(files):
             digest.update(stream.read())
         digest.update(b'\0')
     return digest.hexdigest()[:12]
+
+
+# ── V10.20.1 — carimbo dos módulos ───────────────────────────────────────
+# O shell abre cada módulo num iframe. Com o mesmo endereço de sempre, o cache
+# do navegador pode devolver o módulo antigo mesmo com o service worker novo —
+# e é assim que uma publicação "não chegava". O carimbo no endereço resolve
+# isso, DESDE que venha do build: a versão do localStorage só é atualizada
+# depois que a pessoa aceita o aviso "Atualizar", então na primeira abertura
+# após publicar ela ainda é a versão ANTIGA e o carimbo sairia velho junto.
+#
+# O carimbo é calculado SEM o shell de propósito: o shell é um arquivo do app
+# e entra no content_digest. Um hash que dependesse do texto que ele mesmo
+# injeta nunca convergiria — é o mesmo motivo que fez o build descartar o
+# carimbo de data/hora do sw.js.
+ARQUIVO_SHELL = 'index.html'
+TOKEN_CARIMBO = '@@CARIMBO_MODULOS@@'
+RE_CARIMBO = re.compile(r"(window\.__VOOALTO_CARIMBO_MODULOS__\s*=\s*)'[^']*'")
+
+
+def carimbo_modulos(files):
+    """Hash só o que os iframes carregam (tudo, menos o próprio shell)."""
+    digest = hashlib.sha256()
+    digest.update(f'vooalto-v10-carimbo:{CACHE_EPOCH}\n'.encode('ascii'))
+    for rel in sorted(files):
+        if rel in NON_APP_FILES or rel == ARQUIVO_SHELL:
+            continue
+        full = os.path.join(SRC, rel)
+        digest.update(rel.encode('utf-8'))
+        digest.update(b'\0')
+        with open(full, 'rb') as stream:
+            digest.update(stream.read())
+        digest.update(b'\0')
+    return digest.hexdigest()[:12]
+
+
+def stamp_shell(carimbo):
+    """Escreve o carimbo no shell. Idempotente: rodar duas vezes dá o mesmo byte."""
+    caminho = os.path.join(SRC, ARQUIVO_SHELL)
+    with open(caminho, 'r', encoding='utf-8') as stream:
+        html = stream.read()
+    novo, n = RE_CARIMBO.subn(lambda m: f"{m.group(1)}'{carimbo}'", html)
+    if n == 0:
+        raise SystemExit(
+            'Erro: o shell não tem window.__VOOALTO_CARIMBO_MODULOS__; o carimbo '
+            'não pode ser injetado (e os módulos voltariam a ser abertos sem versão).'
+        )
+    novo = novo.replace(TOKEN_CARIMBO, carimbo)
+    with open(caminho, 'w', encoding='utf-8', newline='\n') as stream:
+        stream.write(novo)
+    return n
 
 
 def make_service_worker(cache_name, digest, precache, version, pesados=()):
@@ -242,6 +293,12 @@ def build():
             print(f'  - {rel}', file=sys.stderr)
         return 1
 
+    # V10.20.1 — primeiro o carimbo dos módulos (não olha para o shell), depois
+    # o shell estampado, e SÓ então o hash do cache: o sw.js tem de representar
+    # os bytes que realmente vão ser servidos.
+    carimbo = carimbo_modulos(files)
+    stamp_shell(carimbo)
+
     digest = content_digest(files)
     cache_name = f'vooalto-v10-{digest}'
     precache, pesados = split_pesados(precache_list(files))
@@ -253,6 +310,7 @@ def build():
     sw_path = os.path.join(SRC, 'sw.js')
     with open(sw_path, 'w', encoding='utf-8', newline='\n') as stream:
         stream.write(make_service_worker(cache_name, digest, precache, stamp, pesados))
+    print(f'carimbo dos módulos: {carimbo}')   # mesmo endereço de módulo => mesmo cache
 
     normalize_bat_line_endings()
 

@@ -70,6 +70,20 @@ function abrirShell(url) {
       const e = w.eval(`enderecoModulo("${k}")`);
       ok(`"${k}" usa rota limpa (sem .html)`, !/\.html?$/i.test(e), e);
     }
+
+    /* V10.20.1 — o endereço de cada módulo sai carimbado com o hash do BUILD.
+       V10.20 usava a versão do localStorage, que só muda depois que a pessoa
+       aceita o aviso "Atualizar": na primeira abertura após a publicação o
+       carimbo era a versão ANTIGA — e carimbar com a versão velha devolve o
+       módulo velho, o defeito que estávamos corrigindo. */
+    const carimbo = w.eval('vooaltoCarimboModulos()');
+    ok('o shell trouxe o carimbo do build', /^[0-9a-f]{12}$/.test(carimbo), carimbo);
+    ok('o carimbo não é o token do fonte', carimbo.indexOf('@') === -1, carimbo);
+    w.localStorage.setItem('vooalto_versao_em_uso', '9.9.9');
+    ok('o carimbo IGNORESA a versão do localStorage',
+      w.eval('enderecoModulo("contrato")') === `contrato/?v=${carimbo}`,
+      w.eval('enderecoModulo("contrato")'));
+    w.localStorage.removeItem('vooalto_versao_em_uso');
     ok('o módulo ativo carregou pelo caminho limpo', !/\.html?$/i.test(d.getElementById('frame-ficha').getAttribute('src') || ''),
       d.getElementById('frame-ficha').getAttribute('src'));
     ok('nenhum iframe tem src fixo em .html',
@@ -82,8 +96,27 @@ function abrirShell(url) {
     const { w, d } = abrirShell('http://localhost:4800/index.html');
     await wait(1200);
     const e = w.eval('enderecoModulo("orcamento")');
-    ok('no localhost o endereço é o arquivo real', e === 'criador_orcamento/index.html', e);
-    ok('o módulo ativo aponta para o arquivo real', (d.getElementById('frame-ficha').getAttribute('src') || '') === 'criador_ficha_tecnica/index.html',
+    ok('no localhost o endereço é o arquivo real (agora com carimbo)',
+      e.replace(/\?v=[0-9a-f]{12}$/, '') === 'criador_orcamento/index.html', e);
+    const carimboLocal = w.eval('vooaltoCarimboModulos()');
+    ok('no localhost o endereço continua o arquivo real, agora carimbado',
+      e === `criador_orcamento/index.html?v=${carimboLocal}`, e);
+    ok('o módulo ativo aponta para o arquivo real carimbado',
+      (d.getElementById('frame-ficha').getAttribute('src') || '') === `criador_ficha_tecnica/index.html?v=${carimboLocal}`,
+      d.getElementById('frame-ficha').getAttribute('src'));
+    w.close();
+  }
+
+  console.log('\n── 2b. Aberto como arquivo (file://) — sem carimbo NUNCA mais ──');
+  {
+    /* Query em URL de arquivo faz o Chrome procurar OUTRO nome de arquivo: o
+       módulo não abre. É o caso de quem usa o ZIP no desktop. */
+    const { w, d } = abrirShell('file:///C:/Vooalto/ATUALIZACAO_V10/index.html');
+    await wait(1200);
+    const e = w.eval('enderecoModulo("contrato")');
+    ok('em file:// o endereço não leva query', e.indexOf('?') === -1, e);
+    ok('em file:// o iframe aponta para o arquivo puro',
+      (d.getElementById('frame-ficha').getAttribute('src') || '').indexOf('?') === -1,
       d.getElementById('frame-ficha').getAttribute('src'));
     w.close();
   }
@@ -94,6 +127,9 @@ function abrirShell(url) {
     ok('o servidor redireciona caminho .html (302)', /status:\s*302/.test(src));
     ok('o HTML sai como Text/HTML (text/html minúsculo é reescrito)', /Text\/HTML; charset=utf-8/.test(src));
     ok('o service worker fica preso em /functions/v1/site/', /CAMINHO_BASE/.test(src) && /service-worker-allowed/.test(src));
+    ok('o servidor local descarta a query antes de abrir o arquivo',
+      /pathname/.test(fs.readFileSync(path.join(BASE, 'server.js'), 'utf8')) &&
+      /urlsplit|\.path/.test(fs.readFileSync(path.join(BASE, 'server.py'), 'utf8')));
     ok('existe rota limpa para os quatro módulos', /'ficha':\s*'criador_ficha_tecnica\/index\.html'/.test(src) &&
       /'orcamento':\s*'criador_orcamento\/index\.html'/.test(src) &&
       /'recibo':\s*'criador_recibo\/index\.html'/.test(src) &&

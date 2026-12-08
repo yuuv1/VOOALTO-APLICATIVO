@@ -182,6 +182,59 @@ class VooaltoBuildTests(unittest.TestCase):
         for metodo in ("do_POST", "do_PUT", "do_DELETE", "do_OPTIONS", "do_PATCH"):
             self.assertIn(f"def {metodo}(", py, f"{metodo} deveria recusar com 405")
 
+    # ── V10.20.1 — carimbo dos módulos ────────────────────────────────────
+    def test_carimbo_dos_modulos_exclui_o_shell(self):
+        """O carimbo é injetado DENTRO do shell. Se o hash o incluísse, o valor
+        mudaria o arquivo que o contém e o build nunca convergiria (foi o erro
+        do carimbo de data/hora no sw.js)."""
+        files = build_v10_pwa.file_list()
+        caminho = pathlib.Path(build_v10_pwa.SRC) / "index.html"
+        original = caminho.read_bytes()
+        try:
+            carimbo_antes = build_v10_pwa.carimbo_modulos(files)
+            hash_antes = build_v10_pwa.content_digest(files)
+            caminho.write_bytes(original + b"<!-- nada muda o carimbo -->\n")
+            self.assertEqual(carimbo_antes, build_v10_pwa.carimbo_modulos(files),
+                             "editar o shell não pode mudar o carimbo dos módulos")
+            # ...mas o hash do CACHE (nome do sw.js) DEVE sentir a mudança: o
+            # shell é servido offline e precisa de cache novo quando muda.
+            self.assertNotEqual(hash_antes, build_v10_pwa.content_digest(files),
+                                "o shell mudou e o hash do cache não mudou com ele")
+        finally:
+            caminho.write_bytes(original)
+
+    def test_shell_commitado_esta_carimbado_com_o_hash_atual(self):
+        """Prova de publicação: o carimbo escrito no shell tem de ser o hash
+        ATUAL dos módulos. Se alguém mexer num módulo e esquecer o build, o
+        endereço carimbado continuaria velho e a máquina receberia o módulo de
+        ontem — exatamente a queixa do cliente. O sw.js já passa por isso; o
+        carimbo não podia ficar de fora."""
+        files = build_v10_pwa.file_list()
+        html = (pathlib.Path(build_v10_pwa.SRC) / "index.html").read_text(encoding="utf-8")
+        achado = build_v10_pwa.RE_CARIMBO.search(html)
+        self.assertIsNotNone(achado, "o shell perdeu a linha do carimbo")
+        valor = achado.group(0).split("'")[1]
+        self.assertEqual(valor, build_v10_pwa.carimbo_modulos(files),
+                         "shell carimbado com hash velho: rode `npm run build`")
+        self.assertNotIn(build_v10_pwa.TOKEN_CARIMBO, html,
+                         "o shell ainda traz o token do fonte (build não rodou)")
+
+    def test_carimbo_do_shell_nao_altera_o_hash_do_cache(self):
+        """Estampar duas vezes seguidas é não fazer nada."""
+        files = build_v10_pwa.file_list()
+        caminho = pathlib.Path(build_v10_pwa.SRC) / "index.html"
+        original = caminho.read_bytes()
+        try:
+            carimbo = build_v10_pwa.carimbo_modulos(files)
+            build_v10_pwa.stamp_shell(carimbo)
+            depois_de_um = caminho.read_bytes()
+            build_v10_pwa.stamp_shell(carimbo)
+            self.assertEqual(depois_de_um, caminho.read_bytes(),
+                             "stamp_shell não é idempotente")
+            self.assertEqual(build_v10_pwa.carimbo_modulos(files), carimbo)
+        finally:
+            caminho.write_bytes(original)
+
     def test_missing_generated_sw_does_not_break_a_clean_build(self):
         """sw.js e gerado pelo proprio build: nao pode contar como faltante."""
         src = (VERSION_DIR / "build_v10_pwa.py").read_text(encoding="utf-8")
