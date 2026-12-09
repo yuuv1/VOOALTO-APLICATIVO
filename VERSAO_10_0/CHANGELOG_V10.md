@@ -80,6 +80,9 @@ dele (já aconteceu com `/recibo/` na V9).
   reserva nunca chega a disparar;
 - `tools/conferir_publicacao.sh` confere o caminho real (obrigatório) e a rota
   limpa (aviso, até a função ser republicada).
+- `tools/publicar_funcao_site.sh`: publica a Edge Function `site` e confere as
+  rotas no ar — é o passo que só a pessoa dona do projeto pode rodar (ele usa
+  a sua sessão do Supabase; o script não pede nem guarda senha).
 
 ### Testes
 
