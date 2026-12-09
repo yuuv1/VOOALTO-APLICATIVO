@@ -134,6 +134,14 @@ function abrirShell(url) {
       /'orcamento':\s*'criador_orcamento\/index\.html'/.test(src) &&
       /'recibo':\s*'criador_recibo\/index\.html'/.test(src) &&
       /'contrato':\s*'criador_contrato\/index\.html'/.test(src));
+    /* V10.22 — o módulo de Postagem (etiqueta dos Correios → ZD220). A rota
+       limpa serve a tela; o prefixo serve os arquivos da própria pasta
+       (o motor, o pdf.js). Sem os dois, o módulo abre quebrado no site. */
+    ok('existe rota limpa para a Postagem', /'postagem':\s*'criador_etiqueta_postagem\/index\.html'/.test(src));
+    ok('existe prefixo para os arquivos da Postagem', /'postagem\/':\s*'criador_etiqueta_postagem\/'/.test(src));
+    ok('os arquivos que a rota da Postagem aponta existem no app',
+      fs.existsSync(path.join(BASE, 'criador_etiqueta_postagem', 'index.html')) &&
+      fs.existsSync(path.join(BASE, 'criador_etiqueta_postagem', 'etiqueta_engine.js')));
   }
 
   console.log(`\n═══ SITE PUBLICADO: ${pass} OK, ${fail} FAIL ═══`);

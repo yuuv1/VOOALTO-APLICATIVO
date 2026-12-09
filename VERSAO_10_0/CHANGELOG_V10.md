@@ -1,3 +1,96 @@
+## V10.22.0 — Postagem: a etiqueta dos Correios vira ZPL pronto pra ZD220 (2026-12-09)
+
+**O pedido:** *"como eu faco pra imprimir a etiqueta de postagem?"* — a etiqueta
+que o Correios entrega (o PDF do "Pesquisar Pre-Postagem", com a DACE resumida
+do lado) é um A4 cheio de campos, e a impressora da empresa é uma **Zebra
+ZD220** de 100×150 mm. Entre os dois há um buraco: ou a pessoa abre o PDF
+esperando a página inteira, ou tenta imprimir na térmica e sai cortado.
+
+O módulo **Postagem** (sexta aba do app) fecha esse buraco: você joga o PDF
+do Correios no app e ele devolve a **mesma etiqueta em 100×150 mm** — em PDF
+(para conferir e reimprimir) e em **ZPL** (para mandar direto pra ZD220 pela
+rede). Tudo offline, com as bibliotecas locais.
+
+### 1. O motor lê o PDF do Correios (e não o DACE inteiro)
+
+O DACE completo tem um parser próprio (`criador_dace_zd220/`), mas o PDF da
+etiqueta de postagem é o **DACE resumido**: os mesmos campos, em outra
+disposição, sem o XML. O `etiqueta_engine.js` faz a leitura estrutural do
+documento:
+
+- **texto** por posição (faixa, alinhamento e proximidade), com rótulos
+  tolerantes — "Nº:", "NÚMERO", "DACE Nº" são a mesma coisa;
+- **códigos**: as barras 1D (rastreio `AP 869 914 923 BR` e CEP) são
+  **decodificadas** pelo ZXing; o QR fiscal é lido; o **símbolo 2D dos
+  Correios** não decodifica em lugar nenhum — ele é **copiado** como imagem
+  (é o que a impressora precisa: o mesmo desenho, não uma reinterpretação);
+- **chave de acesso**: sai do QR e vira o texto de 44 dígitos na etiqueta.
+
+O motor devolve um modelo (`dace`, `postal`, `codigos`, `destino`,
+`remetente`, `cabecalho`) e **desenha** a etiqueta — não copia trechos do
+PDF: o desenho é refeito na medida, com os códigos **regenerados** (Code 128
+novinho, QR novo a partir da URL lida) e conferidos depois pela auditoria,
+que **decodifica de novo** o que gerou e compara com o original.
+
+### 2. A etiqueta sai em 100×150 mm, com o ZPL no mesmo desenho
+
+O `jsPDF` desenha na folha de 100×150 mm (a ZD220 é 203 dpi: 799×1199
+pontos). O ZPL saiu com o **mesmo desenho** — cabeçalho, símbolo 2D +
+rastreio, destinatário + CEP, remetente, faixa de entrega, chave + QR e
+assinaturas:
+
+- **Code 128 nativo** (`^BC`), com a largura do módulo calculada para caber
+  no espaço (largura fixa estouraria a etiqueta);
+- **QR nativo** (`^BQN`) com ampliação **3** (módulo de 0,375 mm — o que a
+  ZD220 lê com folga), calculado a partir do número de módulos do QR;
+- o **símbolo 2D dos Correios** vai como bitmap (`^GFA`, 1 bit por ponto),
+  porque ele é um símbolo proprietário: não há comando ZPL que o desenhe;
+- negrito por **impressão dupla** com 1 ponto de deslocamento (a fonte `A0`
+  da ZPL não tem versão negrito) e texto branco na faixa preta com `^FR`.
+
+Duas correções que só apareceram quando a etiqueta foi renderizada de
+verdade: o **jsPDF usa a origem no canto superior** (a primeira versão
+invertia a etiqueta inteira), e o **texto é posicionado pela linha de base**
+(nomes e endereços invadiam as faixas pretas).
+
+### 3. Integrado ao app, offline e publicado
+
+- Sexta aba do shell (`index.html`), com a rota limpa **`/site/postagem/`**
+  e o prefixo `postagem/` na Edge Function (o módulo carrega o motor e o
+  pdf.js da própria pasta);
+- tudo no **precache** do service worker (63 itens): o módulo, o
+  `pdf.min.js`, o `pdf.worker.min.js` e o PDF de exemplo;
+- `tools/conferir_publicacao.sh` passa a conferir a rota da Postagem e o
+  motor publicado — publicado ≠ repositório é justamente o defeito que fez
+  o cliente dizer "no sistema não atualizou nada".
+
+### Testes
+
+- `tests/test_etiqueta_postagem_v10.js`: **58 verificações** — parsing,
+  códigos, desenho, auditoria, ZPL e a tela do módulo.
+- `tools/conferir_postagem_navegador.js`: **27 verificações** rodando a
+  **tela real** num jsdom com canvas de verdade (`@napi-rs/canvas`) e o
+  pdf.js local: arrasta o PDF, gera a etiqueta, valida, baixa o PDF, baixa o
+  ZPL e imprime. `DUMP=1` grava os artefatos para conferência visual;
+  `ARQUIVO=<caminho>` confere **qualquer** etiqueta (inclusive uma real dos
+  Correios) em vez do exemplo.
+- `tools/gerar_exemplo_postagem.{js,py}`: geram o PDF de exemplo (matriz do
+  QR e barras do Code 128 reais, para o ZXing ler de verdade).
+- `tests/test_site_publicado_v10.js`: a rota da Postagem e os arquivos que
+  ela aponta existem no app.
+- Suítes: **39/39 `npm test` OK** · **18 `test:python` OK**.
+
+### Limites (dizados, não escondidos)
+
+- O **símbolo 2D dos Correios** é copiado, não gerado: a etiqueta nova tem o
+  mesmo desenho, mas os bytes não são os mesmos (a impressão sai igual, o
+  arquivo não é idêntico).
+- O **ZPL** foi conferido no papel (larguras, alturas, coordenadas e o que
+  cabe em 799×1199 pontos), mas **não** foi impresso numa ZD220 de verdade:
+  isso ainda precisa de um teste físico.
+- O **QR fiscal** sai do código lido no PDF; se o PDF vier sem QR legível, a
+  etiqueta sai sem QR (e a tela avisa).
+
 ## V10.21.0 — A versão passa a sair dos ARQUIVOS (e o contrato para de se apagar sozinho) (2026-12-08)
 
 **O pedido:** *"alguma sugestão do que podemos melhorar?"* — e a resposta foi
