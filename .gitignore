@@ -5,3 +5,6 @@ __pycache__/
 # Artefato gerado por build_v10_pwa.py — distribuído por release, não versionado
 # (antes cada rebuild do ZIP entrava no histórico como um blob binário novo).
 VERSAO_10_0/VOOALTO_V10_PWA.zip
+
+# Prévia local (etiquetas geradas para conferência) — nunca versionado.
+PREVIA/
