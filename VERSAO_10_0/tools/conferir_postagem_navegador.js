@@ -188,15 +188,37 @@ function ok(nome, cond, det) {
   ok('a tela mostra a medida do conteúdo', /mm/.test(d.getElementById('medida').textContent),
     d.getElementById('medida').textContent);
 
-  console.log('\n── 6. A impressão abre o PDF gerado ──');
+  console.log('\n── 6. A impressão sai no tamanho exato da etiqueta ──');
+  /* A impressão NÃO abre o PDF no visualizador do navegador: ela monta
+     uma folha de dentro (iframe) com a página em 100×150 mm, sem margem,
+     sem escala e sem centralização. É isso que resolve "ao imprimir não
+     pega certo na etiqueta". */
   w.imprimir();
-  await wait(200);
+  await wait(1500);
   const iframes = [...d.querySelectorAll('iframe')].filter(f => f.id !== 'previewFrame');
-  ok('a impressão cria uma janela com o PDF gerado',
-    iframes.length === 1 && iframes[0].getAttribute('src') === 'blob:mock',
-    iframes.map(f => f.getAttribute('src')));
+  ok('a impressão cria a folha de dentro',
+    iframes.length === 1 && iframes[0].id === 'superficieImpressao',
+    iframes.map(f => f.id));
+  /* A folha de dentro é o srcdoc do iframe. */
+  const docFolha = iframes[0] && iframes[0].contentDocument;
+  const html = (iframes[0] && iframes[0].getAttribute('srcdoc')) ||
+               (docFolha ? docFolha.documentElement.outerHTML : '');
+  ok('a folha de dentro declara a página de 100×150 mm, sem margem',
+    /@page\s*\{\s*size:100mm\s+150mm;\s*margin:0\s*\}/.test(html), html.slice(0, 140));
+  ok('a folha de dentro põe cada etiqueta em 100×150 mm',
+    /\.folha\{width:100mm;height:150mm/.test(html), html.slice(0, 140));
+  const folhas = (html.match(/class="folha"/g) || []).length;
+  ok('a folha de dentro tem uma página por etiqueta', folhas >= 1, folhas);
+  ok('a folha de dentro usa a imagem da etiqueta (não o PDF do navegador)',
+    /<img src="data:image\/png;base64,/.test(html), html.slice(0, 100));
+  ok('a folha de dentro não usa o visualizador de PDF do navegador',
+    !/<embed|<object|<iframe/i.test(html));
+  /* O CSS da TELA esconde o resto da tela quando ela é impressa. */
+  const cssTela = [...d.querySelectorAll('style')].map(t => t.textContent).join('\n');
+  ok('a tela esconde o resto quando impressa',
+    /@media print[\s\S]*body>\*:not\(#superficieImpressao\)\{display:none/.test(cssTela));
   /* O jsdom não dispara o "load" do iframe: dispara na mão, que é o que o
-     navegador faz quando o PDF está pronto. */
+     navegador faz quando a folha está pronta. */
   if (iframes[0]) iframes[0].dispatchEvent(new w.Event('load'));
   await wait(900);
   ok('a janela de impressão foi chamada', w.__imprimiu === true);

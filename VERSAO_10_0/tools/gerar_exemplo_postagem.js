@@ -56,11 +56,22 @@ function matrizQr(texto) {
 const CHAVE = '52261234028316000103990010882990371408540454';
 const QR = 'https://www.fazenda.pr.gov.br/dce/qrcode?chDCe=' + CHAVE + '&tpAmb=1';
 
+/* A segunda etiqueta (folha com DUAS etiquetas) tem códigos próprios — é
+   isso que prova que o sistema separa as duas e não repete a primeira. */
+const CHAVE2 = '52261234028316000103990010882990381408540455';
+const QR2 = 'https://www.fazenda.pr.gov.br/dce/qrcode?chDCe=' + CHAVE2 + '&tpAmb=1';
+
 process.stdout.write(JSON.stringify({
   qr: { matriz: matrizQr(QR), texto: QR },
+  qr2: { matriz: matrizQr(QR2), texto: QR2 },
   barras: {
     rastreio: barrasCode128('AP123456789BR'),
     cep: barrasCode128('30000000')
   },
-  chave: CHAVE
+  barras2: {
+    rastreio: barrasCode128('AP987654321BR'),
+    cep: barrasCode128('40000000')
+  },
+  chave: CHAVE,
+  chave2: CHAVE2
 }));
