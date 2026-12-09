@@ -135,6 +135,7 @@
       var OPS = pdfjs.OPS;
       var view = page.view || [0, 0, 612, 792];
       var alturaPagina = view[3] - view[1];
+      var larguraPagina = view[2] - view[0];
 
       /* ---- texto ---- */
       var itens = [];
@@ -292,6 +293,7 @@
 
       return {
         altura: alturaPagina,
+        largura: larguraPagina,
         segmentos: agruparSegmentos(itens),
         imagens: imagens,
         preenchidos: preenchidos,
@@ -753,6 +755,258 @@
     });
   }
 
+  /* ── V10.23: a folha pode trazer MAIS DE UMA etiqueta ──────────────────── */
+
+  /*
+   * A folha do Correios não vem sempre com uma etiqueta só: há arquivo com
+   * DUAS (ou mais) etiquetas na mesma folha. A versão anterior pegava a
+   * MAIOR moldura da folha e jogava as outras fora.
+   *
+   * A folha é lida assim:
+   *   1. MOLDURA: o contorno da etiqueta (retângulo). Só vale se tiver
+   *      dentro de si uma faixa preta ou um código de barras — é isso que
+   *      separa a etiqueta do painel DACE, de uma tabela e de um quadro.
+   *      Molduras do mesmo tamanho são as várias etiquetas da folha.
+   *   2. PAINEL DACE: o bloco que começa em "DACE RESUMIDA". Ele fica à
+   *      direita da etiqueta e é dono da etiqueta que está à sua esquerda.
+   *   3. Cada elemento da folha (linha de texto, imagem, barra, faixa) é
+   *      guardado na etiqueta a que pertence — nada é copiado para a
+   *      etiqueta vizinha.
+   *   4. Cada etiqueta vira uma PÁGINA da etiqueta nova (100×150 mm).
+   */
+
+  function retangulo(r) {
+    if (r.y0 !== undefined) return r;
+    return { x0: r.x0, x1: r.x1, y0: r.y, y1: r.y };
+  }
+
+  function contidaEm(r, g) {
+    return r.x0 >= g.x0 - 1 && r.x1 <= g.x1 + 1 && r.y0 >= g.y0 - 1 && r.y1 <= g.y1 + 1;
+  }
+
+  function sobrepoeVertical(a, b, folga) {
+    var f = folga === undefined ? 0 : folga;
+    return a.y0 < b.y1 + f && a.y1 > b.y0 - f;
+  }
+
+  /* Uma etiqueta tem faixa preta larga ou código de barras. */
+  function temConteudoDeEtiqueta(mapa, m) {
+    var temBarra = mapa.barras.some(function (b) { return contidaEm(b, m); });
+    if (temBarra) return true;
+    return mapa.preenchidos.some(function (p) {
+      return p.altura >= 3 && p.altura <= 30 &&
+             p.largura >= m.largura * 0.25 && contidaEm(p, m);
+    });
+  }
+
+  /* Retângulo com proporção de etiqueta (100×150 mm = 1,5; a real 1,31). */
+  function proporcaoDeEtiqueta(c) {
+    if (!c.altura || !c.largura) return false;
+    var p = c.altura / c.largura;
+    return p >= 1.05 && p <= 2.1;
+  }
+
+  function acharMolduras(mapa) {
+    var cands = mapa.contornos.filter(function (c) {
+      var area = c.largura * c.altura;
+      if (area < 1000) return false;                     /* pequeno demais */
+      if (c.altura > mapa.altura * 0.92 &&
+          c.largura > (mapa.largura || 0) * 0.92) return false;   /* a folha */
+      if (!proporcaoDeEtiqueta(c)) return false;         /* linha, quadro, tabela */
+      return temConteudoDeEtiqueta(mapa, c);
+    });
+    if (!cands.length) return [];
+
+    /* Agrupa por tamanho: etiquetas impressas juntas têm a mesma medida. */
+    var grupos = [];
+    cands.forEach(function (c) {
+      var area = c.largura * c.altura;
+      var g = null;
+      for (var i = 0; i < grupos.length; i++) {
+        if (area >= grupos[i].area * 0.6 && area <= grupos[i].area * 1.7) { g = grupos[i]; break; }
+      }
+      if (!g) { g = { area: area, itens: [] }; grupos.push(g); }
+      g.itens.push(c);
+      g.area = g.itens.reduce(function (soma, x) {
+        return soma + x.largura * x.altura;
+      }, 0) / g.itens.length;
+    });
+    grupos.sort(function (a, b) {
+      return (b.itens.length - a.itens.length) || (b.area - a.area);
+    });
+
+    var molduras = grupos[0].itens.slice();
+    molduras.sort(function (a, b) { return (a.y0 - b.y0) || (a.x0 - b.x0); });
+    return molduras;
+  }
+
+  /*
+   * Os painéis DACE: cada bloco começa num título "DACE RESUMIDA" e desce
+   * até o próximo bloco (ou o fim da folha). O painel é dono da etiqueta
+   * que está à sua ESQUERDA — é o QR fiscal que mora lá.
+   *
+   * Cada painel ganha uma FAIXA (x0..x1, y0..y1): o pedaço da folha que
+   * pertence a ele. Sem isso, o painel de uma etiqueta invadiria a
+   * etiqueta vizinha.
+   */
+  function acharPaineis(mapa, molduras) {
+    var titulos = mapa.segmentos.filter(function (s) {
+      return /DACE\s*RESUMIDA/i.test(s.texto || '');
+    });
+    if (!titulos.length) return [];
+    titulos.sort(function (a, b) { return (a.y - b.y) || (a.x0 - b.x0); });
+
+    return titulos.map(function (t) {
+      /* O dono: a etiqueta mais próxima à esquerda, na mesma faixa. */
+      var dono = null, dist = Infinity;
+      molduras.forEach(function (m) {
+        if (m.x1 > t.x0 + 2) return;                    /* a etiqueta tem de estar à esquerda */
+        var cruza = sobrepoeVertical(m, { y0: t.y, y1: t.y + 14 }, 40);
+        var d = (t.x0 - m.x1) + (cruza ? 0 : 5000);
+        if (d < dist) { dist = d; dono = m; }
+      });
+
+      var p = {
+        titulo: t,
+        x0: t.x0 - 20,
+        x1: mapa.largura || t.x1,
+        y0: Math.min(t.y, dono ? dono.y0 : t.y) - 8,
+        y1: mapa.altura,
+        dono: dono
+      };
+
+      /* A borda direita: a próxima etiqueta (ou o próximo painel) que
+         começa à direita do título. */
+      molduras.forEach(function (m) {
+        if (m.x0 > t.x0 && m.x0 - 4 < p.x1) p.x1 = m.x0 - 4;
+      });
+      titulos.forEach(function (t2) {
+        if (t2 !== t && t2.x0 > t.x0 && t2.x0 - 4 < p.x1) p.x1 = t2.x0 - 4;
+      });
+
+      /* A borda de baixo: a próxima etiqueta que fica DEBAIXO (na mesma
+         coluna) ou o próximo painel da mesma coluna. */
+      var yFim = mapa.altura;
+      if (dono) {
+        molduras.forEach(function (m) {
+          if (m === dono) return;
+          if (m.x1 > t.x0 + 2) return;                  /* não está na coluna */
+          if (m.y0 <= dono.y0) return;                  /* não está abaixo */
+          if (m.y0 - 4 < yFim) yFim = m.y0 - 4;
+        });
+      }
+      titulos.forEach(function (t2) {
+        if (t2 === t) return;
+        if (t2.x0 < t.x0 - 20) return;                  /* outra coluna */
+        if (t2.y <= t.y + 10) return;                   /* não está abaixo */
+        if (t2.y - 4 < yFim) yFim = t2.y - 4;
+      });
+      p.y1 = yFim;
+      return p;
+    });
+  }
+
+  /* Distância de um elemento até a etiqueta (0 = dentro dela). */
+  function distanciaPara(m, r) {
+    var dx = Math.max(0, m.x0 - r.x1, r.x0 - m.x1);
+    var dy = Math.max(0, m.y0 - r.y1, r.y0 - m.y1);
+    return dx + dy;
+  }
+
+  /*
+   * Divide a folha em etiquetas. Cada parte é a moldura mais tudo o que
+   * pertence a ela (o painel DACE incluso).
+   */
+  function separarEtiquetas(mapa) {
+    var molduras = acharMolduras(mapa);
+    if (!molduras.length) return [];
+    var paineis = acharPaineis(mapa, molduras);
+
+    /* O índice de cada moldura. (Um objeto comum não serve: a chave vira
+       "[object Object]" e todas as etiquetas caem na mesma.) */
+    var indiceDe = function (m) {
+      if (!m) return -1;
+      for (var i = 0; i < molduras.length; i++) if (molduras[i] === m) return i;
+      return -1;
+    };
+
+    function donoDe(regiao) {
+      var r = retangulo(regiao);
+      var i, k;
+
+      /* 1. Dentro de uma moldura: é da etiqueta. */
+      for (i = 0; i < molduras.length; i++) {
+        if (r.x0 >= molduras[i].x0 - 2 && r.x1 <= molduras[i].x1 + 2 &&
+            r.y0 >= molduras[i].y0 - 2 && r.y1 <= molduras[i].y1 + 2) return i;
+      }
+
+      /* 2. Dentro da faixa de um painel DACE: é da etiqueta dona.
+            Compara o INÍCIO do elemento (x0): o texto do painel pode
+            transbordar a largura da folha e, mesmo assim, é dele. */
+      for (k = 0; k < paineis.length; k++) {
+        var p = paineis[k];
+        if (!p.dono) continue;
+        if (r.x0 < p.x0 || r.x0 > p.x1) continue;
+        if (r.y0 < p.y0 || r.y0 > p.y1) continue;
+        return indiceDe(p.dono);
+      }
+
+      /* 3. Fora de tudo: a etiqueta mais próxima. */
+      var melhor = null, dist = Infinity;
+      molduras.forEach(function (m) {
+        var d = distanciaPara(m, r);
+        if (d < dist) { dist = d; melhor = m; }
+      });
+      return melhor ? indiceDe(melhor) : 0;
+    }
+
+    var partes = molduras.map(function (m) {
+      return { moldura: m, painel: null, mapa: null };
+    });
+    paineis.forEach(function (p) {
+      var i = indiceDe(p.dono);
+      if (i >= 0) partes[i].painel = p;
+    });
+
+    var porParte = partes.map(function () {
+      return { segmentos: [], imagens: [], barras: [], preenchidos: [] };
+    });
+
+    mapa.segmentos.forEach(function (s) {
+      var i = donoDe(s);
+      if (i === null || i === undefined) return;
+      porParte[i].segmentos.push(s);
+    });
+    mapa.imagens.forEach(function (im) {
+      var i = donoDe(im);
+      if (i === null || i === undefined) return;
+      porParte[i].imagens.push(im);
+    });
+    mapa.barras.forEach(function (b) {
+      var i = donoDe(b);
+      if (i === null || i === undefined) return;
+      porParte[i].barras.push(b);
+    });
+    mapa.preenchidos.forEach(function (p) {
+      var i = donoDe(p);
+      if (i === null || i === undefined) return;
+      porParte[i].preenchidos.push(p);
+    });
+
+    partes.forEach(function (parte, i) {
+      parte.mapa = {
+        altura: mapa.altura,
+        largura: mapa.largura,
+        segmentos: porParte[i].segmentos,
+        imagens: porParte[i].imagens,
+        barras: porParte[i].barras,
+        preenchidos: porParte[i].preenchidos,
+        contornos: [parte.moldura]
+      };
+    });
+    return partes;
+  }
+
   /* ── extração completa ─────────────────────────────────────────────────── */
 
   /*
@@ -842,24 +1096,154 @@
     };
   }
 
-  function extrair(page, pdfjs) {
+  /* Monta os dados de UMA etiqueta a partir da sua parte (moldura + faixa). */
+  function montarDados(parte, candidatos) {
+    var est = extrairEstrutura(parte.mapa);
+    var moldura = parte.moldura;
+    var campos = est.campos;
+    var fixos = est.fixos;
+
+    /* Os campos são um mapa PLANO: a chave é "dace.num", "postal.contrato"
+       etc. (o mesmo nome que o rótulo usa). Ler como campos.dace.num
+       devolvia undefined — e era o que zerava a etiqueta inteira. */
+    function campo(nome) { return campos[nome] || ''; }
+    function fixo(nome) { return fixos[nome] || ''; }
+
+    var Z = global.ZXing;
+    var codigos = [];
+    var imagens = [];
+
+    candidatos.forEach(function (c) {
+      var r = c.regiao;
+      var larg = r.x1 - r.x0, alt = r.y1 - r.y0;
+      var d = c.decodificado;
+
+      if (d && d.texto) {
+        var tipo = 'barras1d';
+        if (String(d.formato) === String(Z.BarcodeFormat.QR_CODE)) tipo = 'qr';
+        else if (String(d.formato) === String(Z.BarcodeFormat.DATA_MATRIX)) tipo = 'datamatrix';
+        else if (String(d.formato) === String(Z.BarcodeFormat.PDF_417)) tipo = 'pdf417';
+        codigos.push({ tipo: tipo, valor: d.texto, formato: d.formato, regiao: r, canvas: c.canvas });
+        return;
+      }
+      /* Não decodificou. Se a região tem muitas bordas, é um símbolo 2D
+         (o dos Correios) e vai COPIADO. Senão, é imagem (logo). */
+      if (c.densidade >= 6 && larg > 8 && alt > 8) {
+        codigos.push({ tipo: 'matriz2d', valor: null, regiao: r, canvas: c.canvas });
+      } else {
+        imagens.push({ regiao: r, canvas: c.canvas, largura: larg, altura: alt });
+      }
+    });
+
+    /* O símbolo 2D é o maior quadrado de alta densidade DENTRO da etiqueta. */
+    function dentro(r) {
+      if (!moldura) return true;
+      return r.x0 >= moldura.x0 - 2 && r.x1 <= moldura.x1 + 2 &&
+             r.y0 >= moldura.y0 - 2 && r.y1 <= moldura.y1 + 2;
+    }
+    var simbolo2d = null;
+    codigos.forEach(function (cd) {
+      if (cd.tipo !== 'matriz2d' || !dentro(cd.regiao)) return;
+      if (!simbolo2d || area(cd.regiao) > area(simbolo2d.regiao)) simbolo2d = cd;
+    });
+    codigos = codigos.filter(function (cd) { return cd !== simbolo2d; });
+
+    /* O QR é o único quadrado que decodifica (e fica na DACE). */
+    var qr = null;
+    codigos.forEach(function (cd) {
+      if (cd.tipo === 'qr' && !qr) qr = cd;
+    });
+
+    /* Os códigos 1D: o de rastreio e o do CEP (8 dígitos). */
+    var barras1d = codigos.filter(function (cd) { return cd.tipo === 'barras1d'; });
+    var rastreio = null, cep = null;
+    barras1d.forEach(function (cd) {
+      var soDigitos = String(cd.valor).replace(/\D/g, '');
+      if (soDigitos.length === 8 && /^\d{8}$/.test(soDigitos)) { if (!cep) cep = cd; return; }
+      if (!rastreio) rastreio = cd;
+    });
+
+    /* Logo do cliente: a imagem mais perto do canto da etiqueta. */
+    var dentroImgs = imagens.filter(function (im) { return dentro(im.regiao); });
+    var logo = null, logoCorreios = null;
+    if (dentroImgs.length) {
+      var melhorDist = Infinity;
+      dentroImgs.forEach(function (im) {
+        var d2 = (im.regiao.x0 - (moldura ? moldura.x0 : 0)) +
+                 (im.regiao.y0 - (moldura ? moldura.y0 : 0));
+        if (d2 < melhorDist) { melhorDist = d2; logo = im; }
+      });
+      var largos = dentroImgs.filter(function (im) {
+        return im !== logo && im.altura > 0 && im.largura / im.altura > 2.2;
+      });
+      largos.sort(function (a, b) { return (b.largura * b.altura) - (a.largura * a.altura); });
+      if (largos.length) logoCorreios = largos[0];
+    }
+
+    return {
+      moldura: moldura,
+      dace: {
+        num: campo('dace.num') || '',
+        serie: campo('dace.serie') || '',
+        emissao: campo('dace.emissao') || '',
+        protocolo: campo('dace.protocolo') || '',
+        modalidade: campo('dace.modalidade') || '',
+        remetenteCnpj: campo('dace.remetenteCnpj') || '',
+        remetenteNome: campo('dace.remetenteNome') || '',
+        remetenteCidade: campo('dace.remetenteCidade') || '',
+        remetenteEndereco: campo('dace.remetenteEndereco') || '',
+        destinatarioCpf: campo('dace.destinatarioCpf') || '',
+        destinatarioNome: campo('dace.destinatarioNome') || '',
+        destinatarioCidade: campo('dace.destinatarioCidade') || '',
+        destinatarioEndereco: campo('dace.destinatarioEndereco') || '',
+        transportadoraCnpj: campo('dace.transportadoraCnpj') || '',
+        transportadoraNome: campo('dace.transportadoraNome') || '',
+        chave: est.chaveDce
+      },
+      postal: {
+        nf: campo('postal.nf') || '',
+        pedido: campo('postal.pedido') || '',
+        contrato: campo('postal.contrato') || '',
+        servico: fixo('postal.servico') || '',
+        vd: fixo('postal.vd') || '',
+        recebedor: campo('postal.recebedor') || '',
+        assinatura: campo('postal.assinatura') || '',
+        documento: campo('postal.documento') || '',
+        obs: campo('postal.obs') || '',
+        entrega: fixo('postal.entrega') || '',
+        naoAutorizada: fixo('postal.naoAutorizada') || '',
+        destinoLinhas: est.destinoLinhas,
+        remetenteLinhas: est.remetenteLinhas
+      },
+      codigos: {
+        simbolo2d: simbolo2d,
+        qr: qr,
+        rastreio: rastreio,
+        cep: cep
+      },
+      imagens: { logo: logo, logoCorreios: logoCorreios }
+    };
+  }
+
+  /*
+   * Extrai as etiquetas da folha. Uma folha pode ter MAIS DE UMA: cada uma
+   * vira uma página da etiqueta nova (100×150 mm).
+   */
+  function extrairEtiquetas(page, pdfjs) {
     return analisarPagina(page, pdfjs).then(function (mapa) {
-      var est = extrairEstrutura(mapa);
-      var moldura = est.moldura;
-      var campos = est.campos;
-      var fixos = est.fixos;
+      var partes = separarEtiquetas(mapa);
 
-      /* Os campos são um mapa PLANO: a chave é "dace.num", "postal.contrato"
-         etc. (o mesmo nome que o rótulo usa). Ler como campos.dace.num
-         devolvia undefined — e era o que zerava a etiqueta inteira. */
-      function campo(nome) { return campos[nome] || ''; }
-      function fixo(nome) { return fixos[nome] || ''; }
-
-      /* --------- candidatos a código --------- */
-      var Z = global.ZXing;
+      /* Candidatos a código: barras e imagens de cada etiqueta (o QR fiscal
+         fica no painel da DACE, ao lado da etiqueta). */
       var candidatos = [];
-      mapa.barras.forEach(function (b) { candidatos.push({ origem: 'vetor', regiao: b }); });
-      mapa.imagens.forEach(function (im) { candidatos.push({ origem: 'imagem', regiao: im }); });
+      partes.forEach(function (parte, i) {
+        parte.mapa.barras.forEach(function (b) {
+          candidatos.push({ origem: 'vetor', regiao: b, parte: i });
+        });
+        parte.mapa.imagens.forEach(function (im) {
+          candidatos.push({ origem: 'imagem', regiao: im, parte: i });
+        });
+      });
 
       /* Classifica um a um (sequencial: o zxing é pesado e a ordem mantém o
          resultado estável). */
@@ -877,121 +1261,31 @@
       }
 
       return classificar(0).then(function () {
-        var codigos = [];
-        var imagens = [];
-
-        candidatos.forEach(function (c) {
-          var r = c.regiao;
-          var larg = r.x1 - r.x0, alt = r.y1 - r.y0;
-          var d = c.decodificado;
-
-          if (d && d.texto) {
-            var tipo = 'barras1d';
-            if (String(d.formato) === String(Z.BarcodeFormat.QR_CODE)) tipo = 'qr';
-            else if (String(d.formato) === String(Z.BarcodeFormat.DATA_MATRIX)) tipo = 'datamatrix';
-            else if (String(d.formato) === String(Z.BarcodeFormat.PDF_417)) tipo = 'pdf417';
-            codigos.push({ tipo: tipo, valor: d.texto, formato: d.formato, regiao: r, canvas: c.canvas });
-            return;
-          }
-          /* Não decodificou. Se a região tem muitas bordas, é um símbolo 2D
-             (o dos Correios) e vai COPIADO. Senão, é imagem (logo). */
-          if (c.densidade >= 6 && larg > 8 && alt > 8) {
-            codigos.push({ tipo: 'matriz2d', valor: null, regiao: r, canvas: c.canvas });
-          } else {
-            imagens.push({ regiao: r, canvas: c.canvas, largura: larg, altura: alt });
-          }
+        var dados = partes.map(function (parte, i) {
+          var meus = candidatos.filter(function (c) { return c.parte === i; });
+          return montarDados(parte, meus);
         });
 
-        function dentro(r) {
-          if (!moldura) return true;
-          var cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-          return cx >= moldura.x0 && cx <= moldura.x1 && cy >= moldura.y0 && cy <= moldura.y1;
-        }
-
-        /* O símbolo 2D é o maior quadrado de alta densidade dentro da etiqueta. */
-        var simbolo2d = null;
-        codigos.forEach(function (cd) {
-          if (cd.tipo !== 'matriz2d' || !dentro(cd.regiao)) return;
-          if (!simbolo2d || area(cd.regiao) > area(simbolo2d.regiao)) simbolo2d = cd;
-        });
-        codigos = codigos.filter(function (cd) { return cd !== simbolo2d; });
-
-        /* O QR é o único quadrado que decodifica (e fica na DACE). */
-        var qr = null;
-        codigos.forEach(function (cd) {
-          if (cd.tipo === 'qr' && !qr) qr = cd;
-        });
-
-        /* Os códigos 1D: o de rastreio e o do CEP (8 dígitos). */
-        var barras1d = codigos.filter(function (cd) { return cd.tipo === 'barras1d'; });
-        var rastreio = null, cep = null;
-        barras1d.forEach(function (cd) {
-          var soDigitos = String(cd.valor).replace(/\D/g, '');
-          if (soDigitos.length === 8 && /^\d{8}$/.test(soDigitos)) { if (!cep) cep = cd; return; }
-          if (!rastreio) rastreio = cd;
-        });
-
-        /* Logo do cliente: a imagem mais perto do canto da etiqueta. */
-        var dentroImgs = imagens.filter(function (im) { return dentro(im.regiao); });
-        var logo = null, logoCorreios = null;
-        if (dentroImgs.length) {
-          var melhorDist = Infinity;
-          dentroImgs.forEach(function (im) {
-            var d2 = (im.regiao.x0 - (moldura ? moldura.x0 : 0)) +
-                     (im.regiao.y0 - (moldura ? moldura.y0 : 0));
-            if (d2 < melhorDist) { melhorDist = d2; logo = im; }
+        /* A DACE é do EMBARQUE: se uma etiqueta ficou sem DACE (folha com
+           cópias e um painel só), ela herda da etiqueta que tem. */
+        var comDace = dados.filter(function (d) { return d.dace.chave || d.dace.num; });
+        if (comDace.length && comDace.length < dados.length) {
+          var fonte = comDace[0];
+          dados.forEach(function (d) {
+            if (d.dace.chave || d.dace.num) return;
+            d.dace = fonte.dace;
+            if (!d.codigos.qr && fonte.codigos.qr) d.codigos.qr = fonte.codigos.qr;
           });
-          var largos = dentroImgs.filter(function (im) {
-            return im !== logo && im.altura > 0 && im.largura / im.altura > 2.2;
-          });
-          largos.sort(function (a, b) { return (b.largura * b.altura) - (a.largura * a.altura); });
-          if (largos.length) logoCorreios = largos[0];
         }
-
-        return {
-          moldura: moldura,
-          dace: {
-            num: campo('dace.num') || '',
-            serie: campo('dace.serie') || '',
-            emissao: campo('dace.emissao') || '',
-            protocolo: campo('dace.protocolo') || '',
-            modalidade: campo('dace.modalidade') || '',
-            remetenteCnpj: campo('dace.remetenteCnpj') || '',
-            remetenteNome: campo('dace.remetenteNome') || '',
-            remetenteCidade: campo('dace.remetenteCidade') || '',
-            remetenteEndereco: campo('dace.remetenteEndereco') || '',
-            destinatarioCpf: campo('dace.destinatarioCpf') || '',
-            destinatarioNome: campo('dace.destinatarioNome') || '',
-            destinatarioCidade: campo('dace.destinatarioCidade') || '',
-            destinatarioEndereco: campo('dace.destinatarioEndereco') || '',
-            transportadoraCnpj: campo('dace.transportadoraCnpj') || '',
-            transportadoraNome: campo('dace.transportadoraNome') || '',
-            chave: est.chaveDce
-          },
-          postal: {
-            nf: campo('postal.nf') || '',
-            pedido: campo('postal.pedido') || '',
-            contrato: campo('postal.contrato') || '',
-            servico: fixo('postal.servico') || '',
-            vd: fixo('postal.vd') || '',
-            recebedor: campo('postal.recebedor') || '',
-            assinatura: campo('postal.assinatura') || '',
-            documento: campo('postal.documento') || '',
-            obs: campo('postal.obs') || '',
-            entrega: fixo('postal.entrega') || '',
-            naoAutorizada: fixo('postal.naoAutorizada') || '',
-            destinoLinhas: est.destinoLinhas,
-            remetenteLinhas: est.remetenteLinhas
-          },
-          codigos: {
-            simbolo2d: simbolo2d,
-            qr: qr,
-            rastreio: rastreio,
-            cep: cep
-          },
-          imagens: { logo: logo, logoCorreios: logoCorreios }
-        };
+        return dados;
       });
+    });
+  }
+
+  /* Compatibilidade: a primeira etiqueta da folha. */
+  function extrair(page, pdfjs) {
+    return extrairEtiquetas(page, pdfjs).then(function (lista) {
+      return lista[0] || null;
     });
   }
 
@@ -1102,9 +1396,14 @@
     }
 
     var n = modulos.getModuleCount();
+    /* A ZONA DE SILÊNCIO (4 módulos brancos em volta) é obrigatória: sem
+       ela o ZXing — e a impressora — não acham o código. O QR é desenhado
+       com a margem já embutida no canvas, então quem usa o canvas (o PDF e
+       o ZPL) sai com o Padrão certinho. */
+    var margem = 4;
     var tam = 600;
-    var passo = Math.max(1, Math.floor(tam / n));
-    var lado = passo * n;
+    var passo = Math.max(1, Math.floor(tam / (n + margem * 2)));
+    var lado = passo * (n + margem * 2);
     var canvas = global.document.createElement('canvas');
     canvas.width = lado;
     canvas.height = lado;
@@ -1114,7 +1413,9 @@
     ctx.fillStyle = '#000000';
     for (var i = 0; i < n; i++) {
       for (var j = 0; j < n; j++) {
-        if (modulos.isDark(i, j)) ctx.fillRect(j * passo, i * passo, passo, passo);
+        if (modulos.isDark(i, j)) {
+          ctx.fillRect((j + margem) * passo, (i + margem) * passo, passo, passo);
+        }
       }
     }
     return { canvas: canvas, modulos: n };
@@ -1124,10 +1425,14 @@
    * Desenha a etiqueta. Devolve {doc, auditoria}.
    * A auditoria diz o que foi gerado (para a validação e para a tela).
    */
-  function desenhar(doc, modelo, opcoes) {
+  function desenhar(doc, modelo, opcoes, indice) {
     /* `opcoes.gerarBarras` e `opcoes.gerarQr` existem para o teste rodar no
-       Node (lá não há canvas): o motor de produção usa os de verdade. */
+       Node (lá não há canvas): o motor de produção usa os de verdade.
+       `indice` é a página: 0 é a primeira (o jsPDF já tem uma), as outras
+       entram com addPage — uma folha com DUAS etiquetas vira um PDF de
+       DUAS páginas, cada uma com 100×150 mm. */
     opcoes = opcoes || {};
+    if (indice > 0) doc.addPage([W_MM, H_MM], 'portrait');
     var mkBarras = opcoes.gerarBarras || gerarBarras;
     var mkQr = opcoes.gerarQr || gerarQr;
     var W = W_MM, H = H_MM, M = MARG;
@@ -1727,6 +2032,48 @@
     return L.join('\n');
   }
 
+  /*
+   * Rasteriza as páginas do PDF gerado na medida EXATA da etiqueta.
+   *
+   * A impressão NÃO usa o visualizador de PDF do navegador: aquele ignora
+   * o tamanho da página e centraliza o conteúdo, e a etiqueta sai
+   * escalada e deslocada. Aqui cada página vira uma imagem de
+   * 100×150 mm que a folha de estilo de impressão põe no lugar certo.
+   */
+  function renderizarParaImpressao(dadosEntrada, dpi) {
+    return carregarPdfJs().then(function (pdfjs) {
+      var u8 = dadosEntrada instanceof Uint8Array ? dadosEntrada : new Uint8Array(dadosEntrada);
+      return pdfjs.getDocument({
+        data: u8, isEvalSupported: false, useSystemFonts: false, disableFontFace: true
+      }).promise.then(function (pdf) {
+        var saida = [];
+        function uma(i) {
+          if (i > pdf.numPages) return Promise.resolve(saida);
+          return pdf.getPage(i).then(function (page) {
+            var viewport = page.getViewport({ scale: (dpi || 300) / 72 });
+            var canvas = global.document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            return page.render({
+              canvasContext: ctx, viewport: viewport, intent: 'display'
+            }).promise.then(function () {
+              saida.push({
+                png: canvas.toDataURL('image/png'),
+                larguraPx: canvas.width,
+                alturaPx: canvas.height
+              });
+              return uma(i + 1);
+            });
+          });
+        }
+        return uma(1);
+      });
+    });
+  }
+
   /* ── API principal ─────────────────────────────────────────────────────── */
 
   function converter(dadosEntrada) {
@@ -1736,28 +2083,68 @@
         data: u8, isEvalSupported: false, useSystemFonts: false, disableFontFace: true
       }).promise.then(function (pdf) {
         if (!pdf.numPages) throw erro('PDF vazio.');
-        return pdf.getPage(1);
-      }).then(function (page) {
-        return extrair(page, pdfjs).then(function (dados) {
-          if (!dados.moldura) {
+
+        /* TODAS as páginas do PDF são lidas: um arquivo com várias folhas
+           (e uma folha com várias etiquetas) vira um PDF com uma página
+           por etiqueta. */
+        function pegarPagina(i, acumuladas) {
+          if (i > pdf.numPages) return Promise.resolve(acumuladas);
+          return pdf.getPage(i).then(function (page) {
+            return extrairEtiquetas(page, pdfjs).then(function (lista) {
+              lista.forEach(function (d) { d.pagina = i; });
+              return pegarPagina(i + 1, acumuladas.concat(lista));
+            });
+          });
+        }
+
+        return pegarPagina(1, []).then(function (lista) {
+          if (!lista.length || !lista[0].moldura) {
             throw erro('Este PDF não tem o formato de etiqueta de postagem (não achei a moldura da etiqueta). Para uma DACE solta, use a aba 🏷️ DACE.');
           }
-          if (!dados.codigos.simbolo2d && !dados.codigos.rastreio) {
-            throw erro('Não achei nenhum código de barras nesta etiqueta.');
-          }
-          var modelo = montarModelo(dados);
           var jsPDF = global.jspdf && global.jspdf.jsPDF;
           if (!jsPDF) throw erro('Biblioteca de PDF (jsPDF) não carregou.');
           var doc = new jsPDF({ unit: 'mm', format: [W_MM, H_MM], orientation: 'portrait' });
-          var r = desenhar(doc, modelo, {});
-          return validarGeracao(modelo, r.auditoria, {}).then(function (erros) {
-            if (erros.length) throw erro('A etiqueta gerada não passou na validação: ' + erros.join('; '));
-            var blob = r.doc.output('blob');
+          var modelos = [], auditorias = [], zpls = [];
+
+          /*
+           * Uma página por etiqueta, na ordem em que aparecem na folha.
+           *
+           * A ordem NÃO pode depender da ordem em que as validações
+           * terminam: cada promessa devolve o SEU resultado e o Promise.all
+           * junta na ordem da lista. (Empurrar para um array compartilhado
+           * dentro do .then misturaria as etiquetas.)
+           */
+          var promessas = lista.map(function (dados, i) {
+            if (!dados.codigos.simbolo2d && !dados.codigos.rastreio) return Promise.resolve(null);
+            var modelo = montarModelo(dados);
+            var r = desenhar(doc, modelo, {}, i);
+            return validarGeracao(modelo, r.auditoria, {}).then(function (erros) {
+              if (erros.length) throw erro('A etiqueta gerada não passou na validação: ' + erros.join('; '));
+              return { modelo: modelo, auditoria: r.auditoria, zpl: gerarZpl(modelo) };
+            });
+          });
+
+          return Promise.all(promessas).then(function (resultados) {
+            var validos = resultados.filter(function (r) { return !!r; });
+            if (!validos.length) throw erro('Não achei nenhum código de barras nesta etiqueta.');
+            var modelos = validos.map(function (r) { return r.modelo; });
+            var auditorias = validos.map(function (r) { return r.auditoria; });
+            var zpls = validos.map(function (r) { return r.zpl; });
+            var blob = doc.output('blob');
             return {
               blob: blob,
-              modelo: modelo,
-              auditoria: r.auditoria,
-              zpl: gerarZpl(modelo)
+              /* Os bytes do PDF: a impressão usa para gerar a imagem da
+                 etiqueta no tamanho exato (100×150 mm), sem depender do
+                 visualizador de PDF do navegador. */
+              bytes: doc.output('arraybuffer'),
+              /* A primeira etiqueta é a que a tela mostra em detalhe. */
+              modelo: modelos[0],
+              modelos: modelos,
+              auditoria: auditorias[0],
+              auditorias: auditorias,
+              zpl: zpls.join('\n'),
+              zpls: zpls,
+              total: modelos.length
             };
           });
         });
@@ -1765,8 +2152,14 @@
     });
   }
 
+  /* ── API principal ─────────────────────────────────────────────────────── */
+
+
   global.EtiquetaEngine = {
     converter: converter,
+    /* Rasteriza o PDF gerado, página a página, na medida da etiqueta —
+       é o que a impressão usa para sair no tamanho certo. */
+    renderizarParaImpressao: renderizarParaImpressao,
     /* expostos para teste (Node) */
     _interno: {
       analisarPagina: analisarPagina,
@@ -1774,6 +2167,9 @@
       interpretarSegmentos: interpretarSegmentos,
       acharRotulo: acharRotulo,
       acharMoldura: acharMoldura,
+      acharMolduras: acharMolduras,
+      separarEtiquetas: separarEtiquetas,
+      acharPaineis: acharPaineis,
       acharFaixas: acharFaixas,
       chave: chave,
       semAcento: semAcento,
@@ -1781,6 +2177,8 @@
       desenhar: desenhar,
       gerarZpl: gerarZpl,
       extrair: extrair,
+      extrairEtiquetas: extrairEtiquetas,
+      renderizarParaImpressao: renderizarParaImpressao,
       extrairEstrutura: extrairEstrutura,
       W_MM: W_MM, H_MM: H_MM, MARG: MARG
     }

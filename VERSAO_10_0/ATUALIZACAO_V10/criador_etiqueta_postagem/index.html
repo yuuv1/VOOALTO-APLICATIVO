@@ -89,6 +89,26 @@ h1{font-size:18px;margin-bottom:4px}
 .howto ol{margin:6px 0 0 18px}
 .warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .warn b{color:var(--text)}
+
+/* ── impressão ───────────────────────────────────────────────────────────
+   A etiqueta é impressa numa FOLHA DE DENTRO (um iframe próprio), com a
+   página no tamanho EXATO da etiqueta (100×150 mm), sem margem, sem
+   escala e sem centralização. Sem isto o navegador imprime a página
+   inteira, encolhe o conteúdo e a etiqueta sai torta.
+
+   A folha fica fora da tela (left:-10000px) — mas NÃO com
+   visibility:hidden, porque folha invisível às vezes sai em branco. */
+#superficieImpressao{
+  position:fixed;left:-10000px;top:0;
+  width:100mm;height:150mm;border:0;padding:0;margin:0;
+}
+@media print{
+  /* Se o navegador imprimir a tela inteira (e não só a folha de dentro),
+     o que aparece é a etiqueta — o resto da tela some. */
+  html,body{background:#fff!important}
+  body>*:not(#superficieImpressao){display:none!important}
+  #superficieImpressao{position:static;left:auto;top:auto;width:100mm;height:auto}
+}
 </style>
 </head>
 <body data-modulo="postagem">
@@ -138,7 +158,7 @@ h1{font-size:18px;margin-bottom:4px}
       </div>
       <div class="actions">
         <a class="btn btn-primary" id="btnBaixar" style="text-decoration:none" download="etiqueta_postagem_zd220.pdf">⬇️ Baixar PDF</a>
-        <button class="btn btn-sec" onclick="imprimir()">🖨️ Imprimir na ZD220</button>
+        <button class="btn btn-sec" id="btnImprimir" onclick="imprimir()">🖨️ Imprimir na ZD220</button>
         <a class="btn btn-sec" id="btnZpl" style="text-decoration:none" download="etiqueta_postagem.zpl">🔤 Baixar ZPL</a>
         <span style="color:var(--muted);font-size:12px" id="medida"></span>
       </div>
@@ -184,6 +204,7 @@ h1{font-size:18px;margin-bottom:4px}
   var file=null;
   var previewUrl=null;
   var zplUrl=null;
+  var pdfBytes=null;      /* o PDF gerado, em bytes — usado na impressão */
 
   /* ── tema ─────────────────────────────────────────────────────────────── */
   function aplicarTema(t){
@@ -250,6 +271,7 @@ h1{font-size:18px;margin-bottom:4px}
     $('leitura').classList.remove('show');
     if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
     if(zplUrl){URL.revokeObjectURL(zplUrl);zplUrl=null;}
+    pdfBytes=null;
   });
 
   /* ── o que foi lido ──────────────────────────────────────────────────── */
@@ -312,6 +334,7 @@ h1{font-size:18px;margin-bottom:4px}
       window.EtiquetaEngine.converter(dados).then(function(res){
         btn.disabled=false;
         var blob=res.blob;
+        pdfBytes=res.bytes||null;
         if(previewUrl){URL.revokeObjectURL(previewUrl);}
         previewUrl=URL.createObjectURL(blob);
         $('previewFrame').src=previewUrl;
@@ -341,19 +364,97 @@ h1{font-size:18px;margin-bottom:4px}
   }
 
   /* ── imprimir ────────────────────────────────────────────────────────── */
+  /*
+   * A impressão usa uma FOLHA DE DENTRO (iframe) com a página no tamanho
+   * exato da etiqueta: 100×150 mm, sem margem, sem escala, sem
+   * centralização e sem deslocamento.
+   *
+   * Por que não imprimir o PDF direto? O visualizador de PDF do
+   * navegador ignora o @page: ele encolhe a etiqueta para caber na folha
+   * do papel e a centraliza — é exatamente o defeito relatado ("ao
+   * clicar em imprimir não pega certo na etiqueta").
+   *
+   * O conteúdo vem do MESMO PDF gerado (100×150 mm por página), rasterizado
+   * página a página: cada etiqueta da folha original vira uma página
+   * impressa, na ordem em que apareceram.
+   */
   function imprimir(){
-    if(!previewUrl){ toast('Gere a etiqueta primeiro.','err'); return; }
-    var f=document.createElement('iframe');
-    f.style.position='fixed';f.style.right='0';f.style.bottom='0';f.style.width='1px';f.style.height='1px';
-    f.style.opacity='0';f.style.border='0';
-    f.src=previewUrl;
-    f.onload=function(){
-      setTimeout(function(){
-        try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ toast('Não foi possível abrir a janela de impressão.','err'); }
-        setTimeout(function(){ f.parentNode.removeChild(f); },1500);
-      },350);
-    };
-    document.body.appendChild(f);
+    if(!pdfBytes){ toast('Gere a etiqueta primeiro.','err'); return; }
+    var btn=$('btnImprimir');
+    if(btn) btn.disabled=true;
+    toast('Preparando a etiqueta para imprimir…');
+
+    window.EtiquetaEngine.renderizarParaImpressao(pdfBytes, 300).then(function(paginas){
+      var f=document.createElement('iframe');
+      f.id='superficieImpressao';
+      f.setAttribute('aria-hidden','true');
+      f.setAttribute('title','Folha de impressão da etiqueta');
+
+      /* A folha tem uma PÁGINA por etiqueta: a altura do iframe acompanha
+         a quantidade, para o fallback (imprimir a tela inteira) não cortar
+         a segunda etiqueta. */
+      f.style.height=(paginas.length*150)+'mm';
+
+      var html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+
+        '@page{size:100mm 150mm;margin:0}'+
+        'html,body{margin:0;padding:0;background:#fff}'+
+        '.folha{width:100mm;height:150mm;margin:0;padding:0;overflow:hidden;'+
+        'page-break-after:always;break-after:page;display:block;position:relative;background:#fff}'+
+        '.folha:last-child{page-break-after:auto;break-after:auto}'+
+        'img{display:block;width:100mm;height:150mm}'+
+        '</style></head><body>'+
+        paginas.map(function(p){ return '<div class="folha"><img src="'+p.png+'" alt=""></div>'; }).join('')+
+        '</body></html>';
+
+      /* As imagens precisam estar prontas antes de imprimir: sem isso a
+         folha sai em branco. */
+      var pronto=function(){
+        try{ f.contentWindow.focus(); f.contentWindow.print(); }
+        catch(e){ toast('Não foi possível abrir a janela de impressão.','err'); }
+        setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },2000);
+        if(btn) btn.disabled=false;
+      };
+      var esperarImagens=function(){
+        var doc=f.contentDocument;
+        var imgs=(doc&&doc.querySelectorAll)?doc.querySelectorAll('img'):[];
+        var pendentes=Array.prototype.slice.call(imgs).filter(function(im){ return !im.complete; });
+        if(!pendentes.length){ pronto(); return; }
+        var restantes=pendentes.length;
+        pendentes.forEach(function(im){
+          var aviso=function(){ if(--restantes<=0) pronto(); };
+          im.addEventListener('load',aviso);
+          im.addEventListener('error',aviso);
+        });
+        setTimeout(pronto,4000);
+      };
+
+      if('srcdoc' in f){
+        f.srcdoc=html;
+        f.onload=esperarImagens;
+      } else {
+        /* Navegador antigo: escreve a folha no documento do iframe. A
+           marcação impede a escrita de se repetir quando o "load"
+           dispara de novo. */
+        var escrito=false;
+        var escrever=function(){
+          if(escrito) return;
+          var doc=f.contentDocument;
+          if(!doc) return;
+          escrito=true;
+          doc.open(); doc.write(html); doc.close();
+          setTimeout(esperarImagens,60);
+        };
+        f.onload=function(){ if(!escrito) escrever(); else setTimeout(esperarImagens,60); };
+        document.body.appendChild(f);
+        escrever();
+        return;
+      }
+      document.body.appendChild(f);
+    }).catch(function(e){
+      var msg=(e&&e.message)?e.message:'Não foi possível preparar a impressão.';
+      toast(msg,'err');
+      if(btn) btn.disabled=false;
+    });
   }
 
   window.gerar=gerar;

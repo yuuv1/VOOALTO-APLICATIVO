@@ -1,3 +1,86 @@
+## V10.23.0 — Postagem: várias etiquetas na folha, várias páginas no arquivo e impressão no tamanho certo (2026-12-09)
+
+**O pedido:** *"tem como fazer um sistema que pegue mais de uma etiqueta
+por folha? e também tem arquivo que vem com várias páginas"* e, logo depois:
+*"ao clicar em imprimir não pega certo na etiqueta"*.
+
+A V10.22.0 pegava **uma etiqueta por arquivo**. As duas falhas agora são
+corrigidas, e a impressão deixou de depender do visualizador de PDF do
+navegador.
+
+### 1. Várias etiquetas na MESMA folha
+
+Uma folha pode ter duas etiquetas empilhadas (é o que sai quando se pede
+mais de uma via). O motor agora **separa** as etiquetas em vez de tratar a
+folha inteira como uma só:
+
+- a **moldura** de cada etiqueta é achada pelo desenho, e as que estão na
+  faixa de cima e na de baixo viram **duas etiquetas distintas**;
+- cada uma leva os **seus próprios dados**: DACE, destinatário, remetente,
+  contrato, rastreio, CEP, chave de acesso e **QR próprio**;
+- a **DACE resumida** (que fica ao lado, no painel dos Correios) é lida do
+  lado certo: a de cima é da etiqueta de cima, a de baixo é da de baixo;
+- o PDF gerado sai com **uma página por etiqueta**, cada uma de
+  **100×150 mm**, na ordem em que apareceram na folha.
+
+Dois defeitos apareceram só quando as duas etiquetas foram conferidas lado a
+lado, e os dois estão corrigidos:
+
+- **o QR da segunda etiqueta saía por cima do da primeira.** A causa era um
+  laço interno de desenho que reaproveitava e sobrescrevia a variável de
+  deslocamento vertical da etiqueta; o QR da de baixo era desenhado no lugar
+  do da de cima. As duas imagens agora ficam em posições distintas
+  (`y=238..292` e `y=1030..1084` na folha) e cada uma decodifica para a sua
+  chave;
+- **o motor tinha DUAS funções `converter`** — a segunda, antiga, sobrescrevia
+  a implementação nova e fazia o PDF final sair com uma página só,
+  repetindo a primeira etiqueta. A duplicata foi removida.
+
+### 2. Várias PÁGINAS no mesmo arquivo
+
+Existe arquivo dos Correios que vem com uma etiqueta **por página**. O motor
+agora percorre **todas** as páginas do PDF de entrada, junta as etiquetas de
+cada uma e gera a saída na ordem original — uma página de 100×150 mm por
+etiqueta.
+
+A ordem não depende mais do momento em que a validação de cada etiqueta
+termina: cada uma devolve o próprio resultado e o conjunto é montado na
+ordem da lista. (Empurrar o resultado para uma lista compartilhada dentro
+do `then` misturava as etiquetas.)
+
+### 3. A impressão sai no tamanho da etiqueta
+
+O botão de imprimir abria o PDF gerado no **visualizador de PDF do
+navegador**, que **ignora o `@page`**: encolhe a etiqueta para caber na
+folha do papel e a centraliza. Daí o "não pega certo".
+
+Agora a impressão monta uma **folha de dentro** (um iframe próprio, fora da
+tela) com:
+
+- `@page { size: 100mm 150mm; margin: 0 }` — a página é a etiqueta;
+- cada etiqueta numa **`<div class="folha">`** de 100×150 mm, com
+  `page-break-after` entre elas — **uma etiqueta por página impressa**;
+- o conteúdo é a **imagem da etiqueta rasterizada** (300 dpi) do mesmo PDF
+  gerado — e **não** o PDF no visualizador, que é justamente o que dava
+  errado;
+- o resto da tela é escondido na hora de imprimir, por precaução.
+
+### 4. Provas permanentes
+
+- `tests/test_etiqueta_postagem_multi_v10.js` (nova, entra no `npm test`):
+  **56 verificações** — a folha com duas etiquetas é lida como duas, com
+  dados e QRs próprios; o arquivo de várias páginas é lido página a página;
+  o PDF gerado tem uma página de 100×150 mm por etiqueta, na ordem certa;
+  e a impressão sai no tamanho exato.
+- `tools/conferir_postagem_navegador.js`: a conferência no navegador passou a
+  conferir a impressão (a folha de dentro, o `@page`, uma página por
+  etiqueta) e roda com as **três** amostras: a de uma etiqueta, a de duas
+  etiquetas na folha e a de várias páginas.
+- duas amostras novas no repositório:
+  `samples/exemplo_multi_postagem.pdf` (duas etiquetas na mesma folha) e
+  `samples/exemplo_multipagina.pdf` (uma etiqueta por página) — as duas
+  entram no precache do app.
+
 ## V10.22.0 — Postagem: a etiqueta dos Correios vira ZPL pronto pra ZD220 (2026-12-09)
 
 **O pedido:** *"como eu faco pra imprimir a etiqueta de postagem?"* — a etiqueta
