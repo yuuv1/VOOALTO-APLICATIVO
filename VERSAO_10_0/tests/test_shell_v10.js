@@ -1,8 +1,9 @@
 'use strict';
-/* V10 — Shell: cinco módulos em tela cheia (Ficha Técnica, Orçamento, Recibo
-   — versão de teste —, Contrato e DACE → Etiqueta ZD220), sem popup e sem
-   Catalogação. Verifica navegação, lazy-load do orçamento e do recibo, ponte
-   Ficha → Recibo, sincronização de tema nos dois sentidos e o tour/ajuda. */
+/* V10 — Shell: seis módulos em tela cheia (Ficha Técnica, Orçamento, Recibo
+   — versão de teste —, Contrato, DACE → Etiqueta ZD220 e Postagem → Etiqueta
+   ZD220), sem popup e sem Catalogação. Verifica navegação, lazy-load do
+   orçamento e do recibo, ponte Ficha → Recibo, sincronização de tema nos dois
+   sentidos e o tour/ajuda. */
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
 const { BASE } = require('./_base');
@@ -50,9 +51,10 @@ const { BASE } = require('./_base');
 
   /* ── estrutura ── */
   ok('tour de boas-vindas abre sozinho na primeira visita', tourSozinho);
-  ok('5 iframes (ficha + orçamento + recibo + contrato + dace)', doc.querySelectorAll('iframe').length === 5);
-  ok('5 abas no topo', doc.querySelectorAll('.switch-btn').length === 5);
+  ok('6 iframes (ficha + orçamento + recibo + contrato + dace + postagem)', doc.querySelectorAll('iframe').length === 6);
+  ok('6 abas no topo', doc.querySelectorAll('.switch-btn').length === 6);
   ok('aba DACE existe e carrega sob demanda', !!doc.getElementById('btn-dace') && !!doc.getElementById('frame-dace') && doc.getElementById('frame-dace').dataset.src === 'criador_dace_zd220/index.html');
+  ok('aba Postagem existe e carrega sob demanda', !!doc.getElementById('btn-postagem') && !!doc.getElementById('frame-postagem') && doc.getElementById('frame-postagem').dataset.src === 'criador_etiqueta_postagem/index.html');
   ok('aba Recibo existe e é marcada como teste', !!doc.getElementById('btn-recibo') && /TESTE/.test(doc.getElementById('btn-recibo').textContent));
   ok('recibo começa sem src (lazy-load)', !doc.getElementById('frame-recibo').getAttribute('src') && doc.getElementById('frame-recibo').dataset.src === 'criador_recibo/index.html');
   ok('ficha é a aba inicial', doc.getElementById('frame-ficha').classList.contains('active'));

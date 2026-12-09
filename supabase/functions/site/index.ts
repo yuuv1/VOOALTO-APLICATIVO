@@ -11,6 +11,7 @@
 //   /recibo/              → criador_recibo/ (versão de teste)
 //   /contrato/            → criador_contrato/
 //   /dace/                → criador_dace_zd220/ (DACE → etiqueta ZD220)
+//   /postagem/            → criador_etiqueta_postagem/ (etiqueta dos Correios → ZD220)
 //   /<arquivo>            → qualquer arquivo do app
 //
 // Por que existe: o Supabase NÃO hospeda site estático — o Storage entrega
@@ -80,6 +81,7 @@ const ROTAS: Record<string, string> = {
   'recibo': 'criador_recibo/index.html',
   'contrato': 'criador_contrato/index.html',
   'dace': 'criador_dace_zd220/index.html',
+  'postagem': 'criador_etiqueta_postagem/index.html',
   'home': 'entrar.html',
   'entrar': 'entrar.html',
   'site-supabase': 'site-supabase.html',
@@ -92,6 +94,7 @@ const ROTAS: Record<string, string> = {
    `criador_dace_zd220/`. */
 const PREFIXOS: Record<string, string> = {
   'dace/': 'criador_dace_zd220/',
+  'postagem/': 'criador_etiqueta_postagem/',
 }
 
 const TEXTUAIS = new Set(['html', 'htm', 'js', 'mjs', 'css', 'json', 'webmanifest', 'txt', 'svg', 'map'])

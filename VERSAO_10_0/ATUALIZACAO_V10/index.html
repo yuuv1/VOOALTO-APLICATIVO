@@ -166,6 +166,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
       <button class="switch-btn" id="btn-recibo" onclick="showProject('recibo')" title="Gerar o recibo de pagamento (total ou parcial) a partir da ficha técnica pronta">🧾 Recibo <span style="font-size:8px;font-weight:900;letter-spacing:.6px;background:rgba(212,24,122,.18);color:#D4187A;border:1px solid rgba(212,24,122,.45);border-radius:999px;padding:1px 5px;vertical-align:middle">TESTE</span></button>
       <button class="switch-btn" id="btn-contrato" onclick="showProject('contrato')" title="Gerar o documento contratual a partir da ficha ou da proposta">📄 Contrato</button>
       <button class="switch-btn" id="btn-dace" onclick="showProject('dace')" title="Converter uma DACE (PDF) em etiqueta 100×150mm para a Zebra ZD220">🏷️ DACE</button>
+      <button class="switch-btn" id="btn-postagem" onclick="showProject('postagem')" title="Remontar a etiqueta dos Correios (PDF) em 100×150mm para a Zebra ZD220">📮 Postagem</button>
     </nav>
     <div class="controls">
       <button class="utility-btn" id="btnBackupShell" onclick="openBackupModal()" title="Exportar ou importar backup completo (fichas, rascunhos, orçamentos, contrato e preferências)">💾 Backup</button>
@@ -191,6 +192,9 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
     <!-- DACE: sistema de conversão de DACE (PDF) em etiqueta ZD220. Carrega só
          quando a aba abre (a conversão roda no servidor local via POST). -->
     <iframe class="project-frame" id="frame-dace" data-src="criador_dace_zd220/index.html" title="Conversor DACE → Etiqueta ZD220"></iframe>
+    <!-- Postagem: etiqueta dos Correios (PDF) remontada em 100×150mm para a
+         ZD220. Carrega só quando a aba abre. -->
+    <iframe class="project-frame" id="frame-postagem" data-src="criador_etiqueta_postagem/index.html" title="Conversor Etiqueta de Postagem → ZD220"></iframe>
   </main>
 </div>
 
@@ -198,7 +202,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
   <div class="card wide">
     <button class="card-x" onclick="fecharTour()" title="Fechar a tela de boas-vindas (Esc)">✕</button>
     <h3>👋 Bem-vindo ao Vooalto V10</h3>
-    <div class="sub">Cinco ferramentas, sem etapas intermediárias: monte a ficha técnica, faça o orçamento, gere o recibo de pagamento, o contrato e a etiqueta DACE para a ZD220.</div>
+    <div class="sub">Seis ferramentas, sem etapas intermediárias: monte a ficha técnica, faça o orçamento, gere o recibo de pagamento, o contrato, a etiqueta DACE e a etiqueta de postagem para a ZD220.</div>
     <div class="tour-steps">
       <div class="tour-step">
         <div class="num">1</div>
@@ -233,7 +237,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
   <div class="card narrow">
     <button class="card-x" onclick="closeHelp()" title="Fechar a ajuda (Esc)">✕</button>
     <h3>Como usar o Vooalto V10</h3>
-    <div class="sub">Cinco ferramentas: ficha técnica de produção, orçamento, recibo de pagamento (em teste), documento contratual e conversão de DACE para etiqueta ZD220. Tudo roda neste navegador — nada vai para a internet.</div>
+    <div class="sub">Seis ferramentas: ficha técnica de produção, orçamento, recibo de pagamento (em teste), documento contratual e conversão de DACE e da etiqueta dos Correios para etiqueta ZD220. Tudo roda neste navegador — nada vai para a internet.</div>
     <div class="help-item"><div class="ico">📋</div><div>
       <b>1 · Ficha Técnica</b>
       <p>Dados do cliente, modelos, valores, cores, medidas, imagens e páginas extras. A ficha em edição é <b>salva automaticamente</b> (o selo <b>Salvo HH:MM</b> mostra a hora da última gravação). <b>Salvar ficha</b> guarda na lista <b>Minhas fichas</b>, de onde você reabre quando quiser. <b>Nova ficha</b> começa outra em branco e avança o número.</p>
@@ -249,6 +253,10 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
     <div class="help-item"><div class="ico">📄</div><div>
       <b>4 · Contrato</b>
       <p>Gere o <b>documento contratual</b> a partir da ficha técnica ou da proposta de venda: arraste o PDF, confira os dados lidos e baixe em <b>Word (.docx)</b> e <b>PDF</b>. O motor de contratos abre dentro do Vooalto e também funciona <b>offline</b>. Fica na mesma aba, então não é preciso abrir outro programa.</p>
+    </div></div>
+    <div class="help-item"><div class="ico">📮</div><div>
+      <b>5 · Postagem (etiqueta dos Correios → ZD220)</b>
+      <p>Arraste o <b>PDF da etiqueta dos Correios</b> (o que vem com a DACE resumida ao lado): o sistema lê cada pedaço — logo, símbolo 2D, código de rastreio, QR, endereços e faixas — e remonta tudo numa etiqueta de <b>100×150 mm</b> pronta para a <b>Zebra ZD220</b>. O símbolo 2D dos Correios é <b>copiado</b> (nunca regerado) e todo código gerado é <b>decodificado de novo</b> antes de o arquivo sair. Dá para baixar o <b>PDF</b>, <b>imprimir direto</b> na impressora ou baixar o <b>ZPL</b>.</p>
     </div></div>
     <div class="help-item"><div class="ico">🎨</div><div>
       <b>Tema</b>
@@ -999,8 +1007,9 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
 <script>
 'use strict';
 /* ══ Vooalto V10 — shell ═══════════════════════════════════════════════
-   Cinco módulos em tela cheia: Ficha Técnica, Orçamento, Recibo (versão de
-   teste), Contrato e DACE (conversão para etiqueta ZD220).
+   Seis módulos em tela cheia: Ficha Técnica, Orçamento, Recibo (versão de
+   teste), Contrato, DACE (conversão para etiqueta ZD220) e Postagem (a
+   etiqueta dos Correios remontada em 100×150 mm).
    A V8 removeu a Catalogação; a ficha técnica voltou a abrir como aba
    normal (na V7 ela abria numa janela sobre o sistema). */
 const PROJECTS={
@@ -1008,14 +1017,15 @@ const PROJECTS={
   orcamento:{name:'Orçamento',button:'btn-orcamento',frame:'frame-orcamento',pasta:'criador_orcamento',rota:'orcamento'},
   recibo:{name:'Recibo',button:'btn-recibo',frame:'frame-recibo',pasta:'criador_recibo',rota:'recibo'},
   contrato:{name:'Contrato',button:'btn-contrato',frame:'frame-contrato',pasta:'criador_contrato',rota:'contrato'},
-  dace:{name:'DACE',button:'btn-dace',frame:'frame-dace',pasta:'criador_dace_zd220',rota:'dace'}
+  dace:{name:'DACE',button:'btn-dace',frame:'frame-dace',pasta:'criador_dace_zd220',rota:'dace'},
+  postagem:{name:'Postagem',button:'btn-postagem',frame:'frame-postagem',pasta:'criador_etiqueta_postagem',rota:'postagem'}
 };
 
 /* V10.20.1 — carimbo do BUILD dos módulos.
    O build_v10_pwa.py substitui o token abaixo pelo hash dos módulos. Ele fica
    no shell, mas é calculado SEM o shell: se dependesse do próprio texto onde é
    escrito, o valor mudaria o hash que o gera e o build nunca convergiria. */
-window.__VOOALTO_CARIMBO_MODULOS__='ad3e57ead04b';
+window.__VOOALTO_CARIMBO_MODULOS__='6fcbf8a84711';
 function vooaltoCarimboModulos(){
   const c=String(window.__VOOALTO_CARIMBO_MODULOS__||'');
   /* Checkout sem build (ou build antigo): sem carimbo, sem query. */

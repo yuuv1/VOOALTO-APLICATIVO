@@ -119,6 +119,8 @@ conferir_arquivo "shell (index.html)" ""                 "$APP/index.html"      
 conferir_arquivo "sw.js"              "sw.js"            "$APP/sw.js"                             500
 conferir_arquivo "contrato"           "contrato/"        "$APP/criador_contrato/index.html"       1000000
 conferir_arquivo "ficha"              "ficha/"           "$APP/criador_ficha_tecnica/index.html"  5000
+conferir_arquivo "postagem"           "postagem/"        "$APP/criador_etiqueta_postagem/index.html" 5000
+conferir_arquivo "motor da etiqueta"  "postagem/etiqueta_engine.js" "$APP/criador_etiqueta_postagem/etiqueta_engine.js" 10000
 
 # --- 3. o carimbo dos módulos tem de bater --------------------------------
 # O shell carimba o endereço de cada iframe com o hash dos módulos. Shell
