@@ -163,6 +163,50 @@ const { BASE } = require('./_base');
   w.eval(`showProject('ficha',{silent:true}); reloadActive()`);
   ok('recarregar a ficha', frames.ficha.reloaded === true);
 
+  /* ── V10.22: cada módulo se identifica, e o shell se recupera ────────────
+     A rota limpa de um módulo (/site/postagem/) só existe na EDGE FUNCTION
+     publicada. Se a função for a versão anterior, ela devolve o PRÓPRIO APP
+     no lugar do módulo — o módulo some e aparece o sistema inteiro dentro
+     do iframe (já aconteceu com /recibo/ na V9).
+     Cada módulo marca o próprio <body> com data-modulo; o shell confere o
+     que carregou e, se não for o módulo, refaz a carga pelo caminho real da
+     pasta (que a função serve pelo fallback genérico, sem republicar nada). */
+  console.log('===== ROTA DA POSTAGEM (função publicada) =====');
+  const marcadores = ['ficha','orcamento','recibo','contrato','dace','postagem'];
+  ok('cada módulo marca o próprio body com data-modulo', marcadores.every(k => {
+    const html = fs.readFileSync(BASE + '/criador_' + (k === 'ficha' ? 'ficha_tecnica' :
+      k === 'orcamento' ? 'orcamento' : k === 'recibo' ? 'recibo' :
+      k === 'contrato' ? 'contrato' : k === 'dace' ? 'dace_zd220' : 'etiqueta_postagem') + '/index.html', 'utf-8');
+    return html.includes('data-modulo="' + k + '"');
+  }));
+  ok('o shell sabe conferir o módulo que carregou',
+    w.eval('typeof conferirModuloCarregado') === 'function');
+  w.eval(`showProject('postagem',{silent:true})`);
+  const frPost = doc.getElementById('frame-postagem');
+  ok('a aba Postagem abre pelo caminho do módulo',
+    frPost.getAttribute('src') === enderecoShell('criador_etiqueta_postagem/index.html'),
+    frPost.getAttribute('src'));
+  /* O jsdom não busca o módulo: o documento do iframe é reescrito na mão. */
+  const escreverDoc = (html) => {
+    const d2 = frPost.contentDocument;
+    d2.open(); d2.write(html); d2.close();
+  };
+  /* 1 · o módulo carregou (o body tem data-modulo): o endereço não muda */
+  escreverDoc('<!DOCTYPE html><html><body data-modulo="postagem"></body></html>');
+  const srcBom = frPost.getAttribute('src');
+  frPost.dispatchEvent(new w.Event('load'));
+  ok('com o módulo carregado o endereço não muda', frPost.getAttribute('src') === srcBom,
+    frPost.getAttribute('src'));
+  /* 2 · a função publicada devolveu o app inteiro no lugar do módulo */
+  escreverDoc('<!DOCTYPE html><html><body></body></html>');
+  frPost.dispatchEvent(new w.Event('load'));
+  ok('se a rota limpa não trouxer o módulo, o shell refaz a carga pelo caminho real',
+    frPost.getAttribute('src') === enderecoShell('criador_etiqueta_postagem/'),
+    frPost.getAttribute('src'));
+  ok('o endereço reserva é o caminho real da pasta (a função serve pelo fallback)',
+    w.eval('enderecoModuloPasta("postagem")') === enderecoShell('criador_etiqueta_postagem/'),
+    w.eval('enderecoModuloPasta("postagem")'));
+
   /* ── erros de página ── */
   ok('sem erro de página no shell', errs.length === 0, errs.slice(0,3));
 

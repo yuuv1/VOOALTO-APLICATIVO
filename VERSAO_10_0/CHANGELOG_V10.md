@@ -64,6 +64,23 @@ invertia a etiqueta inteira), e o **texto é posicionado pela linha de base**
   motor publicado — publicado ≠ repositório é justamente o defeito que fez
   o cliente dizer "no sistema não atualizou nada".
 
+### 4. A rota no site publicado — e o shell que se recupera sozinho
+
+A rota limpa (`/site/postagem/`) só existe na **Edge Function publicada**: o
+código da função tem a tabela de rotas, e ela é publicada separadamente do
+app. Com a função anterior, `/site/postagem/` não acha o arquivo e devolve o
+**próprio app** — o módulo some do iframe e aparece o sistema inteiro dentro
+dele (já aconteceu com `/recibo/` na V9).
+
+- cada módulo passou a marcar o próprio `<body>` com `data-modulo`;
+- o shell confere o que carregou e, se não for o módulo, **refaz a carga pelo
+  caminho real da pasta** (`/site/criador_etiqueta_postagem/`), que a função
+  serve pelo fallback genérico — **funciona sem republicar nada**;
+- quando a função for republicada, a rota limpa volta a ser a usada e o
+  reserva nunca chega a disparar;
+- `tools/conferir_publicacao.sh` confere o caminho real (obrigatório) e a rota
+  limpa (aviso, até a função ser republicada).
+
 ### Testes
 
 - `tests/test_etiqueta_postagem_v10.js`: **58 verificações** — parsing,
@@ -78,6 +95,9 @@ invertia a etiqueta inteira), e o **texto é posicionado pela linha de base**
   QR e barras do Code 128 reais, para o ZXing ler de verdade).
 - `tests/test_site_publicado_v10.js`: a rota da Postagem e os arquivos que
   ela aponta existem no app.
+- `tests/test_shell_v10.js`: cada módulo marca o `<body>`; com o módulo
+  carregado o endereço não muda; se vier o app no lugar do módulo, o shell
+  refaz a carga pelo caminho real.
 - Suítes: **39/39 `npm test` OK** · **18 `test:python` OK**.
 
 ### Limites (dizados, não escondidos)
