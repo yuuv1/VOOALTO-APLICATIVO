@@ -47,7 +47,7 @@ baixar() {                      # baixar <url> <arquivo> -> status http
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
 conferir_arquivo() {            # conferir_arquivo <rótulo> <rota> <arquivo_no_repo> <min_bytes> [opcional]
-  local rotulo="$1" rota="$2" repo_file="$3" minimo="$4" opcional="${5:-}"
+  local rotulo="$1" rota="$2" repo_file="$3" minimo="$4" opcional="${5:-}"            # "1"/"opcional": divergência vira AVISO, não FALHA
   local nome="$rotulo"
   if [ ! -f "$repo_file" ]; then
     FALHAS+=("$nome: não existe no repositório ($repo_file)")
@@ -77,8 +77,8 @@ conferir_arquivo() {            # conferir_arquivo <rótulo> <rota> <arquivo_no_
   rm -f "$tmp"
   if [ "$ok" = "1" ]; then
     echo "  ✓ $nome — idêntico ao commit"
-  elif [ "$opcional" = "1" ]; then
-    AVISOS+=("$nome ($rota): ainda não está publicado (a função publicada ainda não conhece essa rota — republicar a Edge Function `site`)")
+  elif [ "$opcional" = "1" ] || [ "$opcional" = "opcional" ]; then
+    AVISOS+=("$nome ($rota): ainda não está publicado (a função publicada ainda não conhece essa rota — republicar a Edge Function 'site')")
   elif [ "$truncado" != "1" ]; then
     FALHAS+=("$nome ($rota): o que está servido NÃO é o que está no main, mesmo após $TENTATIVAS tentativas")
   fi
