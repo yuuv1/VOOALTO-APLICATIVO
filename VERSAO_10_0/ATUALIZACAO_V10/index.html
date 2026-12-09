@@ -1025,7 +1025,7 @@ const PROJECTS={
    O build_v10_pwa.py substitui o token abaixo pelo hash dos módulos. Ele fica
    no shell, mas é calculado SEM o shell: se dependesse do próprio texto onde é
    escrito, o valor mudaria o hash que o gera e o build nunca convergiria. */
-window.__VOOALTO_CARIMBO_MODULOS__='6fcbf8a84711';
+window.__VOOALTO_CARIMBO_MODULOS__='5ebab7084ffc';
 function vooaltoCarimboModulos(){
   const c=String(window.__VOOALTO_CARIMBO_MODULOS__||'');
   /* Checkout sem build (ou build antigo): sem carimbo, sem query. */
@@ -1056,6 +1056,38 @@ function enderecoModulo(key){
   const c=vooaltoCarimboModulos();
   return c ? base+'?v='+c : base;
 }
+/* V10.22 — o endereço RESERVA de um módulo: o caminho real da pasta.
+   A rota limpa (/site/postagem/) só existe se a EDGE FUNCTION PUBLICADA
+   souber dela; se a função ainda for a versão anterior, /site/postagem/ não
+   acha o arquivo e devolve o PRÓPRIO APP — o módulo some do iframe e aparece
+   o sistema inteiro (foi o que aconteceu com /recibo/ na V9).
+   O caminho real da pasta é servido pela função pelo fallback genérico e
+   funciona sem republicar nada. */
+function enderecoModuloPasta(key){
+  const p=PROJECTS[key];
+  if(!p)return '';
+  const base=p.pasta+'/';
+  if(location.protocol==='file:')return base+'index.html';
+  const c=vooaltoCarimboModulos();
+  return c ? base+'?v='+c : base;
+}
+/* Cada módulo marca o próprio <body> com data-modulo; o shell confere o que
+   carregou e, se não for o módulo, refaz a carga pelo endereço reserva. */
+const moduloJaTentouReserva={};
+function conferirModuloCarregado(key){
+  const p=PROJECTS[key];
+  if(!p||moduloJaTentouReserva[key])return;
+  const fr=document.getElementById(p.frame);
+  if(!fr)return;
+  let doc=null;
+  try{doc=fr.contentDocument;}catch(e){return;}
+  if(!doc||!doc.body)return;                 /* ainda carregando */
+  if(doc.body.getAttribute('data-modulo')===key)return;   /* é o módulo */
+  moduloJaTentouReserva[key]=true;
+  const reserva=enderecoModuloPasta(key);
+  if(reserva&&reserva!==fr.getAttribute('src'))fr.setAttribute('src',reserva);
+}
+
 const THEME_KEY='vooalto_tema';
 const THEME_KEY_LEGADO='vooalto_theme_v5';
 const TEMA_CLARO={bg:'#eef0ff',top:'#eef0ff',text:'#17172a'};
@@ -1137,6 +1169,10 @@ function showProject(key,opts){
      limpa quando publicado, arquivo real no servidor local). */
   const vaiCarregar=!!(fr&&!fr.getAttribute('src')&&fr.dataset.src);
   if(vaiCarregar){
+    /* V10.22 — depois que o iframe carrega, confere se o que veio é o
+       módulo (e não o app inteiro devolvido por uma rota que a função
+       publicada ainda não conhece). */
+    fr.addEventListener('load',function(){conferirModuloCarregado(key);});
     fr.setAttribute('src',enderecoModulo(key));
     fr.removeAttribute('data-src');
     /* O Recibo avisa quando terminou de carregar (`vooalto-recibo-pronto`).

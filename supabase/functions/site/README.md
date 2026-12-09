@@ -14,6 +14,7 @@ https://eeurdquvrdmoyjgzgpac.supabase.co/functions/v1/site/
 - raiz → `index.html` (o app)
 - `home` → capa de entrada (`entrar.html`) — usada para instalar o app/offline
 - `version.json`, `sw.js`, `manifest.webmanifest`, `assets/…` → arquivos do app
+- `postagem/` → `criador_etiqueta_postagem/` (etiqueta dos Correios → ZD220)
 
 ## De onde saem os arquivos
 
@@ -45,10 +46,16 @@ supabase functions deploy site --project-ref eeurdquvrdmoyjgzgpac --no-verify-jw
 
 ## Checklist ao publicar (já mordeu uma vez)
 
-1. `ROTAS` precisa ter **`ficha`, `orcamento`, `recibo` e `contrato`** — o
-   shell abre `/site/<rota>/`. Se a rota não existir na função publicada, o
-   iframe recebe 404 e mostra o próprio app (foi o que aconteceu com
-   `/recibo/` na versão 9: a rota estava no repositório, mas não no ar).
+1. `ROTAS` precisa ter **`ficha`, `orcamento`, `recibo`, `contrato`, `dace` e
+   `postagem`** — o shell abre `/site/<rota>/`. Se a rota não existir na função
+   publicada, o iframe recebe 404 e mostra o próprio app (foi o que aconteceu
+   com `/recibo/` na versão 9: a rota estava no repositório, mas não no ar).
+   Desde a V10.22 o shell se recupera sozinho: ele confere o que carregou
+   (cada módulo marca o `<body>` com `data-modulo`) e, se vier o app no lugar
+   do módulo, refaz a carga pelo **caminho real da pasta**
+   (`/site/criador_etiqueta_postagem/`), que a função serve pelo fallback
+   genérico. A rota limpa continua sendo a preferida — ela só passa a existir
+   quando a função for republicada.
 2. Depois de publicar, confira o módulo novo com o `pg_net` (abaixo):
    `/site/recibo/` tem de voltar **200** com `Text/HTML; charset=utf-8`.
 3. O corpo publicado pode estar condensado em relação ao arquivo do

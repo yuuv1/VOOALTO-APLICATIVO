@@ -46,8 +46,8 @@ baixar() {                      # baixar <url> <arquivo> -> status http
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
-conferir_arquivo() {            # conferir_arquivo <rótulo> <rota> <arquivo_no_repo> <min_bytes>
-  local rotulo="$1" rota="$2" repo_file="$3" minimo="$4"
+conferir_arquivo() {            # conferir_arquivo <rótulo> <rota> <arquivo_no_repo> <min_bytes> [opcional]
+  local rotulo="$1" rota="$2" repo_file="$3" minimo="$4" opcional="${5:-}"
   local nome="$rotulo"
   if [ ! -f "$repo_file" ]; then
     FALHAS+=("$nome: não existe no repositório ($repo_file)")
@@ -77,6 +77,8 @@ conferir_arquivo() {            # conferir_arquivo <rótulo> <rota> <arquivo_no_
   rm -f "$tmp"
   if [ "$ok" = "1" ]; then
     echo "  ✓ $nome — idêntico ao commit"
+  elif [ "$opcional" = "1" ]; then
+    AVISOS+=("$nome ($rota): ainda não está publicado (a função publicada ainda não conhece essa rota — republicar a Edge Function `site`)")
   elif [ "$truncado" != "1" ]; then
     FALHAS+=("$nome ($rota): o que está servido NÃO é o que está no main, mesmo após $TENTATIVAS tentativas")
   fi
@@ -119,8 +121,14 @@ conferir_arquivo "shell (index.html)" ""                 "$APP/index.html"      
 conferir_arquivo "sw.js"              "sw.js"            "$APP/sw.js"                             500
 conferir_arquivo "contrato"           "contrato/"        "$APP/criador_contrato/index.html"       1000000
 conferir_arquivo "ficha"              "ficha/"           "$APP/criador_ficha_tecnica/index.html"  5000
-conferir_arquivo "postagem"           "postagem/"        "$APP/criador_etiqueta_postagem/index.html" 5000
-conferir_arquivo "motor da etiqueta"  "postagem/etiqueta_engine.js" "$APP/criador_etiqueta_postagem/etiqueta_engine.js" 10000
+# Postagem (V10.22). O caminho REAL da pasta é o que o app usa enquanto a
+# Edge Function publicada não conhece a rota limpa — é o que o shell carrega
+# quando /site/postagem/ devolve o próprio app. A rota limpa é conferida como
+# AVISO: ela só passa a existir quando a função for republicada.
+conferir_arquivo "postagem"           "criador_etiqueta_postagem/" "$APP/criador_etiqueta_postagem/index.html" 5000
+conferir_arquivo "motor da etiqueta"  "criador_etiqueta_postagem/etiqueta_engine.js" "$APP/criador_etiqueta_postagem/etiqueta_engine.js" 10000
+conferir_arquivo "postagem (rota limpa)" "postagem/"      "$APP/criador_etiqueta_postagem/index.html" 5000 opcional
+conferir_arquivo "motor (rota limpa)"   "postagem/etiqueta_engine.js" "$APP/criador_etiqueta_postagem/etiqueta_engine.js" 10000 opcional
 
 # --- 3. o carimbo dos módulos tem de bater --------------------------------
 # O shell carimba o endereço de cada iframe com o hash dos módulos. Shell
