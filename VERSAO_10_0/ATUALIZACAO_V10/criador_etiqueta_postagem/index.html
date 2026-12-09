@@ -103,8 +103,10 @@ h1{font-size:18px;margin-bottom:4px}
   width:100mm;height:150mm;border:0;padding:0;margin:0;
 }
 @media print{
-  /* Se o navegador imprimir a tela inteira (e não só a folha de dentro),
-     o que aparece é a etiqueta — o resto da tela some. */
+  /* Se o navegador imprimir a TELA (e não só a folha de dentro) — o que
+     acontece quando a pessoa usa Ctrl+P no app — o que aparece é a
+     etiqueta, no tamanho dela, e o resto da tela some. */
+  @page{size:100mm 150mm;margin:0}
   html,body{background:#fff!important}
   body>*:not(#superficieImpressao){display:none!important}
   #superficieImpressao{position:static;left:auto;top:auto;width:100mm;height:auto}
