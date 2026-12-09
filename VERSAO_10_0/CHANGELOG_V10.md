@@ -65,13 +65,23 @@ tela) com:
   errado;
 - o resto da tela é escondido na hora de imprimir, por precaução.
 
+**Um detalhe que só apareceu olhando a imagem:** o PDF usa as fontes padrão
+do PDF (Helvetica), que não vêm embutidas no arquivo. Na *leitura* isso não
+importa (ali só interessam os códigos, que são vetores), mas na *impressão* o
+texto tem que aparecer — e com a configuração de fonte que a leitura usava,
+a imagem saía com as barras, o QR e as faixas pretas, **sem uma única
+letra**. A impressão usa as fontes do sistema (que é o padrão do pdf.js no
+navegador) e o texto sai.
+
 ### 4. Provas permanentes
 
 - `tests/test_etiqueta_postagem_multi_v10.js` (nova, entra no `npm test`):
-  **56 verificações** — a folha com duas etiquetas é lida como duas, com
+  **58 verificações** — a folha com duas etiquetas é lida como duas, com
   dados e QRs próprios; o arquivo de várias páginas é lido página a página;
   o PDF gerado tem uma página de 100×150 mm por etiqueta, na ordem certa;
-  e a impressão sai no tamanho exato.
+  a impressão sai no tamanho exato; e a imagem impressa tem **texto** (o
+  teste conta os pixels escuros do cabeçalho — foi ele que pegou o defeito
+  das fontes).
 - `tools/conferir_postagem_navegador.js`: a conferência no navegador passou a
   conferir a impressão (a folha de dentro, o `@page`, uma página por
   etiqueta) e roda com as **três** amostras: a de uma etiqueta, a de duas

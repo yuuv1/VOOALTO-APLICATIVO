@@ -307,6 +307,39 @@ function QRCodeNode(div, opcoes) {
   ok('a imagem tem resolução de impressão (≥ 250 dpi na largura)',
     paginasImg.every(p => p.larguraPx >= 900), paginasImg.map(p => p.larguraPx));
 
+  /*
+   * O TEXTO tem que estar na imagem.
+   *
+   * O PDF usa as fontes padrão do PDF (Helvetica), que não vêm embutidas.
+   * Se o pdf.js for configurado para não usar as fontes do sistema, a
+   * imagem sai com as barras, o QR e as faixas pretas — e SEM UMA LETRA.
+   * A etiqueta impressa viria em branco.
+   */
+  async function contarEscuros(pngBase64, y0, y1) {
+    const buf = Buffer.from(pngBase64.split(',')[1], 'base64');
+    /* O PNG é decodificado pelo próprio @napi-rs/canvas. */
+    const img = await NP.loadImage(buf);
+    const tela = criarCanvas(img.width, img.height);
+    const ctx = tela.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const dados = ctx.getImageData(0, 0, img.width, img.height).data;
+    let escuros = 0;
+    const topo = Math.floor(img.height * y0), base = Math.floor(img.height * y1);
+    for (let y = topo; y < base; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const i = (y * img.width + x) * 4;
+        if (dados[i] < 140 && dados[i + 1] < 140 && dados[i + 2] < 140) escuros++;
+      }
+    }
+    return escuros;
+  }
+  const escurosCabecalho = await contarEscuros(paginasImg[0].png, 0.02, 0.12);
+  ok('a imagem da impressão tem o TEXTO do cabeçalho (não só as barras)',
+    escurosCabecalho > 800, escurosCabecalho);
+  const escurosFaixa = await contarEscuros(paginasImg[0].png, 0.30, 0.38);
+  ok('a imagem da impressão tem a faixa preta e o texto do destinatário',
+    escurosFaixa > 800, escurosFaixa);
+
   const tela = fs.readFileSync(TELA, 'utf-8');
   ok('a tela tem um botão de impressão', tela.includes('imprimir()'));
   ok('a impressão NÃO abre o PDF no visualizador do navegador',

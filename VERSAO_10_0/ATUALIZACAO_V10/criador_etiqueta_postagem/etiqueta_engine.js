@@ -2043,8 +2043,21 @@
   function renderizarParaImpressao(dadosEntrada, dpi) {
     return carregarPdfJs().then(function (pdfjs) {
       var u8 = dadosEntrada instanceof Uint8Array ? dadosEntrada : new Uint8Array(dadosEntrada);
+      /*
+       * As fontes aqui são DIFERENTES das da leitura do PDF do Correios.
+       *
+       * Na leitura só interessam os CÓDIGOS (que são vetores), então o
+       * pdf.js pode desenhar sem fonte nenhuma. Na impressão interessa o
+       * TEXTO — e o texto deste PDF usa as fontes padrão do PDF
+       * (Helvetica), que não vêm embutidas no arquivo.
+       *
+       * Com useSystemFonts:false e disableFontFace:true o pdf.js não
+       * achava essas fontes: a imagem saía com as barras, o QR e as
+       * faixas pretas, mas SEM uma única letra. Aqui o pdf.js usa as
+       * fontes do sistema (é o padrão dele no navegador) e o texto sai.
+       */
       return pdfjs.getDocument({
-        data: u8, isEvalSupported: false, useSystemFonts: false, disableFontFace: true
+        data: u8, isEvalSupported: false, useSystemFonts: true, disableFontFace: false
       }).promise.then(function (pdf) {
         var saida = [];
         function uma(i) {
