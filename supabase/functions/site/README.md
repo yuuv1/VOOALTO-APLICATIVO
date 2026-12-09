@@ -44,6 +44,12 @@ O código-fonte é este arquivo. Publique com a ferramenta do Supabase
 supabase functions deploy site --project-ref eeurdquvrdmoyjgzgpac --no-verify-jwt
 ```
 
+Ou, em um comando só (publica e confere as rotas no ar):
+
+```bash
+cd VERSAO_10_0 && bash tools/publicar_funcao_site.sh
+```
+
 ## Checklist ao publicar (já mordeu uma vez)
 
 1. `ROTAS` precisa ter **`ficha`, `orcamento`, `recibo`, `contrato`, `dace` e
