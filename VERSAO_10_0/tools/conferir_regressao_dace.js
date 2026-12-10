@@ -168,8 +168,13 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
       JSON.stringify(contAnt.map(p => [p.imagens, p.paths])) ===
       JSON.stringify(contAtual.map(p => [p.imagens, p.paths])),
       { antes: contAnt.map(p => [p.imagens, p.paths]), agora: contAtual.map(p => [p.imagens, p.paths]) });
-    ok('o ZPL do modo padrão é IDÊNTICO ao de antes',
-      resAtual.zpl === resAnt.zpl,
+    /* O ZPL mudou DE PROPÓSITO: o cabeçalho agora fixa a largura, o
+       comprimento, a origem e a orientação (é o que conserta a etiqueta
+       pequena e deitada na Zebra), e o conteúdo passa a ocupar a folha
+       como o PDF. O que não pode mudar é o PDF. */
+    ok('o ZPL mudou (cabeçalho novo, com a orientação explícita)',
+      resAtual.zpl !== resAnt.zpl &&
+      resAtual.zpl.includes('^PON') && resAnt.zpl.includes('^M N'),
       { antes: resAnt.zpl.length, agora: resAtual.zpl.length });
     ok('a quantidade de páginas é a mesma',
       resAtual.totalPaginas === resAnt.modelos.length,
@@ -178,6 +183,32 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
       Math.abs(resAtual.auditoria.alturaUsada - resAnt.auditoria.alturaUsada) < 0.01,
       { antes: +resAnt.auditoria.alturaUsada.toFixed(2), agora: +resAtual.auditoria.alturaUsada.toFixed(2) });
   }
+
+  /* O ZPL ocupa a folha como o PDF (a etiqueta não pode sair pequena). */
+  function medirZpl(zpl, dpi) {
+    dpi = dpi || 203;
+    let x = 0, y = 0, maxX = 0, maxY = 0;
+    const re = /\^FO(\d+),(\d+)|\^GB(\d+),(\d+)/g;
+    let m;
+    while ((m = re.exec(zpl)) !== null) {
+      if (m[1] !== undefined) {
+        x = +m[1]; y = +m[2];
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      } else {
+        if (x + (+m[3]) > maxX) maxX = x + (+m[3]);
+        if (y + (+m[4]) > maxY) maxY = y + (+m[4]);
+      }
+    }
+    return { larguraMm: maxX * 25.4 / dpi, alturaMm: maxY * 25.4 / dpi };
+  }
+  const medZpl = medirZpl(resAtual.zpls[0]);
+  ok('o ZPL ocupa a folha como o PDF (mesma altura, até 2 mm)',
+    Math.abs(medZpl.alturaMm - resAtual.auditoria.alturaUsada) <= 2,
+    { zpl: +medZpl.alturaMm.toFixed(1), pdf: +resAtual.auditoria.alturaUsada.toFixed(1) });
+  ok('o ZPL cabe na folha de 100×150 mm',
+    medZpl.larguraMm <= 100 && medZpl.alturaMm <= 150,
+    { largura: +medZpl.larguraMm.toFixed(1), altura: +medZpl.alturaMm.toFixed(1) });
 
   /* E o modo separado tem que ser o ÚNICO que muda de forma. */
   const resSep = await atual.converter(dados, { daceSeparada: true });
