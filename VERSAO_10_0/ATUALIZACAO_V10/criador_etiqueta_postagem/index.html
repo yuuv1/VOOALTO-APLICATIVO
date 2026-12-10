@@ -223,7 +223,8 @@ h1{font-size:18px;margin-bottom:4px}
     <div class="zebra" id="zebra">
       <div class="zebra-t">🖨️ Zebra</div>
       <div class="zebra-linha">
-        <button class="btn btn-sec" id="btnConectar" onclick="conectarZebra()">🔌 Conectar a Zebra</button>
+        <button class="btn btn-sec" id="btnConectar" onclick="conectarZebra('usb')">🔌 Conectar por USB</button>
+        <button class="btn btn-sec" id="btnConectarCom" onclick="conectarZebra('serial')">🔌 Conectar pela porta COM</button>
         <button class="btn btn-sec" id="btnTesteZebra" onclick="testeZebra()">📏 Etiqueta de teste</button>
         <button class="btn btn-primary" id="btnEnviarZebra" onclick="enviarZebra()" disabled>📤 Enviar para a Zebra</button>
         <span class="zebra-st" id="zebraStatus">Não conectada</span>
@@ -244,11 +245,27 @@ h1{font-size:18px;margin-bottom:4px}
             <option value="300">300 dpi (ZD621 / ZD420 300)</option>
           </select>
         </label>
+        <label class="zebra-o">
+          <span class="zebra-r">Velocidade da porta COM</span>
+          <select id="zebraBaud">
+            <option value="9600" selected>9600 (padrão de fábrica da Zebra)</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+        </label>
       </div>
       <div class="zebra-d" id="zebraAjuda">
-        Conecte uma vez: o navegador pergunta qual é a impressora e pronto.
-        Da próxima vez é só soltar o PDF que a etiqueta sai na Zebra, do
-        tamanho certo (100×150 mm) e no ângulo certo.
+        <b>Conecte uma vez</b> e depois é só soltar o PDF: a etiqueta sai
+        sozinha, do tamanho certo (100×150 mm) e no ângulo certo.<br>
+        <b>Não apareceu a impressora na lista?</b> Use <b>Conectar pela porta COM</b>
+        (é o que o Zebra Setup Utilities deixa) — se ela também não aparecer,
+        mande o ZPL pelo <i>Zebra Setup Utilities</i> ou baixe o ZPL e abra no
+        <i>Zebra Viewer</i>.<br>
+        <b>Sem Chrome/Edge?</b> Use <b>Imprimir na ZD220</b> e, na janela de
+        impressão, ponha o papel como <b>100×150 mm</b>, a escala em
+        <b>100%</b> e as margens em <b>nenhuma</b>.
       </div>
     </div>
   </div>
@@ -268,7 +285,7 @@ h1{font-size:18px;margin-bottom:4px}
 
       <h3 style="margin:16px 0 6px;font-size:14px">🖨️ Imprimir na Zebra (ZD220, 4", 203 dpi)</h3>
       <ol>
-        <li>Abra o painel <b>Zebra</b> e clique em <b>Conectar a Zebra</b>. O navegador pergunta qual é a impressora — só na primeira vez.</li>
+        <li>Abra o painel <b>Zebra</b> e clique em <b>Conectar por USB</b> (o navegador pergunta qual é a impressora — só na primeira vez). Se o Windows estiver com o driver da Zebra na frente, use <b>Conectar pela porta COM</b>.</li>
         <li>Marque <b>Imprimir na Zebra assim que gerar</b>. Daí em diante é só soltar o PDF dos Correios: a etiqueta sai sozinha, do tamanho certo (100×150 mm) e no ângulo certo.</li>
         <li>Se a etiqueta sair deitada, marque <b>Inverter 180°</b>. Se sair pequena, a resolução está errada — troque para <b>300 dpi</b>.</li>
       </ol>
@@ -596,6 +613,31 @@ h1{font-size:18px;margin-bottom:4px}
     };
   }
 
+  /*
+   * A velocidade da porta COM: a Zebra sai de fábrica em 9600, mas se
+   * alguém mudou no menu da impressora, é aqui que se ajusta. Fica
+   * guardada para a impressão automática usar a mesma.
+   */
+  var ZEBRA_BAUD_CHAVE = 'vooalto.zebra.baud';
+  function baudZebra(){
+    var el=$('zebraBaud');
+    var v=parseInt((el&&el.value)||'9600',10);
+    if(!v) v=9600;
+    try{ localStorage.setItem(ZEBRA_BAUD_CHAVE,String(v)); }catch(e){}
+    return v;
+  }
+  function baudZebraSalvo(){
+    var el=$('zebraBaud');
+    if(el&&el.value) return parseInt(el.value,10)||9600;
+    var v=9600;
+    try{ v=parseInt(localStorage.getItem(ZEBRA_BAUD_CHAVE)||'9600',10)||9600; }catch(e){}
+    return v;
+  }
+  try{
+    var selBaud=$('zebraBaud');
+    if(selBaud){ selBaud.value=String(baudZebraSalvo()); selBaud.addEventListener('change',baudZebra); }
+  }catch(e){}
+
   function statusZebra(txt, classe){
     var el=$('zebraStatus');
     if(!el)return;
@@ -603,29 +645,31 @@ h1{font-size:18px;margin-bottom:4px}
     el.className='zebra-st'+(classe?' '+classe:'');
   }
 
-  async function conectarZebra(){
+  async function conectarZebra(modo){
     if(!window.Zebra){
       statusZebra('O módulo da Zebra não carregou.','err');
       return;
     }
     var suporte=window.Zebra.suporte();
-    if(!suporte.usb && !suporte.serial){
-      statusZebra('Este navegador não conecta na Zebra (use Chrome ou Edge).','err');
-      $('zebraAjuda').textContent='Sem WebUSB/Web Serial não dá para mandar direto. '+
-        'Aí o caminho é: baixe o ZPL e envie pelo Zebra Setup Utilities.';
+    if(modo==='usb' && !suporte.usb){
+      statusZebra('Este navegador não tem WebUSB (use Chrome ou Edge).','err');
       return;
     }
-    statusZebra('Conectando…');
-    var r=await window.Zebra.conectar();
+    if(modo==='serial' && !suporte.serial){
+      statusZebra('Este navegador não tem porta serial (use Chrome ou Edge).','err');
+      return;
+    }
+    statusZebra(modo==='serial'?'Escolhendo a porta COM…':'Escolhendo a impressora…');
+    var r=await window.Zebra.conectar(modo,{ baud: modo==='serial'?baudZebra():undefined });
     if(!r.ok){
       statusZebra('Não conectou: '+r.erro,'err');
       return;
     }
     statusZebra('Conectada: '+r.nome,'ok');
     $('btnEnviarZebra').disabled=!zplAtual;
-    $('zebraAjuda').textContent='Conectada em '+(r.modo==='usb'?'USB':'porta serial')+
-      '. Agora é só soltar o PDF e clicar em "Enviar para a Zebra" — ou marcar '+
-      '"Imprimir na Zebra assim que gerar".';
+    $('zebraAjuda').innerHTML='<b>Conectada em '+(r.modo==='usb'?'USB':'porta COM')+
+      '.</b> Agora é só soltar o PDF e clicar em <b>Enviar para a Zebra</b> — ou marcar '+
+      '<b>Imprimir na Zebra assim que gerar</b>.';
   }
 
   async function enviarZebra(){
@@ -650,7 +694,7 @@ h1{font-size:18px;margin-bottom:4px}
     statusZebra('Enviando a etiqueta de teste…');
     try{
       if(!window.Zebra.estado().conectado){
-        var r=await window.Zebra.conectar();
+        var r=await window.Zebra.conectar('usb');
         if(!r.ok){ statusZebra('Não conectou: '+r.erro,'err'); return; }
         statusZebra('Conectada: '+r.nome,'ok');
         $('btnEnviarZebra').disabled=!zplAtual;
@@ -671,7 +715,7 @@ h1{font-size:18px;margin-bottom:4px}
     if(!window.Zebra) return;
     var st=window.Zebra.estado();
     if(!st.conectado){
-      var r=await window.Zebra.conectarSeAutorizado();
+      var r=await window.Zebra.conectarSeAutorizado({ baud: baudZebraSalvo() });
       if(!r.ok){
         statusZebra('Conecte a Zebra para imprimir automaticamente.','err');
         return;
