@@ -1,3 +1,95 @@
+## V10.25.1 — Zebra: a conexão agora é pela interface certa, e o erro diz o que fazer (2026-12-09)
+
+**O que aconteceu:** a V10.25.0 foi publicada, a pessoa testou na ZD220
+de verdade e a conexão **falhou**. A tela mostrava só isto:
+
+```
+Não conectado: Failed to execute 'requestPort' on 'Serial': No port selected by user.
+```
+
+Duas causas, uma por cima da outra.
+
+### 1. O erro que aparecia não era o erro real
+
+O fluxo antigo tentava a USB e, se ela falhasse, abria a janela da porta
+COM. Ao **cancelar** essa janela, a mensagem do cancelamento **sobrescrevia**
+o erro técnico da USB. O resultado era uma tela que accuse a pessoa de
+ter cancelado, escondendo o motivo real: o driver da Zebra estava com a
+impressora presa.
+
+Agora o erro técnico tem **precedência**: se a USB falhou por um motivo
+de verdade, é esse erro que aparece — o cancelamento da porta COM não
+mascara mais nada.
+
+### 2. A ZD220 é um dispositivo USB COMPOSTO
+
+A ZD220 não é uma impressora USB simples. Ela tem **duas** interfaces:
+
+| interface | classe | quem usa |
+|---|---|---|
+| 0 | 7 (USB Printer) | **o driver da Zebra no Windows** |
+| 1 | 255 (específica do fabricante) | **a Zebra — é por aqui que entra o ZPL** |
+
+O código pegava a **primeira** interface com endpoint de saída — a da
+impressora — e o Windows respondia *"access denied"*, porque o driver
+dela já estava com ela. A etiqueta nunca saía.
+
+Agora o módulo:
+
+- levanta **todas** as interfaces com endpoint de saída;
+- põe a da **Zebra (classe 255) na frente**;
+- reivindica uma por uma, até uma dar certo;
+- e, na hora de enviar, se a interface escolhida recusar, **tenta as
+  outras** (com o `alternate` certo, quando a impressora tem).
+
+### 3. Botões separados, e a porta COM com velocidade
+
+- **Conectar por USB** — abre só a janela da USB.
+- **Conectar pela porta COM** — abre só a janela da porta COM.
+
+Não é mais uma janela atrás da outra. E a **velocidade** da porta COM
+entrou na tela (9600 é o padrão de fábrica da Zebra — se alguém mudou
+no menu da impressora, é só trocar) e fica guardada, para a impressão
+automática usar a mesma.
+
+### 4. A reconexão volta pelo mesmo caminho, e a Zebra vem primeiro
+
+- O **modo que funcionou por último** (USB ou porta COM) fica guardado: a
+  impressão automática reconecta nele, sem trocar de porta por baixo dos
+  panos.
+- Se houver **mais de um aparelho autorizado** no navegador, a **Zebra é
+  a escolhida** — não um teclado ou outro pendrive que esteja na lista.
+
+### 5. Bug corrigido: a reconexão automática estava quebrada
+
+Ao abrir o app, o botão "Imprimir na Zebra assim que gerar" reconecta
+sozinho na impressora já autorizada. Esse caminho chamava uma função
+que **não existia mais** — então o reconectar automático **nunca**
+funcionou, e o "só jogar o arquivo e imprimir" nunca chegou a rodar.
+
+### 6. As mensagens agora são frases
+
+| antes | agora |
+|---|---|
+| `Failed to execute 'claimInterface' on 'USBDevice': Access denied` | *"O Windows está com a interface da impressora presa pelo driver da Zebra. Use a porta COM (botão "Conectar pela porta COM") ou mande o ZPL pelo Zebra Setup Utilities."* |
+| `Failed to execute 'requestPort' on 'Serial': No port selected by user` | *"A janela de escolha foi cancelada. Nada foi conectado."* |
+| `NetworkError: the device was disconnected` | *"A impressora não respondeu (cabo solto, ela desligou ou a porta mudou). Reconecte o cabo e aperte "Conectar" de novo."* |
+
+### O que NÃO mudou
+
+O modo padrão, o conteúdo dos documentos, os códigos, as margens, a
+resolução (203/300 dpi), a inversão de 180° e a DACE separada: **nada**.
+A prova de não-regressão do modo padrão continua verde (10 verificações),
+e a da Zebra ganhou **19 verificações** (63 no total — as novas provam a
+interface da Zebra, a precedência do erro, o cancelamento, a reconexão e a
+velocidade da porta COM).
+
+A prova de não-regressão do modo padrão foi **fixada** no commit da
+V10.24.0: antes ela comparava com o `HEAD`, que depois da publicação
+passou a ser o próprio novo — e a prova perdia o sentido.
+
+---
+
 ## V10.25.0 — Zebra: a etiqueta sai do tamanho e do ângulo certos, e dá para imprimir sozinho (2026-12-09)
 
 **O pedido:** *"dessa forma passa pra fazer despachos sem problemas? e é

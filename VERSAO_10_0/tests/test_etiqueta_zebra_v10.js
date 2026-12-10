@@ -191,7 +191,14 @@ function medirZpl(zpl, dpi) {
   ok('sem "inverter" a orientação é a normal (^PON)', resNormal.zpls[0].includes('^PON'));
 
   console.log('\n── 7. A tela tem o painel da Zebra ──');
-  ok('a tela tem o botão de conectar', tela.includes('btnConectar') && tela.includes('conectarZebra()'));
+  ok('a tela tem o botão de conectar por USB',
+    tela.includes('btnConectar') && tela.includes("conectarZebra('usb')"));
+  ok('a tela tem o botão de conectar pela porta COM',
+    tela.includes('btnConectarCom') && tela.includes("conectarZebra('serial')"));
+  ok('a tela tem o seletor de velocidade da porta COM (9600 é o padrão da Zebra)',
+    tela.includes('zebraBaud') && tela.includes('9600') && tela.includes('115200'));
+  ok('a tela explica o caminho quando a impressora não aparece na lista',
+    /porta COM/.test(tela) && /Zebra Setup Utilities/.test(tela));
   ok('a tela tem o botão de enviar', tela.includes('btnEnviarZebra') && tela.includes('enviarZebra()'));
   ok('a tela tem a etiqueta de teste', tela.includes('btnTesteZebra') && tela.includes('testeZebra()'));
   ok('a tela tem a opção de imprimir ao gerar', tela.includes('zebraAuto'));
@@ -206,23 +213,51 @@ function medirZpl(zpl, dpi) {
   /* O módulo é carregado com as peças da Zebra FALSIFICADAS: assim a
      prova é do caminho do código, sem depender de impressora. */
   const enviados = [];
+  /*
+   * A ZD220 de verdade é um dispositivo COMPOSTO:
+   *   interface 0 = a da IMPRESSORA (classe 7), que no Windows fica
+   *                 com o driver da Zebra e NÃO dá para reivindicar;
+   *   interface 1 = a da ZEBRA (classe 255), que é por onde entra o ZPL.
+   *
+   * A prova é que o código reivindica a interface 1 — e não a 0, que
+   * vem primeiro na lista do navegador.
+   */
   const usbFalso = {
     productName: 'Zebra ZD220 (falso)',
     opened: false,
     configuration: {
-      interfaces: [{
-        interfaceNumber: 0,
-        alternates: [{
-          endpoints: [
-            { endpointNumber: 0x81, direction: 'in', type: 'bulk' },
-            { endpointNumber: 0x01, direction: 'out', type: 'bulk' }
-          ]
-        }]
-      }]
+      interfaces: [
+        {
+          interfaceNumber: 0,
+          alternates: [{
+            interfaceClass: 7,
+            endpoints: [
+              { endpointNumber: 0x81, direction: 'in', type: 'bulk' },
+              { endpointNumber: 0x01, direction: 'out', type: 'bulk' }
+            ]
+          }]
+        },
+        {
+          interfaceNumber: 1,
+          alternates: [{
+            interfaceClass: 255,
+            endpoints: [
+              { endpointNumber: 0x82, direction: 'in', type: 'bulk' },
+              { endpointNumber: 0x02, direction: 'out', type: 'bulk' }
+            ]
+          }]
+        }
+      ]
     },
     open: async function () { this.opened = true; },
     selectConfiguration: async function () { },
-    claimInterface: async function () { },
+    claimInterface: async function (n) {
+      usbFalso.reivindicadas.push(n);
+      /* A interface 0 está com o driver do Windows: recusa, como na vida
+         real. A 1 (da Zebra) responde. */
+      if (n === 0) throw new Error('Access denied: the device is not accessible');
+    },
+    reivindicadas: [],
     transferOut: async function (endpoint, dados) { enviados.push({ via: 'usb', endpoint, texto: new TextDecoder().decode(dados) }); return { status: 'ok' }; },
     close: async function () { }
   };
@@ -238,8 +273,15 @@ function medirZpl(zpl, dpi) {
     getInfo: () => ({ usbVendorId: 0x0a5f })
   };
 
-  function carregarZebra(navigatorFalso) {
+  function carregarZebra(navigatorFalso, memoria) {
     const c = { console, navigator: navigatorFalso, TextEncoder, TextDecoder };
+    if (memoria) {
+      c.localStorage = {
+        dados: memoria,
+        getItem: (k) => (k in memoria ? memoria[k] : null),
+        setItem: (k, v) => { memoria[k] = String(v); }
+      };
+    }
     c.window = c; c.self = c; c.globalThis = c;
     vm.createContext(c);
     vm.runInContext(fs.readFileSync(ZEBRA, 'utf8'), c);
@@ -257,9 +299,15 @@ function medirZpl(zpl, dpi) {
     Z1.suporte());
   const r1 = await Z1.conectar('usb');
   ok('conecta pela USB', r1.ok && r1.modo === 'usb', r1);
+  ok('reivindica a interface da ZEBRA (classe 255), e não a da impressora',
+    usbFalso.reivindicadas.indexOf(1) >= 0 && usbFalso.reivindicadas.indexOf(0) === 0 ||
+    (usbFalso.reivindicadas.length === 1 && usbFalso.reivindicadas[0] === 1),
+    usbFalso.reivindicadas);
   await Z1.enviar('^XA^FO10,10^FDteste^FS^XZ');
   ok('manda o ZPL pela porta USB', enviados.length === 1 && enviados[0].via === 'usb',
     enviados.map(e => e.via));
+  ok('manda pelo endpoint da interface da Zebra (2), não pelo da impressora (1)',
+    enviados.length === 1 && enviados[0].endpoint === 2, enviados.map(e => e.endpoint));
   ok('o ZPL vai íntegro (com ^XA e ^XZ)',
     enviados[0].texto.startsWith('^XA') && enviados[0].texto.trim().endsWith('^XZ'));
   ok('a impressora conectada é identificada pelo nome',
@@ -275,6 +323,223 @@ function medirZpl(zpl, dpi) {
   await Z2.enviar('^XA^FO10,10^FDteste^FS^XZ');
   ok('manda o ZPL pela porta serial', enviados.length === 2 && enviados[1].via === 'serial',
     enviados.map(e => e.via));
+
+  console.log('\n── 8b. O erro da conexão é explicado, não só jogado na tela ──');
+  const usbPreso = {
+    productName: 'Zebra ZD220 (preso)',
+    opened: false,
+    configuration: {
+      interfaces: [{
+        interfaceNumber: 0,
+        alternates: [{
+          interfaceClass: 7,
+          endpoints: [{ endpointNumber: 0x01, direction: 'out', type: 'bulk' }]
+        }]
+      }]
+    },
+    open: async function () { this.opened = true; },
+    selectConfiguration: async function () { },
+    claimInterface: async function () { throw new Error('Access denied: the device is not accessible'); },
+    transferOut: async function () { return { status: 'ok' }; },
+    close: async function () { }
+  };
+  const Z3 = carregarZebra({
+    usb: { getDevices: async () => [], requestDevice: async () => usbPreso }
+  });
+  const r3 = await Z3.conectar('usb');
+  ok('quando o Windows segura a impressora, o erro explica o caminho',
+    !r3.ok && /porta COM|Zebra Setup/i.test(r3.erro), r3.erro);
+  ok('o erro traduzido não vaza o texto cru do navegador',
+    !/Access denied/.test(r3.erro || ''), r3.erro);
+
+  console.log('\n── 8c. O cancelamento da porta COM não esconde a falha da USB ──');
+  const usbPreso2 = {
+    productName: 'Zebra ZD220 (preso 2)',
+    opened: false,
+    configuration: {
+      interfaces: [{
+        interfaceNumber: 0,
+        alternates: [{
+          interfaceClass: 7,
+          endpoints: [{ endpointNumber: 0x01, direction: 'out', type: 'bulk' }]
+        }]
+      }]
+    },
+    open: async function () { this.opened = true; },
+    selectConfiguration: async function () { },
+    claimInterface: async function () { throw new Error('Access denied: the device is not accessible'); },
+    transferOut: async function () { return { status: 'ok' }; },
+    close: async function () { }
+  };
+  const Z4 = carregarZebra({
+    usb: { getDevices: async () => [], requestDevice: async () => usbPreso2 },
+    serial: {
+      /* A pessoa fecha a janela da porta COM: cancelamento. */
+      requestPort: async () => { throw new Error('No port selected by user.'); }
+    }
+  });
+  const r4 = await Z4.conectar();
+  ok('o cancelamento da serial não mascara a falha técnica da USB',
+    !r4.ok && /driver da Zebra/i.test(r4.erro || ''), r4.erro);
+  ok('o erro da USB é o que aparece (não "porta cancelada")',
+    !/cancelad/i.test(r4.erro || ''), r4.erro);
+
+  const Z5 = carregarZebra({
+    usb: { getDevices: async () => [], requestDevice: async () => usbPreso2 },
+    serial: { requestPort: async () => { throw new Error('No port selected by user.'); } }
+  });
+  const r5 = await Z5.conectar('serial');
+  ok('se só a porta COM foi pedida, o cancelamento dela é dito na cara',
+    !r5.ok && r5.cancelado === true && /cancelad/i.test(r5.erro || ''), r5);
+
+  console.log('\n── 8c2. A porta COM abre na velocidade escolhida ──');
+  const serialBaud = {
+    baud: 0,
+    writable: {
+      getWriter: () => ({ write: async () => { }, releaseLock: () => { } })
+    },
+    open: async function (o) { serialBaud.baud = o.baudRate; },
+    close: async function () { },
+    getInfo: () => ({ usbVendorId: 0x0a5f })
+  };
+  const Z3b = carregarZebra({ serial: { requestPort: async () => serialBaud } });
+  await Z3b.conectar('serial', { baud: 115200 });
+  ok('a porta COM abre na velocidade pedida', serialBaud.baud === 115200, serialBaud.baud);
+  ok('a velocidade escolhida fica no estado', Z3b.estado().baud === 115200, Z3b.estado().baud);
+
+  console.log('\n── 8d. A impressora já autorizada reconecta sozinha ──');
+  const usbAuto = {
+    productName: 'Zebra ZD220 (autorizada)',
+    opened: false,
+    configuration: {
+      interfaces: [
+        {
+          interfaceNumber: 0,
+          alternates: [{
+            interfaceClass: 7,
+            endpoints: [{ endpointNumber: 0x01, direction: 'out', type: 'bulk' }]
+          }]
+        },
+        {
+          interfaceNumber: 1,
+          alternates: [{
+            interfaceClass: 255,
+            endpoints: [{ endpointNumber: 0x02, direction: 'out', type: 'bulk' }]
+          }]
+        }
+      ]
+    },
+    open: async function () { this.opened = true; },
+    selectConfiguration: async function () { },
+    claimInterface: async function (n) { usbAuto.reivindicadas.push(n); },
+    reivindicadas: [],
+    transferOut: async function () { return { status: 'ok' }; },
+    close: async function () { }
+  };
+  const Z6 = carregarZebra({
+    usb: { getDevices: async () => [usbAuto], requestDevice: async () => usbAuto }
+  });
+  const r6 = await Z6.conectarSeAutorizado();
+  ok('reconecta sozinho com a impressora já autorizada',
+    r6.ok && r6.modo === 'usb', r6);
+  ok('na reconexão automática também é a interface da Zebra (1)',
+    usbAuto.reivindicadas.length === 1 && usbAuto.reivindicadas[0] === 1,
+    usbAuto.reivindicadas);
+
+  const serialAuto = {
+    writable: {
+      getWriter: () => ({ write: async () => { }, releaseLock: () => { } })
+    },
+    open: async function () { },
+    close: async function () { },
+    getInfo: () => ({ usbVendorId: 0x0a5f })
+  };
+  const Z7 = carregarZebra({
+    serial: { requestPort: async () => serialAuto, getPorts: async () => [serialAuto] }
+  });
+  const r7 = await Z7.conectarSeAutorizado();
+  ok('reconecta sozinho pela porta COM já autorizada',
+    r7.ok && r7.modo === 'serial', r7);
+
+  console.log('\n── 8d2. Com mais de um aparelho autorizado, a Zebra vem primeiro ──');
+  function usbFalsoDe(nome, vendorId) {
+    return {
+      productName: nome,
+      manufacturerName: '',
+      usbVendorId: vendorId,
+      opened: false,
+      configuration: {
+        interfaces: [{
+          interfaceNumber: 0,
+          alternates: [{
+            interfaceClass: 255,
+            endpoints: [{ endpointNumber: 0x01, direction: 'out', type: 'bulk' }]
+          }]
+        }]
+      },
+      open: async function () { this.opened = true; },
+      selectConfiguration: async function () { },
+      claimInterface: async function () { },
+      transferOut: async function () { return { status: 'ok' }; },
+      close: async function () { }
+    };
+  }
+  const usbOutro = usbFalsoDe('Teclado USB', 0x046d);
+  const usbZebra = usbFalsoDe('Zebra ZD220', 0x0a5f);
+  const Z9 = carregarZebra({
+    usb: { getDevices: async () => [usbOutro, usbZebra], requestDevice: async () => usbZebra }
+  });
+  await Z9.conectar('usb');
+  ok('com mais de um aparelho autorizado, a Zebra é a escolhida',
+    Z9.estado().nome.indexOf('Zebra') >= 0, Z9.estado().nome);
+
+  console.log('\n── 8d3. A reconexão automática volta pelo mesmo caminho ──');
+  const memoriaModo = {};
+  const usbSo = usbFalsoDe('Zebra ZD220 (so usb)', 0x0a5f);
+  const Z10 = carregarZebra({
+    usb: { getDevices: async () => [usbSo], requestDevice: async () => usbSo },
+    serial: { requestPort: async () => serialAuto, getPorts: async () => [serialAuto] }
+  }, memoriaModo);
+  await Z10.conectar('usb');
+  ok('o modo que funcionou fica guardado', memoriaModo['vooalto.zebra.modo'] === 'usb',
+    memoriaModo);
+  const Z11 = carregarZebra({
+    usb: { getDevices: async () => [usbSo], requestDevice: async () => usbSo },
+    serial: { requestPort: async () => serialAuto, getPorts: async () => [serialAuto] }
+  }, memoriaModo);
+  const r11 = await Z11.conectarSeAutorizado();
+  ok('a reconexão automática volta pela USB, que foi a que funcionou',
+    r11.ok && r11.modo === 'usb', r11);
+
+  console.log('\n── 8e. A falha no envio também é explicada ──');
+  const Z8 = carregarZebra({
+    usb: {
+      getDevices: async () => [], requestDevice: async () => ({
+        productName: 'Zebra quebrada',
+        opened: false,
+        configuration: {
+          interfaces: [{
+            interfaceNumber: 0,
+            alternates: [{
+              interfaceClass: 255,
+              endpoints: [{ endpointNumber: 0x01, direction: 'out', type: 'bulk' }]
+            }]
+          }]
+        },
+        open: async function () { this.opened = true; },
+        selectConfiguration: async function () { },
+        claimInterface: async function () { },
+        transferOut: async function () { throw new Error('NetworkError: the device was disconnected'); },
+        close: async function () { }
+      })
+    }
+  });
+  await Z8.conectar('usb');
+  let erroEnvio = '';
+  try { await Z8.enviar('^XA^FO10,10^FDteste^FS^XZ'); }
+  catch (e) { erroEnvio = e.message || ''; }
+  ok('a falha de envio vira uma frase, não um erro cru',
+    erroEnvio && !/NetworkError/.test(erroEnvio), erroEnvio);
 
   console.log('\n── 9. A etiqueta de teste da Zebra é válida ──');
   const teste = Z1.teste({});

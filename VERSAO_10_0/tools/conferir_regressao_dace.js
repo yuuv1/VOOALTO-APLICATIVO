@@ -97,17 +97,27 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
 (async () => {
   console.log('\n── O modo padrão (uma etiqueta) NÃO pode ter mudado ──');
 
-  /* A versão anterior do motor (o commit anterior). */
+  /*
+   * A versão ANTERIOR do motor: o commit de antes da Zebra (V10.24.0),
+   * que é a versão aprovada do modo padrão. O comparativo é fixado
+   * nesse commit de propósito: se ficasse no "HEAD", a prova perderia
+   * o sentido assim que a mudança da Zebra fosse publicada (o HEAD
+   * passaria a ser o novo, e "antes" = "depois").
+   */
+  const BASELINE = 'b176315';
   let anterior = null;
-  try {
-    const codigo = execFileSync('git', ['show', 'HEAD:VERSAO_10_0/ATUALIZACAO_V10/criador_etiqueta_postagem/etiqueta_engine.js'],
-      { cwd: path.dirname(BASE), encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
-    const tmp = path.join('/tmp', 'engine_anterior_etiqueta.js');
-    fs.writeFileSync(tmp, codigo);
-    anterior = carregarMotor(tmp);
-  } catch (e) {
-    console.log('  (sem a versão anterior no git: a prova é pulada)');
+  for (const ref of [BASELINE, 'HEAD']) {
+    try {
+      const codigo = execFileSync('git', ['show', ref + ':VERSAO_10_0/ATUALIZACAO_V10/criador_etiqueta_postagem/etiqueta_engine.js'],
+        { cwd: path.dirname(BASE), encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+      const tmp = path.join('/tmp', 'engine_anterior_etiqueta.js');
+      fs.writeFileSync(tmp, codigo);
+      anterior = carregarMotor(tmp);
+      console.log('  (comparando com o motor de ' + ref + ')');
+      break;
+    } catch (e) { }
   }
+  if (!anterior) console.log('  (sem a versão anterior no git: a prova é pulada)');
 
   const atual = carregarMotor(MOTOR);
   const dados = new Uint8Array(fs.readFileSync(MULTI));
