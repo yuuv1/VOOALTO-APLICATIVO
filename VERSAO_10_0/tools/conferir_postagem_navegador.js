@@ -132,7 +132,8 @@ function ok(nome, cond, det) {
   const aviso = d.getElementById('depsWarn');
   ok('nenhum aviso de erro na tela', aviso.style.display === 'none' || !aviso.textContent.trim(),
     aviso.textContent);
-  ok('o status diz que a etiqueta foi gerada', /gerada/i.test(d.getElementById('status').textContent),
+  ok('o status diz que a etiqueta foi gerada',
+    /gerada|páginas? de 100×150/i.test(d.getElementById('status').textContent),
     d.getElementById('status').textContent.trim());
   ok('a prévia apareceu', d.getElementById('preview').classList.contains('show'));
   ok('a prévia aponta para o PDF gerado', !!d.getElementById('previewFrame').getAttribute('src'),
@@ -183,6 +184,72 @@ function ok(nome, cond, det) {
     tags.some(t => /Rastreio lido/.test(t)), tags);
   ok('o CEP foi LIDO (código de barras decodificado)',
     tags.some(t => /CEP lido/.test(t)), tags);
+
+  console.log('\n── 4b. A opção de DUAS etiquetas (postagem + DACE) ──');
+  /* O Correios manda DUAS etiquetas no pacote: uma com o endereço e outra
+     com a DACE. A tela tem um controle para escolher isso. */
+  ok('a tela tem o controle de formato de impressão',
+    !!d.getElementById('modoUma') && !!d.getElementById('modoDupla'));
+  ok('o controle começa em "uma etiqueta"',
+    d.getElementById('modoUma').checked && !d.getElementById('modoDupla').checked);
+
+  d.getElementById('modoDupla').checked = true;
+  w.gerar();
+  for (let i = 0; i < 80 && !d.getElementById('preview').classList.contains('show'); i++) await wait(250);
+  await wait(1200);
+  const statusDupla = d.getElementById('status').textContent;
+  const avisoDace = d.getElementById('depsWarn');
+  const temChaveDace = /Chave de acesso[\s\S]{0,120}?\d{44}/.test(d.getElementById('leituraBody').textContent);
+  if (temChaveDace) {
+    ok('o status diz que saíram as páginas de postagem e DACE',
+      /postagem \+ DACE/i.test(statusDupla), statusDupla.trim());
+  } else {
+    /* Sem chave de DACE no PDF: a pessoa precisa ser avisada de que a
+       etiqueta da DACE não saiu — senão acha que o documento sumiu. */
+    ok('sem chave de DACE a tela avisa que a etiqueta da DACE não saiu',
+      /não tem chave de DACE/i.test(avisoDace.textContent), avisoDace.textContent.trim());
+  }
+  ok('o status conta as PÁGINAS (uma por etiqueta, mais a DACE)',
+    /[2-9]\d* páginas/.test(statusDupla), statusDupla.trim());
+
+  /* Com DUAS etiquetas a impressão tem que sair com DUAS folhas: a de
+     postagem e a da DACE, cada uma de 100×150 mm. */
+  w.imprimir();
+  /* A folha de dentro é removida quando a impressão acaba: o srcdoc é
+     lido no instante em que ela aparece. */
+  let htmlD = '';
+  for (let i = 0; i < 40 && !htmlD; i++) {
+    await wait(250);
+    const folha = [...d.querySelectorAll('iframe')].find(f => f.id === 'superficieImpressao');
+    htmlD = (folha && folha.getAttribute('srcdoc')) || '';
+  }
+  const folhasD = (htmlD.match(/class="folha"/g) || []).length;
+  /* Uma folha por PÁGINA do PDF: a de postagem e a da DACE de cada
+     etiqueta (duas folhas com uma etiqueta, quatro com duas). */
+  const paginasD = parseInt((statusDupla.match(/(\d+)\s+páginas?/) || [])[1] || '0', 10);
+  ok('com DACE separada a impressão sai com uma folha por página (postagem + DACE)',
+    folhasD === paginasD && folhasD >= 2, { folhas: folhasD, paginas: paginasD });
+  ok('a folha de dentro da impressão em duas etiquetas continua em 100×150 mm',
+    /@page\s*\{\s*size:100mm\s+150mm;\s*margin:0\s*\}/.test(htmlD) &&
+    /\.folha\{width:100mm;height:150mm/.test(htmlD), htmlD.slice(0, 140));
+
+  if (process.env.DUMP) {
+    const res = await w.EtiquetaEngine.converter(new Uint8Array(buf), { daceSeparada: true });
+    const destino = process.env.DUMP === '1' ? '/tmp' : process.env.DUMP;
+    const nome = ehExemplo ? 'etiqueta_dace_separada'
+      : 'etiqueta_dace_' + path.basename(ENTRADA, '.pdf').replace(/\W+/g, '_');
+    fs.writeFileSync(path.join(destino, nome + '.pdf'), Buffer.from(await res.blob.arrayBuffer()));
+    fs.writeFileSync(path.join(destino, nome + '.zpl'), res.zpl);
+    console.log('  etiqueta com DACE separada gravada em ' + destino);
+  }
+
+  /* Volta para "uma etiqueta" — é o padrão, e o resto da conferência
+     roda nele. */
+  d.getElementById('modoUma').checked = true;
+  d.getElementById('modoDupla').checked = false;
+  w.gerar();
+  for (let i = 0; i < 80 && !d.getElementById('preview').classList.contains('show'); i++) await wait(250);
+  await wait(800);
 
   console.log('\n── 5. A etiqueta cabe em 100×150 mm ──');
   ok('a tela mostra a medida do conteúdo', /mm/.test(d.getElementById('medida').textContent),

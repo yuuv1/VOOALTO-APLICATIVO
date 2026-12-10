@@ -1,3 +1,70 @@
+## V10.24.0 — Postagem: a DACE pode sair em etiqueta separada (2026-12-09)
+
+**O pedido:** *"tem como gerar 2 etiquetas em páginas separadas? uma com a
+postagem/endereço e códigos e outra com a DACE"*.
+
+Até aqui a etiqueta de postagem saía **numa folha só**: o endereço do cliente
+e a DACE (chave de acesso e QR) juntos, no rodapé da mesma etiqueta. Quem
+entrega pelos Correios costuma precisar das **duas etiquetas separadas** — uma
+é a etiqueta de endereço que vai no pacote, a outra é a DACE, o documento
+fiscal.
+
+### 1. A opção "Duas etiquetas"
+
+A tela da Postagem ganhou um controle **Como imprimir**, logo abaixo do botão
+de gerar:
+
+- **Uma etiqueta** — o formato de sempre: endereço e DACE na mesma folha.
+  É o **padrão**, e nada mudou nele;
+- **Duas etiquetas** — uma folha de postagem (endereço e códigos) e outra
+  folha com a DACE (chave de acesso, QR, remetente, destinatário,
+  transportadora, modalidade e protocolo).
+
+A escolha é **explícita**: o modo padrão continua sendo o de uma etiqueta, e
+a divisão só acontece quando a pessoa marca a opção. A tela diz quantas
+páginas saíram ("✓ 4 páginas de 100×150 mm (postagem + DACE) · 2 etiquetas").
+
+### 2. O que muda em cada etiqueta
+
+- A etiqueta de **postagem** sai **sem a chave e sem o QR** (eles vão para a
+  etiqueta da DACE). O lugar que eles ocupavam não fica vazio: o símbolo 2D
+  cresce, as barras crescem com ele e o texto ganha corpo — a etiqueta fica
+  **maior** do que a de uma folha só (134,2 mm usados contra 128,9 mm);
+- A etiqueta da **DACE** é desenhada do zero, com o **QR**, a **chave de
+  acesso** em blocos de 11 dígitos (é assim que ela é lida), o remetente, o
+  destinatário, a transportadora, a modalidade do transporte e o protocolo de
+  autorização. O conteúdo é medido e depois desenhado no tamanho que cabe na
+  folha — a etiqueta sai cheia, sem a metade de baixo vazia.
+
+### 3. A reserva: se o PDF não tiver chave de DACE
+
+Marcar "duas etiquetas" num PDF **sem chave de acesso** não pode fazer a chave
+sumir do papel. Nesse caso:
+
+- a etiqueta de postagem **continua com a chave dela**, exatamente igual à do
+  modo de uma etiqueta só;
+- **não** sai etiqueta de DACE (não há o que colocar nela);
+- a tela **avisa**: *"Este PDF não tem chave de DACE, então saiu só a etiqueta
+  de postagem."*
+
+### 4. Nada do formato aprovado mudou
+
+A prova é automática (`tools/conferir_regressao_dace.js`): o PDF do modo
+padrão é comparado com o do commit anterior — **mesmas páginas, mesmo texto
+nas mesmas posições, mesmos desenhos, mesmo ZPL**. O que mudou de verdade só
+aparece quando a pessoa pede.
+
+### Como usar
+
+1. Abra a aba **Postagem** e solte o PDF da etiqueta;
+2. Em **Como imprimir**, escolha **Duas etiquetas**;
+3. **Gerar etiqueta 100×150**;
+4. Baixe o PDF (ou use **Imprimir**): saem duas folhas de 100×150 mm por
+   etiqueta — a de postagem e a da DACE.
+
+O ZPL também sai: uma etiqueta por etiqueta, com a DACE em QR nativo
+(`^BQN`), pronta para a ZD220.
+
 ## V10.23.0 — Postagem: várias etiquetas na folha, várias páginas no arquivo e impressão no tamanho certo (2026-12-09)
 
 **O pedido:** *"tem como fazer um sistema que pegue mais de uma etiqueta

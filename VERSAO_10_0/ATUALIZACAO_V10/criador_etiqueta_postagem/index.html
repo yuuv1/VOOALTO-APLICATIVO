@@ -90,6 +90,14 @@ h1{font-size:18px;margin-bottom:4px}
 .warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .warn b{color:var(--text)}
 
+/* escolha do formato de impressão */
+.modo{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.5)}
+.modo-t{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.modo-o{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 0;cursor:pointer}
+.modo-o input{margin-top:2px;flex:0 0 auto;accent-color:var(--ro)}
+.modo-o span{line-height:1.5}
+.modo-d{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:6px;padding-left:20px}
+
 /* ── impressão ───────────────────────────────────────────────────────────
    A etiqueta é impressa numa FOLHA DE DENTRO (um iframe próprio), com a
    página no tamanho EXATO da etiqueta (100×150 mm), sem margem, sem
@@ -146,6 +154,28 @@ h1{font-size:18px;margin-bottom:4px}
     <div class="actions">
       <button class="btn btn-primary" id="btnGerar" disabled onclick="gerar()">🏷️ Gerar etiqueta 100×150</button>
       <span id="status" style="color:var(--muted);font-size:12px"></span>
+    </div>
+
+    <!--
+      COMO IMPRIMIR. Quem manda pelos Correios precisa de DUAS etiquetas no
+      pacote: uma com o ENDEREÇO (a de postagem) e outra com a DACE (o
+      documento fiscal, com a chave de acesso e o QR). São duas folhas
+      separadas — por isso a opção existe.
+    -->
+    <div class="modo" id="modo">
+      <div class="modo-t">Como imprimir</div>
+      <label class="modo-o">
+        <input type="radio" name="modo" value="uma" id="modoUma" checked>
+        <span><b>Uma etiqueta</b> — endereço e DACE na mesma folha</span>
+      </label>
+      <label class="modo-o">
+        <input type="radio" name="modo" value="dupla" id="modoDupla">
+        <span><b>Duas etiquetas</b> — uma de postagem (endereço) e outra da DACE</span>
+      </label>
+      <div class="modo-d" id="modoAjuda">
+        Duas etiquetas é o formato do Correios: a primeira vai no pacote com o
+        endereço, a segunda é a DACE (chave de acesso e QR).
+      </div>
     </div>
     <div class="warn" id="depsWarn" style="display:none"></div>
 
@@ -333,7 +363,8 @@ h1{font-size:18px;margin-bottom:4px}
         $('depsWarn').style.display='block';
         toast('Motor da etiqueta não carregou.','err');return;
       }
-      window.EtiquetaEngine.converter(dados).then(function(res){
+      var daceSeparada = $('modoDupla') && $('modoDupla').checked;
+      window.EtiquetaEngine.converter(dados, { daceSeparada: daceSeparada }).then(function(res){
         btn.disabled=false;
         var blob=res.blob;
         pdfBytes=res.bytes||null;
@@ -346,10 +377,23 @@ h1{font-size:18px;margin-bottom:4px}
         $('btnZpl').href=zplUrl;
         $('preview').classList.add('show');
         mostrarLeitura(res.modelo);
+        /* Quantas páginas saíram e do que elas são: com a DACE separada,
+           são duas folhas por etiqueta (postagem + DACE). */
+        var paginas=res.totalPaginas||res.total||1;
+        var temDace=res.tipos && res.tipos.indexOf('dace')>=0;
+        status.innerHTML='✓ <b>'+paginas+'</b> '+(paginas===1?'página':'páginas')+
+          ' de 100×150 mm'+(temDace?' (postagem + DACE)':'')+
+          ' · <b>'+(res.total||paginas)+'</b> '+(res.total===1?'etiqueta':'etiquetas');
+        /* Se a pessoa pediu DUAS etiquetas mas o PDF não tem chave de
+           DACE, ela precisa saber que saiu só a de postagem — senão
+           acha que a DACE se perdeu. */
+        if(daceSeparada && !temDace){
+          $('depsWarn').textContent='⚠️ Este PDF não tem chave de DACE, então saiu só a etiqueta de postagem. Para a DACE, use a aba 🏷️ DACE.';
+          $('depsWarn').style.display='block';
+        }
         var a=res.auditoria;
         $('medida').textContent='Conteúdo: '+a.alturaUsada.toFixed(1)+' mm de '+a.alturaDisponivel.toFixed(1)+' mm úteis.';
-        status.textContent='✓ Etiqueta gerada e validada.';
-        toast('Etiqueta 100×150 gerada com sucesso.','ok');
+        toast((temDace?'Etiquetas':'Etiqueta')+' 100×150 gerada'+(temDace?' com a DACE separada':'')+' com sucesso.','ok');
       }).catch(function(e){
         btn.disabled=false;status.textContent='';
         var msg=(e&&e.message)?e.message:'Não foi possível converter este PDF.';
@@ -458,6 +502,22 @@ h1{font-size:18px;margin-bottom:4px}
       if(btn) btn.disabled=false;
     });
   }
+
+  /* A ajuda do controle acompanha a escolha: o que o modo faz. */
+  (function(){
+    var ajuda={
+      uma:'Uma folha só: a etiqueta com o endereço, com a chave de acesso e o QR no rodapé.',
+      dupla:'Duas folhas por etiqueta: a primeira com o endereço (vai no pacote), a segunda é a DACE (chave de acesso e QR). É o formato do Correios.'
+    };
+    function trocar(){
+      var m=document.querySelector('input[name="modo"]:checked');
+      var el=$('modoAjuda');
+      if(el && m) el.textContent=ajuda[m.value]||'';
+    }
+    var inputs=document.querySelectorAll('input[name="modo"]');
+    for(var i=0;i<inputs.length;i++) inputs[i].addEventListener('change',trocar);
+    trocar();
+  })();
 
   window.gerar=gerar;
   window.imprimir=imprimir;

@@ -34,6 +34,7 @@ const AMOSTRAS = path.join(MODULO, 'samples');
 const EXEMPLO = path.join(AMOSTRAS, 'exemplo_postagem.pdf');
 const MULTI = path.join(AMOSTRAS, 'exemplo_multi_postagem.pdf');
 const MULTIPAGINA = path.join(AMOSTRAS, 'exemplo_multipagina.pdf');
+const SEM_DACE = path.join(AMOSTRAS, 'exemplo_sem_dace.pdf');
 const MOTOR = path.join(MODULO, 'etiqueta_engine.js');
 const TELA = path.join(MODULO, 'index.html');
 
@@ -288,6 +289,95 @@ function QRCodeNode(div, opcoes) {
     resPaginas.modelos[1].destino.join(' ').includes('JOSE'),
     resPaginas.modelos.map(m => m.destino[0]));
 
+  console.log('\n── 5b. A DACE em etiqueta SEPARADA ──');
+  /*
+   * Quem manda pelos Correios precisa de DUAS etiquetas no pacote: uma
+   * com o ENDEREÇO (a de postagem) e outra com a DACE (o documento
+   * fiscal, com a chave de acesso e o QR). São duas folhas separadas.
+   */
+  const resSeparado = await E.converter(dataMulti, { daceSeparada: true });
+  ok('o gerador conta as ETIQUETAS do PDF (2, não 4)',
+    resSeparado.total === 2, resSeparado.total);
+  ok('o PDF tem o DOBRO de páginas (postagem + DACE de cada uma)',
+    resSeparado.totalPaginas === 4, resSeparado.totalPaginas);
+  ok('as páginas saem na ordem: postagem, DACE, postagem, DACE',
+    JSON.stringify(resSeparado.tipos) === JSON.stringify(['postagem', 'dace', 'postagem', 'dace']),
+    resSeparado.tipos);
+  ok('cada etiqueta tem o seu ZPL de postagem e o seu ZPL da DACE',
+    resSeparado.zpls.length === 4, resSeparado.zpls.length);
+  ok('o ZPL de postagem NÃO tem a chave (ela foi para a etiqueta da DACE)',
+    !resSeparado.zpls[0].includes(resMulti.modelos[0].dace.chave));
+  ok('o ZPL da DACE TEM a chave de acesso',
+    resSeparado.zpls[1].includes(resMulti.modelos[0].dace.chave));
+  ok('o ZPL da DACE tem o QR nativo (^BQN)',
+    resSeparado.zpls[1].includes('^BQN'));
+
+  const paginasSep = await conferirPdfGerado(new Uint8Array(await resSeparado.blob.arrayBuffer()));
+  ok('o PDF separado tem 4 páginas', paginasSep.length === 4, paginasSep.length);
+  ok('todas as páginas do PDF separado têm 100×150 mm',
+    paginasSep.every(p => Math.abs(p.larguraMm - 100) < 0.6 && Math.abs(p.alturaMm - 150) < 0.6),
+    paginasSep.map(p => [+p.larguraMm.toFixed(1), +p.alturaMm.toFixed(1)]));
+  ok('a página 1 é a etiqueta de POSTAGEM (endereço do cliente)',
+    /MARIA DE TESTE SILVA/.test(paginasSep[0].texto) &&
+    /AP 123 456 789 BR/.test(paginasSep[0].texto),
+    paginasSep[0].texto.slice(0, 110));
+  /* A chave sai QUEBRADA em linhas no PDF (é assim no papel), então a
+     comparação é feita com os dígitos colados. */
+  const digitos = t => (t || '').replace(/\D/g, '');
+  ok('a página 1 de postagem NÃO tem a chave de acesso',
+    !digitos(paginasSep[0].texto).includes(resMulti.modelos[0].dace.chave));
+  ok('a página 2 é a etiqueta da DACE',
+    /Chave de Acesso DC-e/.test(paginasSep[1].texto) &&
+    digitos(paginasSep[1].texto).includes(resMulti.modelos[0].dace.chave),
+    paginasSep[1].texto.slice(0, 110));
+  ok('a página 2 da DACE tem o remetente e o transportador',
+    /REMETENTE/.test(paginasSep[1].texto) && /TRANSPORTADORA/.test(paginasSep[1].texto),
+    paginasSep[1].texto.slice(0, 160));
+  ok('a página 3 é a postagem do José (a 2ª etiqueta)',
+    /JOSE DE TESTE SOUZA/.test(paginasSep[2].texto),
+    paginasSep[2].texto.slice(0, 110));
+  ok('a página 4 é a DACE do José',
+    digitos(paginasSep[3].texto).includes(resMulti.modelos[1].dace.chave),
+    paginasSep[3].texto.slice(0, 110));
+
+  /* A etiqueta de postagem sem a chave não pode estourar a folha: o
+     espaço que a chave ocupava volta para o símbolo e para o texto. */
+  ok('a etiqueta de postagem cabe em 100×150 mm',
+    resSeparado.auditorias[0].cabe === true,
+    { usada: +resSeparado.auditorias[0].alturaUsada.toFixed(1),
+      disponivel: +resSeparado.auditorias[0].alturaDisponivel.toFixed(1) });
+  ok('a etiqueta da DACE cabe em 100×150 mm',
+    resSeparado.auditorias[1].cabe === true,
+    { usada: +resSeparado.auditorias[1].alturaUsada.toFixed(1),
+      disponivel: +resSeparado.auditorias[1].alturaDisponivel.toFixed(1) });
+  ok('a etiqueta de postagem aproveita o espaço (sai maior que a de uma folha só)',
+    resSeparado.auditorias[0].alturaUsada > resMulti.auditorias[0].alturaUsada,
+    { separada: +resSeparado.auditorias[0].alturaUsada.toFixed(1),
+      unica: +resMulti.auditorias[0].alturaUsada.toFixed(1) });
+
+  /* ── A RESERVA: PDF sem chave de DACE ──────────────────────────────
+     Se a pessoa pediu "duas etiquetas" e o PDF não tem chave, a
+     etiqueta de postagem CONTINUA com a chave dela. A chave não pode
+     sumir do papel só porque alguém marcou a opção. */
+  const semDace = await E.converter(new Uint8Array(fs.readFileSync(SEM_DACE)), { daceSeparada: true });
+  ok('sem chave de DACE não sai página de DACE',
+    semDace.tipos.every(t => t === 'postagem'), semDace.tipos);
+  ok('sem chave de DACE sai uma página por etiqueta (2)',
+    semDace.totalPaginas === 2, semDace.totalPaginas);
+  const paginasSem = await conferirPdfGerado(new Uint8Array(await semDace.blob.arrayBuffer()));
+  /* Sem chave no PDF, os dois modos têm que dar a MESMA etiqueta: o
+     modo separado não pode encurtar a etiqueta de postagem à toa
+     (o lugar da chave é dela). */
+  const unicaSem = await E.converter(new Uint8Array(fs.readFileSync(SEM_DACE)));
+  const paginasUnicas = await conferirPdfGerado(new Uint8Array(await unicaSem.blob.arrayBuffer()));
+  ok('sem chave de DACE a etiqueta separada é IGUAL à de uma folha só',
+    paginasSem[0].texto === paginasUnicas[0].texto,
+    { separada: paginasSem[0].texto.slice(0, 60), unica: paginasUnicas[0].texto.slice(0, 60) });
+  ok('sem chave de DACE a etiqueta de postagem não encurta',
+    semDace.auditorias[0].alturaUsada === unicaSem.auditorias[0].alturaUsada,
+    { separada: +semDace.auditorias[0].alturaUsada.toFixed(1),
+      unica: +unicaSem.auditorias[0].alturaUsada.toFixed(1) });
+
   console.log('\n── 6. A impressão sai no tamanho exato da etiqueta ──');
 
   /* A rasterização: cada página do PDF gerado vira uma imagem no tamanho
@@ -356,6 +446,12 @@ function QRCodeNode(div, opcoes) {
   ok('a impressão usa a imagem rasterizada da etiqueta (não o PDF)',
     /<img src="'\+p\.png\+/.test(tela));
   ok('a tela guarda os bytes do PDF para a impressão', /pdfBytes=res\.bytes/.test(tela));
+  ok('a tela tem o controle de formato de impressão (uma ou duas etiquetas)',
+    tela.includes('modoUma') && tela.includes('modoDupla'));
+  ok('a tela passa a escolha para o motor',
+    /converter\(dados,\s*\{\s*daceSeparada:/.test(tela));
+  ok('a tela explica as duas opções para quem lê',
+    /postagem \(endereço\)/.test(tela) && /DACE/.test(tela));
 
   console.log('\n' + (fail === 0
     ? `RESULTADO: ${pass} verificações OK, nenhuma falha.`
