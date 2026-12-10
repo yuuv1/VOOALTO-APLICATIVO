@@ -50,6 +50,22 @@
   var LARG_UTIL = W_MM - 2 * MARG;
   var GAP_COLUNAS = 26;               // a partir disto, o texto é outra coluna
 
+  /*
+   * ══ A ETIQUETA "RETRATO" ═════════════════════════════════════════════
+   *
+   * Nem toda etiqueta do Correios vem com TEXTO. Quando o transportador
+   * (ou o sistema dele) entrega o arquivo com o desenho já pronto — o
+   * endereço, os códigos, tudo em VETOR — não existe uma linha de texto
+   * para ler. Aí a etiqueta não pode ser "remontada" (o motor trabalha
+   * lendo o texto e redesenhando), e o jeito certo é REPRODUZIR: a
+   * região da folha é desenhada na folha de 100×150 mm, no mesmo
+   * tamanho e no mesmo lugar.
+   *
+   * O que sai é o que o transportador desenhou — o endereço é o que
+   * estava no papel, e o papel é o que vai para o pacote.
+   */
+  var MARG_RETRATO = 0.5;             // mm: a etiqueta entra quase toda
+
   /* ── utilidades de texto ───────────────────────────────────────────────── */
   function norm(s) {
     return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -185,7 +201,20 @@
         var fn = ol.fnArray[i], args = ol.argsArray[i] || [];
         if (fn === OPS.save) { pilha.push(m.slice()); continue; }
         if (fn === OPS.restore) { m = pilha.pop() || [1, 0, 0, 1, 0, 0]; continue; }
-        if (fn === OPS.transform) { m = multMat(args, m); continue; }
+        /*
+         * A composição das matrizes: no PDF, um "cm" novo entra pela
+         * DIREITA (CTM' = M × CTM), ou seja, ele age no ponto ANTES
+         * da matriz que já estava acumulada. A ordem importa quando
+         * alguma das duas tem escala ou espelho — e é exatamente o
+         * caso das imagens: a do QR e a dos códigos de barras, que
+         * vêm com a escala do desenho.
+         *
+         * Feito ao contrário, a matriz acumulada (0,75 de escala e o
+         * espelho do Y) era aplicada antes da escala da imagem, e a
+         * imagem saía em um lugar absurdo (y = 81327 numa página de
+         * 841) — o QR e os códigos sumiam da etiqueta.
+         */
+        if (fn === OPS.transform) { m = multMat(m, args); continue; }
 
         if (fn === OPS.paintImageXObject || fn === OPS.paintImageMaskXObject ||
             fn === OPS.paintImageXObjectRepeat || fn === OPS.paintImageMaskXObjectRepeat) {
@@ -789,10 +818,17 @@
     return a.y0 < b.y1 + f && a.y1 > b.y0 - f;
   }
 
-  /* Uma etiqueta tem faixa preta larga ou código de barras. */
+  /* Uma etiqueta tem faixa preta larga, código de barras ou imagem de
+     código (o QR e os códigos de barras que o Correios entrega como
+     imagem — é o caso das etiquetas "vetorizadas", em que o desenho
+     inteiro vem pronto e não tem texto nenhum). */
   function temConteudoDeEtiqueta(mapa, m) {
     var temBarra = mapa.barras.some(function (b) { return contidaEm(b, m); });
     if (temBarra) return true;
+    /* Uma imagem dentro do rótulo: o QR, o código de barras, o logo. */
+    if (mapa.imagens && mapa.imagens.some(function (im) {
+      return contidaEm(im, m) && (im.x1 - im.x0) > 4 && (im.y1 - im.y0) > 4;
+    })) return true;
     return mapa.preenchidos.some(function (p) {
       return p.altura >= 3 && p.altura <= 30 &&
              p.largura >= m.largura * 0.25 && contidaEm(p, m);
@@ -1154,6 +1190,30 @@
       if (cd.tipo === 'qr' && !qr) qr = cd;
     });
 
+    /*
+     * A CHAVE DE ACESSO também vem no CÓDIGO DE BARRAS da DACE (o
+     * "CHAVE DE ACESSO D-E") e dentro do QR (a URL da chave). Quando a
+     * etiqueta chega DESENHADA, não há texto nenhum — é do código que
+     * a chave sai, e é ela que dá o valor fiscal da etiqueta.
+     *
+     * A chave são 44 dígitos CONSECUTIVOS: no QR eles estão dentro da
+     * URL ("...qrcode?chDCe=<44 dígitos>&tpAmb=1"), então não dá para
+     * contar os dígitos todos — é preciso achar a sequência.
+     *
+     * Este recurso é SÓ do modo retrato: numa etiqueta COM texto, a
+     * chave vem do texto, e se ela não estiver lá é porque a folha não
+     * tem DACE — não se pode inventar uma a partir do QR (aí a etiqueta
+     * de postagem perderia a reserva de ficar sem chave).
+     */
+    var chaveDoCodigo = '';
+    if (parte.retrato) {
+      codigos.concat(simbolo2d ? [simbolo2d] : []).forEach(function (cd) {
+        if (!cd || !cd.valor || chaveDoCodigo) return;
+        var achado = /(\d{44})/.exec(String(cd.valor));
+        if (achado) chaveDoCodigo = achado[1];
+      });
+    }
+
     /* Os códigos 1D: o de rastreio e o do CEP (8 dígitos). */
     var barras1d = codigos.filter(function (cd) { return cd.tipo === 'barras1d'; });
     var rastreio = null, cep = null;
@@ -1198,7 +1258,7 @@
         destinatarioEndereco: campo('dace.destinatarioEndereco') || '',
         transportadoraCnpj: campo('dace.transportadoraCnpj') || '',
         transportadoraNome: campo('dace.transportadoraNome') || '',
-        chave: est.chaveDce
+        chave: est.chaveDce || chaveDoCodigo
       },
       postal: {
         nf: campo('postal.nf') || '',
@@ -1221,7 +1281,9 @@
         rastreio: rastreio,
         cep: cep
       },
-      imagens: { logo: logo, logoCorreios: logoCorreios }
+      imagens: { logo: logo, logoCorreios: logoCorreios },
+      /* A etiqueta veio só desenhada: ela é reproduzida, não remontada. */
+      retrato: parte.retrato || null
     };
   }
 
@@ -1229,7 +1291,8 @@
    * Extrai as etiquetas da folha. Uma folha pode ter MAIS DE UMA: cada uma
    * vira uma página da etiqueta nova (100×150 mm).
    */
-  function extrairEtiquetas(page, pdfjs) {
+  function extrairEtiquetas(page, pdfjs, opcoes) {
+    opcoes = opcoes || {};
     return analisarPagina(page, pdfjs).then(function (mapa) {
       var partes = separarEtiquetas(mapa);
 
@@ -1260,11 +1323,67 @@
         });
       }
 
-      return classificar(0).then(function () {
+      /*
+       * A ETIQUETA RETRATO: a caixa da folha não tem uma linha de texto
+       * (o desenho veio pronto, em vetor). Aí não há o que ler: a
+       * etiqueta é reproduzida, do tamanho dela.
+       */
+      function renderRetratos() {
+        var alvos = [];
+        partes.forEach(function (parte, i) {
+          if (!parte.moldura) return;
+          if (parte.mapa.segmentos.length) return;            /* tem texto */
+          if (!parte.mapa.imagens.length && !parte.mapa.barras.length) return;
+          alvos.push(i);
+        });
+        if (!alvos.length) return Promise.resolve();
+        var dpi = opcoes.dpi || 203;
+        return alvos.reduce(function (p, i) {
+          return p.then(function () {
+            return renderRegiao(page, partes[i].moldura, dpi).then(function (canvas) {
+              var r = partes[i].moldura;
+              partes[i].retrato = {
+                canvas: canvas,
+                regiao: r,
+                largMm: (r.x1 - r.x0) * PT_MM,
+                altMm: (r.y1 - r.y0) * PT_MM
+              };
+            });
+          });
+        }, Promise.resolve());
+      }
+
+      return classificar(0).then(renderRetratos).then(function () {
         var dados = partes.map(function (parte, i) {
           var meus = candidatos.filter(function (c) { return c.parte === i; });
           return montarDados(parte, meus);
         });
+
+        /*
+         * A DACE AO LADO, RECONHECIDA PELA POSIÇÃO.
+         *
+         * Na folha normal dos Correios, o painel da DACE é texto (o
+         * título "DACE RESUMIDA" é o que o acha). Mas há etiqueta que
+         * chega com tudo desenhado — e aí a DACE é uma CAIXA ao lado da
+         * caixa da postagem, na mesma altura. É essa caixa que é a DACE,
+         * e ela vira a etiqueta seguinte (do tipo 'dace').
+         */
+        for (var i = 0; i < dados.length; i++) {
+          for (var j = 0; j < dados.length; j++) {
+            if (i === j || dados[j].tipoDace) continue;
+            var a = partes[i].moldura, b = partes[j].moldura;
+            if (!a || !b) continue;
+            /* mesma faixa vertical, e a de j à direita da de i */
+            if (Math.abs(a.y0 - b.y0) > 12 || Math.abs(a.y1 - b.y1) > 12) continue;
+            if (b.x0 < a.x1 - 4) continue;
+            if (b.x0 - a.x1 > 80) continue;
+            /* e tem que ser a DACE mesmo: o QR ou a chave de acesso */
+            if (!dados[j].dace.chave && !dados[j].codigos.qr) continue;
+            dados[j].tipoDace = true;
+            dados[j].donoDace = i;
+            break;
+          }
+        }
 
         /* A DACE é do EMBARQUE: se uma etiqueta ficou sem DACE (folha com
            cópias e um painel só), ela herda da etiqueta que tem. */
@@ -1297,6 +1416,27 @@
 
   function montarModelo(dados) {
     var d = dados.dace, p = dados.postal, c = dados.codigos;
+
+    /*
+     * A etiqueta RETRATO: veio só desenhada, então não há texto para
+     * remontar. O modelo carrega a imagem da etiqueta — é ela que vai
+     * para o PDF e para o ZPL, do tamanho que tinha no papel.
+     */
+    if (dados.retrato) {
+      return {
+        retrato: dados.retrato,
+        dace: d,
+        postal: p,
+        codigos: c,
+        destino: [],
+        remetente: [],
+        cabecalho: [],
+        rastreioTexto: c && c.rastreio && c.rastreio.valor
+          ? String(c.rastreio.valor).replace(/\s+/g, '') : '',
+        entrega: '',
+        naoAutorizada: ''
+      };
+    }
 
     /* O endereço do destinatário: as linhas do painel dos Correios são a
        verdade (têm nome, logradouro, bairro e CEP); a DACE confirma. */
@@ -1589,7 +1729,44 @@
     else if (opcoes.midia === 'marca') L.push('^MM');
   }
 
+  /*
+   * O TAMANHO DO RETRATO NA FOLHA: a etiqueta entra no tamanho que ela
+   * tinha no papel (99 mm de largura, no caso das etiquetas do
+   * transportador). Se não couber na folha de 100 mm, ela é encolhida
+   * mantendo a proporção — o que nunca deve acontecer, porque a
+   * proportion original é a do papel.
+   */
+  function tamanhoRetrato(modelo) {
+    var r = modelo.retrato;
+    var larg = r.largMm, alt = r.altMm;
+    var maxLarg = W_MM - 2 * MARG_RETRATO;
+    var maxAlt = H_MM - 2 * MARG_RETRATO;
+    if (larg > maxLarg) { alt = alt * maxLarg / larg; larg = maxLarg; }
+    if (alt > maxAlt) { larg = larg * maxAlt / alt; alt = maxAlt; }
+    return { larg: larg, alt: alt };
+  }
+
+  /* Desenha a etiqueta reproduzida (o caso "veio desenhada"). */
+  function desenharRetrato(doc, modelo, indice) {
+    if (indice > 0) doc.addPage([W_MM, H_MM], 'portrait');
+    var t = tamanhoRetrato(modelo);
+    doc.addImage(modelo.retrato.canvas.toDataURL('image/png'), 'PNG',
+                 MARG_RETRATO, MARG_RETRATO, t.larg, t.alt);
+    return {
+      auditoria: {
+        blocos: [{ tipo: 'retrato', largura: t.larg, altura: t.alt }],
+        gerados: [],
+        alturaUsada: t.alt,
+        alturaDisponivel: H_MM - 2 * MARG,
+        cabe: true,
+        retrato: true
+      }
+    };
+  }
+
   function desenhar(doc, modelo, opcoes, indice) {
+    /* A etiqueta veio desenhada: ela é reproduzida, não remontada. */
+    if (modelo && modelo.retrato) return desenharRetrato(doc, modelo, indice);
     /* `opcoes.gerarBarras` e `opcoes.gerarQr` existem para o teste rodar no
        Node (lá não há canvas): o motor de produção usa os de verdade.
        `indice` é a página: 0 é a primeira (o jsPDF já tem uma), as outras
@@ -1844,6 +2021,8 @@
    * que parece defeito) ou o texto saía pequeno demais.
    */
   function desenharDace(doc, modelo, opcoes, indice) {
+    /* A DACE veio desenhada (a caixa ao lado): ela é reproduzida. */
+    if (modelo && modelo.retrato) return desenharRetrato(doc, modelo, indice);
     opcoes = opcoes || {};
     if (indice > 0) doc.addPage([W_MM, H_MM], 'portrait');
     var mkQr = opcoes.gerarQr || gerarQr;
@@ -2142,6 +2321,19 @@
     function dots(mm) { return Math.round(mm * DPI / 25.4); }
     var L = [];
     cabecalhoZpl(L, dots, opcoes);
+
+    /* A etiqueta veio desenhada: vai como um campo gráfico, do mesmo
+       tamanho e no mesmo lugar. */
+    if (modelo && modelo.retrato) {
+      var t = tamanhoRetrato(modelo);
+      var g = graficoZpl(modelo.retrato.canvas, dots(t.larg), dots(t.alt));
+      if (g) {
+        L.push('^FO' + dots(MARG_RETRATO) + ',' + dots(MARG_RETRATO) +
+               '^GFA,' + g.total + ',' + g.total + ',' + g.porLinha + ',' + g.hex + '^FS');
+      }
+      L.push('^XZ');
+      return L.join('\n');
+    }
 
     var M = MARG;
     var util = LARG_UTIL;
@@ -2446,6 +2638,18 @@
     var L = [];
     cabecalhoZpl(L, dots, opcoes);
 
+    /* A DACE veio desenhada: vai como um campo gráfico. */
+    if (modelo && modelo.retrato) {
+      var t = tamanhoRetrato(modelo);
+      var g = graficoZpl(modelo.retrato.canvas, dots(t.larg), dots(t.alt));
+      if (g) {
+        L.push('^FO' + dots(MARG_RETRATO) + ',' + dots(MARG_RETRATO) +
+               '^GFA,' + g.total + ',' + g.total + ',' + g.porLinha + ',' + g.hex + '^FS');
+      }
+      L.push('^XZ');
+      return L.join('\n');
+    }
+
     var M = MARG;
     var util = LARG_UTIL;
     var d = modelo.dace || {};
@@ -2634,7 +2838,9 @@
         function pegarPagina(i, acumuladas) {
           if (i > pdf.numPages) return Promise.resolve(acumuladas);
           return pdf.getPage(i).then(function (page) {
-            return extrairEtiquetas(page, pdfjs).then(function (lista) {
+            return extrairEtiquetas(page, pdfjs, {
+              dpi: (opcoes.zpl || {}).dpi || 203
+            }).then(function (lista) {
               lista.forEach(function (d) { d.pagina = i; });
               return pegarPagina(i + 1, acumuladas.concat(lista));
             });
@@ -2669,11 +2875,18 @@
            */
           var paginas = [];
           lista.forEach(function (dados) {
-            if (!dados.codigos.simbolo2d && !dados.codigos.rastreio) return;
+            /* A DACE que veio desenhada ao lado (caixa separada): ela é
+               uma etiqueta por si — sempre, nos dois modos. */
+            if (dados.tipoDace) {
+              paginas.push({ dados: dados, tipo: 'dace', temDaceSeparada: false });
+              return;
+            }
+            if (!dados.codigos.simbolo2d && !dados.codigos.rastreio &&
+                !dados.retrato) return;
             /* A chave da DACE só sai da etiqueta de postagem se houver uma
                etiqueta da DACE para receber ela. Sem chave no PDF, a
                postagem continua com a chave dela (nada se perde). */
-            var temDaceSeparada = daceSeparada && !!dados.dace.chave;
+            var temDaceSeparada = daceSeparada && !!dados.dace.chave && !dados.retrato;
             paginas.push({ dados: dados, tipo: 'postagem', temDaceSeparada: temDaceSeparada });
             if (temDaceSeparada) {
               paginas.push({ dados: dados, tipo: 'dace' });
@@ -2728,7 +2941,11 @@
               /* Quantas etiquetas do PDF de entrada foram lidas (o número
                  de PÁGINAS é o dobro quando a DACE vai separada). */
               total: lista.filter(function (d) {
-                return d.codigos.simbolo2d || d.codigos.rastreio;
+                /* A etiqueta desenhada (retrato) conta mesmo sem código
+                   lido: o que vale é quantas etiquetas entraram. A DACE
+                   desenhada ao lado NÃO conta — ela é parte da etiqueta. */
+                if (d.tipoDace) return false;
+                return !!(d.codigos.simbolo2d || d.codigos.rastreio || d.retrato);
               }).length,
               totalPaginas: validos.length
             };

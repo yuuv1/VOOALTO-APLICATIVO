@@ -1,3 +1,94 @@
+## V10.25.2 — Postagem: a etiqueta que chega só desenhada agora sai igual ao papel (2026-12-09)
+
+**O que aconteceu:** a etiqueta dos Correios nem sempre vem com **texto**.
+Quando o transportador entrega o arquivo com o desenho já pronto (o
+endereço, a chave e os códigos em vetor), não existe uma linha de texto
+para ler — e o motor, que trabalha lendo o texto e redesenhando, **recusava
+o arquivo**.
+
+Agora essa etiqueta é **reproduzida**: a região da folha é desenhada na
+folha de 100×150 mm, no mesmo tamanho e no mesmo lugar. O que sai é o que
+o transportador desenhou — o papel vai para o pacote como veio.
+
+### 1. O modo retrato
+
+Uma caixa da folha **sem nenhum texto**, mas com desenho (imagens ou
+códigos), é tratada como etiqueta:
+
+- o motor **rasteriza a região** da folha (203 dpi, a resolução da ZD220);
+- o **PDF** recebe essa imagem no tamanho original (99 mm de largura, os
+  136,5 mm do papel);
+- o **ZPL** recebe o mesmo desenho como campo gráfico `^GFA` — 792×1091
+  pontos, 108009 bytes, exatamente o bitmap da etiqueta.
+
+O `^GFA` foi conferido **lido de volta**: o hexadecimal que vai para a
+impressora, decodificado, dá a etiqueta desenhada — não um campo em
+branco nem um borrão.
+
+### 2. A DACE desenhada ao lado
+
+Na folha normal a DACE é achada pelo **título** ("DACE RESUMIDA"). Na
+folha desenhada não há título: a DACE é a **caixa ao lado** da caixa da
+postagem, na mesma altura. É essa caixa que vira a etiqueta seguinte (do
+tipo `dace`), e ela sai como página própria — igual à DACE separada de
+antes.
+
+### 3. A chave de acesso sai do código
+
+Sem texto, a chave de 44 dígitos vem do **QR** (dentro da URL
+`...qrcode?chDCe=<44 dígitos>&tpAmb=1`) ou do **código de barras** da
+DACE. A chave é a informação fiscal da etiqueta — sem ela a postagem
+perdia o valor.
+
+> Esse recurso é **só do modo retrato**. Numa etiqueta com texto, a chave
+> continua vindo do texto: se ela não estiver lá, é porque a folha não tem
+> DACE, e não se inventa uma a partir do QR (aí a etiqueta de postagem
+> perderia a reserva de ficar sem chave).
+
+### 4. Bug corrigido: as imagens saíam no lugar errado
+
+A composição das matrizes do PDF estava **invertida**. No PDF, um `cm`
+novo entra pela **direita** (`CTM' = M × CTM`) — ou seja, ele age no
+ponto *antes* da matriz já acumulada. Feito ao contrário, a escala e o
+espelho do desenho (`0,75 0 0 -0,75 0 841,92 cm`) eram aplicados antes da
+escala da imagem, e o QR e os códigos saíam em um lugar absurdo (y = 81327
+numa página de 841). Era esse o defeito que impedia a etiqueta desenhada
+de ser lida.
+
+### O que NÃO mudou
+
+O modo padrão, os códigos, as margens, a resolução (203/300 dpi), a
+inversão de 180°, a DACE separada e o caminho da Zebra: **nada**. A prova
+de não-regressão do modo padrão continua verde (10 verificações) e a
+etiqueta com texto continua saindo **remontada a partir do texto** —
+com nome, endereço e chave.
+
+### As provas
+
+| suíte | verificações |
+|---|---|
+| etiqueta com texto (a de sempre) | 58 OK |
+| multi/separada | 83 OK |
+| **modo retrato (nova)** | **57 OK** |
+| Zebra | 63 OK |
+| navegador (harness) | 50 OK |
+| não-regressão do modo padrão | 10 OK |
+
+A amostra do modo retrato (`samples/exemplo_desenhado.pdf`) é
+**sintética** — feita pelo `tools/gerar_exemplo_desenhado.py`, sem nenhum
+dado de cliente no repositório.
+
+### Como conferir no papel
+
+1. Abra a etiqueta dos Correios que vem **só desenhada**.
+2. A tela deve mostrar **duas** páginas: a postagem e a DACE.
+3. O ZPL sai como `^GFA` (o desenho vai como bitmap) e cabe na folha de
+   100×150 mm.
+4. Na ZD220, a etiqueta tem que sair **do mesmo tamanho do papel** — 99 mm
+   de largura, não encolhida nem centralizada.
+
+---
+
 ## V10.25.1 — Zebra: a conexão agora é pela interface certa, e o erro diz o que fazer (2026-12-09)
 
 **O que aconteceu:** a V10.25.0 foi publicada, a pessoa testou na ZD220

@@ -406,6 +406,24 @@ h1{font-size:18px;margin-bottom:4px}
     var body=$('leituraBody');
     body.innerHTML='';
     var d=m.dace,p=m.postal;
+
+    /* A etiqueta VEIO DESENHADA (sem texto): ela é reproduzida, não
+       remontada. Não há campo para mostrar — e é melhor dizer isso do
+       que mostrar uma lista de "—" que parece falha de leitura. */
+    if(m.retrato){
+      body.appendChild(linha('Etiqueta', 'veio só desenhada (sem texto)'));
+      body.appendChild(linha('Como sai', 'reproduzida como no papel, ' +
+        m.retrato.largMm.toFixed(1)+' × '+m.retrato.altMm.toFixed(1)+' mm'));
+      body.appendChild(linha('Chave de acesso', d.chave||'—'));
+      body.appendChild(linha('Rastreio', m.rastreioTexto||'—'));
+      var tagsR=$('tags');
+      tagsR.innerHTML='';
+      tagR(tagsR,'Reproduzida do desenho','ok');
+      if(d.chave) tagR(tagsR,'Chave lida do código','ok');
+      $('leitura').classList.add('show');
+      return;
+    }
+
     body.appendChild(linha('DACE', 'Nº '+(d.num||'—')+' · SÉRIE '+(d.serie||'—')));
     body.appendChild(linha('Emissão / protocolo', (d.emissao||'—')+' · '+(d.protocolo||'—')));
     body.appendChild(linha('Chave de acesso', d.chave||'—'));
@@ -430,6 +448,14 @@ h1{font-size:18px;margin-bottom:4px}
     if(m.codigos.qr) tag('QR lido','ok');
     else tag('QR não encontrado','aviso');
     $('leitura').classList.add('show');
+  }
+
+  /* Mesma etiqueta, sem função dentro da função (o retrato sai antes). */
+  function tagR(pai,txt,classe){
+    var s=document.createElement('span');
+    s.className='tag '+(classe||'info');
+    s.textContent=txt;
+    pai.appendChild(s);
   }
 
   /* ── gerar ───────────────────────────────────────────────────────────── */
@@ -473,9 +499,13 @@ h1{font-size:18px;margin-bottom:4px}
            são duas folhas por etiqueta (postagem + DACE). */
         var paginas=res.totalPaginas||res.total||1;
         var temDace=res.tipos && res.tipos.indexOf('dace')>=0;
+        /* A etiqueta veio desenhada: ela sai reproduzida, e é bom dizer
+           isso — o papel vai para o pacote como o transportador mandou. */
+        var retrato=res.auditoria && res.auditoria.retrato;
         status.innerHTML='✓ <b>'+paginas+'</b> '+(paginas===1?'página':'páginas')+
           ' de 100×150 mm'+(temDace?' (postagem + DACE)':'')+
-          ' · <b>'+(res.total||paginas)+'</b> '+(res.total===1?'etiqueta':'etiquetas');
+          ' · <b>'+(res.total||paginas)+'</b> '+(res.total===1?'etiqueta':'etiquetas')+
+          (retrato?' · reproduzida do desenho':'');
         /* Se a pessoa pediu DUAS etiquetas mas o PDF não tem chave de
            DACE, ela precisa saber que saiu só a de postagem — senão
            acha que a DACE se perdeu. */
@@ -484,7 +514,9 @@ h1{font-size:18px;margin-bottom:4px}
           $('depsWarn').style.display='block';
         }
         var a=res.auditoria;
-        $('medida').textContent='Conteúdo: '+a.alturaUsada.toFixed(1)+' mm de '+a.alturaDisponivel.toFixed(1)+' mm úteis.';
+        $('medida').textContent=retrato
+          ? 'Etiqueta reproduzida do desenho: '+a.alturaUsada.toFixed(1)+' × '+a.blocos[0].largura.toFixed(1)+' mm, do tamanho do papel.'
+          : 'Conteúdo: '+a.alturaUsada.toFixed(1)+' mm de '+a.alturaDisponivel.toFixed(1)+' mm úteis.';
         toast((temDace?'Etiquetas':'Etiqueta')+' 100×150 gerada'+(temDace?' com a DACE separada':'')+' com sucesso.','ok');
         autoZebra(res);
       }).catch(function(e){
