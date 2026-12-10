@@ -90,6 +90,20 @@ h1{font-size:18px;margin-bottom:4px}
 .warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .warn b{color:var(--text)}
 
+/* a impressora */
+.zebra{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.5)}
+.zebra-t{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.zebra-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zebra-st{font-size:12px;color:var(--muted)}
+.zebra-st.ok{color:#15803d}
+.zebra-st.err{color:#b91c1c}
+.zebra-opcoes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.zebra-o{display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer}
+.zebra-o input{margin:0;accent-color:var(--ro)}
+.zebra-r{color:var(--muted)}
+.zebra-o select{font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text)}
+.zebra-d{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:9px}
+
 /* escolha do formato de impressão */
 .modo{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.5)}
 .modo-t{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
@@ -195,6 +209,48 @@ h1{font-size:18px;margin-bottom:4px}
         <span style="color:var(--muted);font-size:12px" id="medida"></span>
       </div>
     </div>
+
+    <!--
+      ══ A IMPRESSORA ══════════════════════════════════════════════════
+      O ZPL é a linguagem da própria Zebra: cada comando diz ONDE cada
+      coisa é desenhada, em pontos. Por isso ele sai do tamanho certo e
+      na orientação certa — o que não acontece com o PDF (aberto no
+      Zebra Designer, ele sai pequeno e deitado).
+
+      Aqui a etiqueta é mandada DIRETO para a impressora: sem driver, sem
+      janela de impressão, sem escala adivinhada.
+    -->
+    <div class="zebra" id="zebra">
+      <div class="zebra-t">🖨️ Zebra</div>
+      <div class="zebra-linha">
+        <button class="btn btn-sec" id="btnConectar" onclick="conectarZebra()">🔌 Conectar a Zebra</button>
+        <button class="btn btn-sec" id="btnTesteZebra" onclick="testeZebra()">📏 Etiqueta de teste</button>
+        <button class="btn btn-primary" id="btnEnviarZebra" onclick="enviarZebra()" disabled>📤 Enviar para a Zebra</button>
+        <span class="zebra-st" id="zebraStatus">Não conectada</span>
+      </div>
+      <div class="zebra-opcoes">
+        <label class="zebra-o">
+          <input type="checkbox" id="zebraAuto">
+          <span>Imprimir na Zebra assim que gerar</span>
+        </label>
+        <label class="zebra-o">
+          <input type="checkbox" id="zebraInverter">
+          <span>Inverter 180° (bobina montada de cabeça pra baixo)</span>
+        </label>
+        <label class="zebra-o">
+          <span class="zebra-r">Resolução</span>
+          <select id="zebraDpi">
+            <option value="203" selected>203 dpi (ZD220 / ZD420)</option>
+            <option value="300">300 dpi (ZD621 / ZD420 300)</option>
+          </select>
+        </label>
+      </div>
+      <div class="zebra-d" id="zebraAjuda">
+        Conecte uma vez: o navegador pergunta qual é a impressora e pronto.
+        Da próxima vez é só soltar o PDF que a etiqueta sai na Zebra, do
+        tamanho certo (100×150 mm) e no ângulo certo.
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -209,6 +265,20 @@ h1{font-size:18px;margin-bottom:4px}
         <li><b>Validação final:</b> os códigos gerados são lidos de novo e comparados com os do original. Se um divergir, o arquivo não é entregue.</li>
       </ol>
       <div class="warn"><b>Tudo no navegador:</b> a conversão roda localmente na página, sem Python e sem internet.</div>
+
+      <h3 style="margin:16px 0 6px;font-size:14px">🖨️ Imprimir na Zebra (ZD220, 4", 203 dpi)</h3>
+      <ol>
+        <li>Abra o painel <b>Zebra</b> e clique em <b>Conectar a Zebra</b>. O navegador pergunta qual é a impressora — só na primeira vez.</li>
+        <li>Marque <b>Imprimir na Zebra assim que gerar</b>. Daí em diante é só soltar o PDF dos Correios: a etiqueta sai sozinha, do tamanho certo (100×150 mm) e no ângulo certo.</li>
+        <li>Se a etiqueta sair deitada, marque <b>Inverter 180°</b>. Se sair pequena, a resolução está errada — troque para <b>300 dpi</b>.</li>
+      </ol>
+      <div class="warn">
+        <b>Não abra o PDF no Zebra Designer para imprimir.</b> O Zebra Designer redesenha o PDF e a etiqueta sai pequena e deitada — é o defeito mais comum.
+        O <b>ZPL</b> é a linguagem nativa da Zebra: cada comando diz onde cada coisa é desenhada, em pontos, e não há escala a adivinhar.
+      </div>
+      <div class="warn">
+        <b>Despacho com duas etiquetas:</b> em <b>Como imprimir</b>, escolha <b>Duas etiquetas</b>. Sai uma folha de postagem (endereço e códigos) e uma folha da DACE (chave de acesso e QR) — uma e uma, para o pacote.
+      </div>
     </div>
   </div>
 
@@ -229,6 +299,7 @@ h1{font-size:18px;margin-bottom:4px}
     }
   </script>
   <script src="etiqueta_engine.js"></script>
+  <script src="zebra.js"></script>
   <script>
 (function(){
   "use strict";
@@ -364,7 +435,8 @@ h1{font-size:18px;margin-bottom:4px}
         toast('Motor da etiqueta não carregou.','err');return;
       }
       var daceSeparada = $('modoDupla') && $('modoDupla').checked;
-      window.EtiquetaEngine.converter(dados, { daceSeparada: daceSeparada }).then(function(res){
+      var zplOpts = (typeof opcoesZebra === 'function') ? opcoesZebra() : {};
+      window.EtiquetaEngine.converter(dados, { daceSeparada: daceSeparada, zpl: zplOpts }).then(function(res){
         btn.disabled=false;
         var blob=res.blob;
         pdfBytes=res.bytes||null;
@@ -373,10 +445,13 @@ h1{font-size:18px;margin-bottom:4px}
         $('previewFrame').src=previewUrl;
         $('btnBaixar').href=previewUrl;
         if(zplUrl){URL.revokeObjectURL(zplUrl);}
+        zplAtual=res.zpl||'';
         zplUrl=URL.createObjectURL(new Blob([res.zpl],{type:'text/plain'}));
         $('btnZpl').href=zplUrl;
         $('preview').classList.add('show');
         mostrarLeitura(res.modelo);
+        var bz=$('btnEnviarZebra');
+        if(bz) bz.disabled=!zplAtual;
         /* Quantas páginas saíram e do que elas são: com a DACE separada,
            são duas folhas por etiqueta (postagem + DACE). */
         var paginas=res.totalPaginas||res.total||1;
@@ -394,6 +469,7 @@ h1{font-size:18px;margin-bottom:4px}
         var a=res.auditoria;
         $('medida').textContent='Conteúdo: '+a.alturaUsada.toFixed(1)+' mm de '+a.alturaDisponivel.toFixed(1)+' mm úteis.';
         toast((temDace?'Etiquetas':'Etiqueta')+' 100×150 gerada'+(temDace?' com a DACE separada':'')+' com sucesso.','ok');
+        autoZebra(res);
       }).catch(function(e){
         btn.disabled=false;status.textContent='';
         var msg=(e&&e.message)?e.message:'Não foi possível converter este PDF.';
@@ -503,6 +579,114 @@ h1{font-size:18px;margin-bottom:4px}
     });
   }
 
+  /* ══ A ZEBRA ═══════════════════════════════════════════════════════
+   *
+   * O ZPL vai DIRETO para a impressora. Sem PDF, sem Zebra Designer,
+   * sem escala adivinhada: a etiqueta sai do tamanho certo e no ângulo
+   * certo.
+   */
+  var zplAtual='';
+
+  function opcoesZebra(){
+    return {
+      dpi: parseInt(($('zebraDpi')&&$('zebraDpi').value)||'203',10),
+      inverter: !!(($('zebraInverter')&&$('zebraInverter').checked)),
+      velocidade: 4,
+      escuridao: 10
+    };
+  }
+
+  function statusZebra(txt, classe){
+    var el=$('zebraStatus');
+    if(!el)return;
+    el.textContent=txt;
+    el.className='zebra-st'+(classe?' '+classe:'');
+  }
+
+  async function conectarZebra(){
+    if(!window.Zebra){
+      statusZebra('O módulo da Zebra não carregou.','err');
+      return;
+    }
+    var suporte=window.Zebra.suporte();
+    if(!suporte.usb && !suporte.serial){
+      statusZebra('Este navegador não conecta na Zebra (use Chrome ou Edge).','err');
+      $('zebraAjuda').textContent='Sem WebUSB/Web Serial não dá para mandar direto. '+
+        'Aí o caminho é: baixe o ZPL e envie pelo Zebra Setup Utilities.';
+      return;
+    }
+    statusZebra('Conectando…');
+    var r=await window.Zebra.conectar();
+    if(!r.ok){
+      statusZebra('Não conectou: '+r.erro,'err');
+      return;
+    }
+    statusZebra('Conectada: '+r.nome,'ok');
+    $('btnEnviarZebra').disabled=!zplAtual;
+    $('zebraAjuda').textContent='Conectada em '+(r.modo==='usb'?'USB':'porta serial')+
+      '. Agora é só soltar o PDF e clicar em "Enviar para a Zebra" — ou marcar '+
+      '"Imprimir na Zebra assim que gerar".';
+  }
+
+  async function enviarZebra(){
+    if(!zplAtual){ statusZebra('Gere a etiqueta primeiro.','err'); return; }
+    var btn=$('btnEnviarZebra');
+    if(btn) btn.disabled=true;
+    statusZebra('Enviando…');
+    try{
+      var n=await window.Zebra.enviar(zplAtual);
+      statusZebra('Enviado ('+n+' bytes). Confira a etiqueta na impressora.','ok');
+    }catch(e){
+      statusZebra('Falha: '+(e&&e.message?e.message:'erro ao enviar'),'err');
+    }finally{
+      if(btn) btn.disabled=!zplAtual;
+    }
+  }
+
+  async function testeZebra(){
+    if(!window.Zebra){ statusZebra('O módulo da Zebra não carregou.','err'); return; }
+    var btn=$('btnTesteZebra');
+    if(btn) btn.disabled=true;
+    statusZebra('Enviando a etiqueta de teste…');
+    try{
+      if(!window.Zebra.estado().conectado){
+        var r=await window.Zebra.conectar();
+        if(!r.ok){ statusZebra('Não conectou: '+r.erro,'err'); return; }
+        statusZebra('Conectada: '+r.nome,'ok');
+        $('btnEnviarZebra').disabled=!zplAtual;
+      }
+      await window.Zebra.enviar(window.Zebra.teste(opcoesZebra()));
+      statusZebra('Teste enviado. A borda tem de sair inteira e "CIMA" no alto.','ok');
+    }catch(e){
+      statusZebra('Falha: '+(e&&e.message?e.message:'erro ao enviar'),'err');
+    }finally{
+      if(btn) btn.disabled=false;
+    }
+  }
+
+  /* Quando a etiqueta é gerada e a opção está marcada, ela vai para a
+     Zebra sozinha — é o "só jogar o arquivo e imprimir". */
+  async function autoZebra(res){
+    if(!($('zebraAuto')&&$('zebraAuto').checked)) return;
+    if(!window.Zebra) return;
+    var st=window.Zebra.estado();
+    if(!st.conectado){
+      var r=await window.Zebra.conectarSeAutorizado();
+      if(!r.ok){
+        statusZebra('Conecte a Zebra para imprimir automaticamente.','err');
+        return;
+      }
+      statusZebra('Conectada: '+r.nome,'ok');
+      $('btnEnviarZebra').disabled=!zplAtual;
+    }
+    try{
+      await window.Zebra.enviar(res.zpl||zplAtual);
+      statusZebra('Enviada para a Zebra ('+(res.totalPaginas||1)+' etiqueta(s)).','ok');
+    }catch(e){
+      statusZebra('Falha no envio: '+(e&&e.message?e.message:'erro'),'err');
+    }
+  }
+
   /* A ajuda do controle acompanha a escolha: o que o modo faz. */
   (function(){
     var ajuda={
@@ -521,6 +705,9 @@ h1{font-size:18px;margin-bottom:4px}
 
   window.gerar=gerar;
   window.imprimir=imprimir;
+  window.conectarZebra=conectarZebra;
+  window.enviarZebra=enviarZebra;
+  window.testeZebra=testeZebra;
 })();
   </script>
 </body>

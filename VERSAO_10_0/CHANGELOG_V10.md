@@ -1,3 +1,104 @@
+## V10.25.0 — Zebra: a etiqueta sai do tamanho e do ângulo certos, e dá para imprimir sozinho (2026-12-09)
+
+**O pedido:** *"dessa forma passa pra fazer despachos sem problemas? e é
+possível automatizar de só jogar e ele imprimir de maneira correta na
+zebra? ele imprime e tal mas fica totalmente errado na impressão — fica
+pequeno e no ângulo errado"*.
+
+A ZD220 é 4 polegadas, 203 dpi — a bobina de 100×150 mm cabe
+perfeitamente. O que estava errado era o **caminho**.
+
+### 1. Por que a etiqueta saía pequena e deitada
+
+O PDF dos Correios aberto no **Zebra Designer** é *redesenhado* por ele:
+o Designer precisa saber a escala, a resolução e a posição do conteúdo na
+folha, e adivinhar isso dá etiqueta pequena e deitada. Quem imprime pelo
+navegador (Ctrl+P) cai no mesmo problema — o navegador também escala.
+
+O **ZPL** não tem esse problema: é a linguagem **nativa** da Zebra. Cada
+comando diz exatamente onde cada coisa é desenhada, **em pontos**. Não há
+escala a adivinhar nem ângulo a adivinhar.
+
+### 2. O ZPL agora sai do mesmo tamanho que o PDF
+
+O ZPL tinha dois defeitos que se somavam ao do caminho errado:
+
+- a etiqueta de postagem ocupava só **110 mm** dos 150 mm da folha
+  (faltava 40 mm no rodapé) — ela saía "pequena" de verdade;
+- o bloco da chave media 24 mm no ZPL e 19,5 mm no PDF: os dois formatos
+  usavam contas diferentes e iam saindo diferentes.
+
+Agora a **medição dos blocos é uma só**, compartilhada entre o PDF e o ZPL
+(`medirPostagem`). O mesmo desenho, a mesma altura, o mesmo lugar. As
+provas:
+
+| | PDF | ZPL |
+|---|---|---|
+| uma etiqueta | 128,9 mm | **129,3 mm** |
+| postagem (DACE separada) | 134,2 mm | **134,5 mm** |
+| DACE (DACE separada) | 142,5 mm | **141,3 mm** |
+
+O PDF **não mudou** — a prova de não-regressão (`tools/conferir_regressao_dace.js`)
+compara o PDF com o do commit anterior: mesmas páginas, mesmo texto nas
+mesmas posições, mesmos desenhos.
+
+### 3. O cabeçalho do ZPL ficou completo
+
+Cada comando que muda o resultado agora está explícito:
+
+```
+^CI28      UTF-8 (os acentos do endereço)
+^PW799     largura de impressão: 100 mm em 203 dpi
+^LL1199    comprimento da etiqueta: 150 mm
+^LH0,0     a origem (0,0) é o canto superior esquerdo
+^LS0       sem deslocamento
+^PON       orientação normal  (^POI = invertida, 180°)
+^PQ1       uma cópia
+^PR4       velocidade (4 ips = 102 mm/s, o padrão da ZD220)
+^MD10      escurecimento
+^CF0       fonte padrão escalável
+```
+
+O antigo `^M N` não é um comando do ZPL II — a impressora o ignorava.
+Tirou.
+
+### 4. Automatizar: soltar o arquivo e a etiqueta sai
+
+A tela da Postagem ganhou o painel **🖨️ Zebra**:
+
+- **Conectar a Zebra** — o navegador abre a lista de impressoras. É só
+  na primeira vez; depois disso a permissão fica guardada;
+- **Enviar para a Zebra** — o ZPL vai **cru** para a impressora: sem PDF,
+  sem Zebra Designer, sem janela de impressão, sem driver instalado;
+- **Imprimir na Zebra assim que gerar** — marca e pronto: é só soltar o
+  PDF dos Correios que a etiqueta sai sozinha;
+- **Etiqueta de teste** — uma folha com a borda da etiqueta, a palavra
+  "CIMA" e uma régua de 20 mm. Em 5 segundos dá para conferir se a
+  etiqueta saiu do tamanho certo e na orientação certa;
+- **Inverter 180°** — para quando a bobina está montada de cabeça pra
+  baixo;
+- **Resolução** — 203 dpi (ZD220/ZD420) ou 300 dpi (ZD621/ZD420 300).
+
+Duas portas, e as duas são tentadas: **WebUSB** (não precisa de driver) e
+**Web Serial** (a porta COM da Zebra). As duas existem no Chrome e no
+Edge; no Firefox e no Safari não existem — aí o caminho é baixar o ZPL e
+mandar pelo Zebra Setup Utilities.
+
+### 5. Despacho com duas etiquetas
+
+Em **Como imprimir → Duas etiquetas** saem duas folhas por etiqueta: a de
+postagem (endereço e códigos) e a da DACE (chave de acesso e QR). Uma e
+uma, para o pacote — é o que o Correios pede.
+
+### Provas
+
+- `tests/test_etiqueta_zebra_v10.js` — **44 verificações** novas: o
+  cabeçalho do ZPL, a igualdade de altura com o PDF, a resolução, a
+  inversão, o painel da tela e o envio pela USB e pela porta serial (com
+  as peças da Zebra falsificadas);
+- harness de navegador: **52 verificações** (era 39);
+- **1897 verificações JS** e **18 testes Python** verdes.
+
 ## V10.24.0 — Postagem: a DACE pode sair em etiqueta separada (2026-12-09)
 
 **O pedido:** *"tem como gerar 2 etiquetas em páginas separadas? uma com a

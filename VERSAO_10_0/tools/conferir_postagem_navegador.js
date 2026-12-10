@@ -251,6 +251,31 @@ function ok(nome, cond, det) {
   for (let i = 0; i < 80 && !d.getElementById('preview').classList.contains('show'); i++) await wait(250);
   await wait(800);
 
+  console.log('\n── 4c. O painel da Zebra ──');
+  /* A Zebra é o caminho de impressão de verdade: o ZPL vai direto para
+     a impressora, sem PDF e sem escala adivinhada. */
+  ok('a tela carrega o módulo da Zebra', !!w.Zebra);
+  ok('o painel tem o botão de conectar', !!d.getElementById('btnConectar'));
+  ok('o painel tem o botão de enviar', !!d.getElementById('btnEnviarZebra'));
+  ok('o painel tem a etiqueta de teste', !!d.getElementById('btnTesteZebra'));
+  ok('o painel tem a opção de imprimir ao gerar', !!d.getElementById('zebraAuto'));
+  ok('o painel tem a opção de inverter 180°', !!d.getElementById('zebraInverter'));
+  ok('o painel tem a escolha da resolução',
+    !!d.getElementById('zebraDpi') && d.getElementById('zebraDpi').value === '203');
+  ok('o módulo sabe dizer o que o navegador suporta',
+    w.Zebra && w.Zebra.suporte && typeof w.Zebra.suporte().usb === 'boolean',
+    w.Zebra ? w.Zebra.suporte() : null);
+  ok('a etiqueta de teste do módulo é um ZPL válido',
+    /^\^XA[\s\S]*\^XZ$/.test(w.Zebra.teste({})));
+  ok('o ZPL da etiqueta de teste tem 100×150 mm',
+    w.Zebra.teste({}).includes('^PW799') && w.Zebra.teste({}).includes('^LL1199'));
+  /* Sem WebUSB no jsdom: o botão tem que explicar, não quebrar. */
+  w.conectarZebra();
+  await wait(300);
+  ok('sem WebUSB a tela avisa em vez de quebrar',
+    /não tem WebUSB|não conecta/i.test(d.getElementById('zebraStatus').textContent),
+    d.getElementById('zebraStatus').textContent.trim());
+
   console.log('\n── 5. A etiqueta cabe em 100×150 mm ──');
   ok('a tela mostra a medida do conteúdo', /mm/.test(d.getElementById('medida').textContent),
     d.getElementById('medida').textContent);

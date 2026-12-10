@@ -1425,6 +1425,170 @@
    * Desenha a etiqueta. Devolve {doc, auditoria}.
    * A auditoria diz o que foi gerado (para a validação e para a tela).
    */
+  /*
+   * ══ A MEDIÇÃO DA ETIQUETA ══════════════════════════════════════════
+   *
+   * O PDF e o ZPL precisam ocupar a MESMA folha, com o conteúdo no
+   * MESMO lugar: quem imprime na Zebra compara os dois, e uma etiqueta
+   * que no PDF acaba em 130 mm e no ZPL em 110 mm é uma etiqueta
+   * "pequena" — foi exatamente esse o defeito relatado na Zebra.
+   *
+   * Por isso a medição mora aqui, uma vez só, e os dois formatos usam
+   * o resultado. Mudou a etiqueta, mudou nos dois.
+   *
+   *   opcoes.comChave    false quando a chave e o QR vão para a etiqueta
+   *                      da DACE (aí sobra espaço e ele é aproveitado)
+   *   opcoes.tamQr       tamanho do QR, em mm (o PDF e o ZPL têm o seu)
+   *   opcoes.larguraDe   mede o texto (o PDF tem o jsPDF; o ZPL estima)
+   */
+  function medirPostagem(modelo, opcoes) {
+    opcoes = opcoes || {};
+    var comChave = opcoes.comChave !== false;
+    var tamQr = opcoes.tamQr || 17.5;
+    var destino = modelo.destino || [];
+    var remetente = modelo.remetente || [];
+
+    /* O corpo do texto: encolhe até caber na largura (o texto cortado
+       pela térmica é texto perdido). */
+    function ajustarCorpo(linhas, larg, tamMax, tamMin) {
+      if (!linhas.length || !opcoes.larguraDe) return tamMax;
+      var tam = tamMax;
+      while (tam >= tamMin) {
+        var cabe = true;
+        for (var i = 0; i < linhas.length; i++) {
+          if (opcoes.larguraDe(linhas[i], tam) > larg) { cabe = false; break; }
+        }
+        if (cabe) return tam;
+        tam -= 0.25;
+      }
+      return tamMin;
+    }
+    var tamDestino = ajustarCorpo(destino, LARG_UTIL, 8.6, 5.8);
+    var tamRemetente = ajustarCorpo(remetente, LARG_UTIL, 7.6, 5.6);
+
+    var ALT_FAIXA = 4.6;
+    var LEAD = 3.6;
+    var hCabecalho = Math.max(14.5, (modelo.cabecalho || []).length * 3.2 + 3.0);
+    var hSimbolo = 24.0;
+    var hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
+    var hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
+    var hFaixas = 0;
+    if (modelo.entrega) hFaixas += ALT_FAIXA;
+    if (modelo.naoAutorizada) hFaixas += 4.6;
+    if (hFaixas) hFaixas += 1.2;   /* respiro antes do QR */
+
+    /* Recebedor / Assinatura / Documento: um por linha. */
+    var linhasAss = [];
+    if (modelo.postal.recebedor) linhasAss.push(['Recebedor: ', modelo.postal.recebedor]);
+    if (modelo.postal.assinatura) linhasAss.push(['Assinatura: ', modelo.postal.assinatura]);
+    if (modelo.postal.documento) linhasAss.push(['Documento: ', modelo.postal.documento]);
+    var hAssinatura = linhasAss.length ? (1.4 + linhasAss.length * 2.9) : 0;
+
+    /* A chave e o QR podem ficar numa etiqueta SEPARADA (a DACE). */
+    var hChave = (comChave && modelo.dace.chave) ? (tamQr + 2.0) : 0;
+
+    var disponivel = H_MM - 2 * MARG;
+    var total = hCabecalho + hSimbolo + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
+
+    /* ── ajuste: primeiro encolhe o texto, depois encolhe os símbolos ── */
+    if (total > disponivel) {
+      var sobra = total - disponivel;
+      var flexiveis = (destino.length + remetente.length) * LEAD;
+      if (flexiveis > 0) {
+        var reducao = Math.min(sobra, flexiveis * 0.45);
+        var fator = 1 - (reducao / flexiveis);
+        LEAD = LEAD * fator;
+        hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
+        hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
+        total = hCabecalho + hSimbolo + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
+      }
+    }
+    if (total > disponivel) {
+      var excesso = total - disponivel;
+      var encolhivel = hSimbolo + hChave * 0.55;
+      var k = Math.max(0.55, 1 - excesso / encolhivel);
+      hSimbolo = hSimbolo * k;
+      hChave = hChave * (1 - (1 - k) * 0.55);
+      total = hCabecalho + hSimbolo + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
+    }
+
+    /*
+     * Sem a chave (ela foi para a etiqueta da DACE) sobra espaço no fim
+     * da etiqueta. Um buraco no rodapé parece defeito — e o espaço
+     * existe, então ele é aproveitado: o símbolo 2D cresce, as barras
+     * crescem com ele e o texto ganha corpo.
+     */
+    if (!comChave && total < disponivel - 2) {
+      var sobra2 = disponivel - total;
+      /* O símbolo 2D cresce até 12 mm a mais (nele é que o olho vai). */
+      var extraSimbolo = Math.min(12, sobra2 * 0.55);
+      hSimbolo += extraSimbolo;
+      sobra2 -= extraSimbolo;
+      /* O que sobra vai para o espaçamento das linhas do endereço: o texto
+         fica com mais respiro, sem esticar a etiqueta. */
+      if (sobra2 > 1 && (destino.length + remetente.length) > 0) {
+        var linhasTxt = destino.length + remetente.length;
+        var extraLead = Math.min(1.6, sobra2 / linhasTxt);
+        LEAD += extraLead;
+        hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
+        hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
+      }
+      total = hCabecalho + hSimbolo + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
+    }
+
+    return {
+      ALT_FAIXA: ALT_FAIXA, LEAD: LEAD, comChave: comChave, tamQr: tamQr,
+      destino: destino, remetente: remetente, linhasAss: linhasAss,
+      tamDestino: tamDestino, tamRemetente: tamRemetente,
+      hCabecalho: hCabecalho, hSimbolo: hSimbolo, hDestino: hDestino,
+      hRemetente: hRemetente, hFaixas: hFaixas, hChave: hChave,
+      hAssinatura: hAssinatura, disponivel: disponivel, total: total
+    };
+  }
+
+  /*
+   * ══ O CABEÇALHO DO ZPL ════════════════════════════════════════════
+   *
+   * A ZD220 é 203 dpi e fala ZPL II — a linguagem NATIVA dela. É o ZPL
+   * que garante a etiqueta do tamanho certo e no ângulo certo: ele diz
+   * exatamente onde cada coisa é desenhada, em PONTOS, sem que ninguém
+   * precise adivinhar a escala (o que acontecia com o PDF, aberto no
+   * Zebra Designer: a etiqueta saía pequena e deitada).
+   *
+   * Por isso cada comando que muda o resultado está aqui, explícito:
+   *
+   *   ^CI28  UTF-8 (os acentos do endereço)
+   *   ^PW    largura de impressão, em pontos
+   *   ^LL    comprimento da etiqueta, em pontos
+   *   ^LH0,0 a origem (0,0) da etiqueta é o canto superior esquerdo
+   *   ^LS0   sem deslocamento
+   *   ^PO    orientação: ^PON normal, ^POI invertida (180°)
+   *   ^PQ1   uma cópia
+   *   ^PR    velocidade (4 ips = 102 mm/s, o padrão da ZD220)
+   *   ^MD    escurecimento
+   *   ^CF0   fonte padrão escalável
+   *
+   * A mídia NÃO é forçada: a impressora usa o sensor de furo (ou de
+   * marca preta) que ela já tem. O antigo "^M N" não é um comando do
+   * ZPL II — a impressora simplesmente o ignorava.
+   */
+  function cabecalhoZpl(L, dots, opcoes) {
+    opcoes = opcoes || {};
+    L.push('^XA');
+    L.push('^CI28');
+    L.push('^PW' + dots(W_MM));
+    L.push('^LL' + dots(H_MM));
+    L.push('^LH0,0');
+    L.push('^LS0');
+    L.push(opcoes.inverter ? '^POI' : '^PON');
+    L.push('^PQ1');
+    L.push('^PR' + (opcoes.velocidade || 4));
+    L.push('^MD' + (opcoes.escuridao || 10));
+    L.push('^CF0,30');
+    if (opcoes.midia === 'continua') L.push('^MN');
+    else if (opcoes.midia === 'marca') L.push('^MM');
+  }
+
   function desenhar(doc, modelo, opcoes, indice) {
     /* `opcoes.gerarBarras` e `opcoes.gerarQr` existem para o teste rodar no
        Node (lá não há canvas): o motor de produção usa os de verdade.
@@ -1486,104 +1650,34 @@
       return doc.getTextWidth(String(s == null ? '' : s));
     }
 
-    /* ── escolher o corpo do texto que cabe ── */
-    function ajustarCorpo(linhas, larg, tamMax, tamMin) {
-      if (!linhas.length) return tamMax;
-      var tam = tamMax;
-      while (tam >= tamMin) {
-        var cabe = true;
-        for (var i = 0; i < linhas.length; i++) {
-          if (larguraDe(linhas[i], tam) > larg) { cabe = false; break; }
-        }
-        if (cabe) return tam;
-        tam -= 0.25;
-      }
-      return tamMin;
-    }
-
-    var destino = modelo.destino || [];
-    var remetente = modelo.remetente || [];
-    var tamDestino = ajustarCorpo(destino, util, 8.6, 5.8);
-    var tamRemetente = ajustarCorpo(remetente, util, 7.6, 5.6);
-
-    /* ── blocos e alturas ── */
-    var ALT_FAIXA = 4.6;
-    var LEAD = 3.6;
-    var hCabecalho = Math.max(14.5, modelo.cabecalho.length * 3.2 + 3.0);
-    var hSimbolo = 24.0;
-    var hCodigos = hSimbolo;
-    var hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
-    var hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
-    var hFaixas = 0;
-    if (modelo.entrega) hFaixas += ALT_FAIXA;
-    if (modelo.naoAutorizada) hFaixas += 4.6;
-    if (hFaixas) hFaixas += 1.2;   /* respiro antes do QR */
-    /* A chave e o QR podem ficar numa etiqueta SEPARADA (a DACE): quando
-       isso acontece, a etiqueta de postagem não os desenha e sobra espaço
-       para o endereço. */
-    var comChave = opcoes.comChave !== false;
-    var hChave = (comChave && modelo.dace.chave) ? 19.5 : 0;
-
-    /* Recebedor / Assinatura / Documento: um por linha. Na etiqueta dos
-       Correios os três cabem numa linha só porque são só sublinhados; com
-       os valores preenchidos, a linha estourava a etiqueta — e o texto
-       cortado pela térmica é texto perdido. */
-    var linhasAss = [];
-    if (modelo.postal.recebedor) linhasAss.push(['Recebedor: ', modelo.postal.recebedor]);
-    if (modelo.postal.assinatura) linhasAss.push(['Assinatura: ', modelo.postal.assinatura]);
-    if (modelo.postal.documento) linhasAss.push(['Documento: ', modelo.postal.documento]);
-    var hAssinatura = linhasAss.length ? (1.4 + linhasAss.length * 2.9) : 0;
-
-    var disponivel = H - 2 * M;
-    var total = hCabecalho + hCodigos + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
-
-    /* ── ajuste: primeiro encolhe o texto, depois encolhe os símbolos ── */
-    if (total > disponivel) {
-      var sobra = total - disponivel;
-      var flexiveis = (destino.length + remetente.length) * LEAD;
-      if (flexiveis > 0) {
-        var reducao = Math.min(sobra, flexiveis * 0.45);
-        var fator = 1 - (reducao / flexiveis);
-        LEAD = LEAD * fator;
-        hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
-        hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
-        total = hCabecalho + hCodigos + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
-      }
-    }
-    if (total > disponivel) {
-      var excesso = total - disponivel;
-      var encolhivel = hSimbolo + hChave * 0.55;
-      var k = Math.max(0.55, 1 - excesso / encolhivel);
-      hSimbolo = hSimbolo * k;
-      hCodigos = hSimbolo;
-      hChave = hChave * (1 - (1 - k) * 0.55);
-      total = hCabecalho + hCodigos + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
-    }
-
     /*
-     * Sem a chave (ela foi para a etiqueta da DACE) sobra espaço no fim
-     * da etiqueta. Um buraco no rodapé parece defeito — e o espaço
-     * existe, então ele é aproveitado: o símbolo 2D cresce, as barras
-     * crescem com ele e o texto ganha corpo.
+     * As alturas dos blocos: vêm da MEDIÇÃO COMPARTILHADA, a mesma que
+     * o ZPL usa. É o que garante que a etiqueta da Zebra saia igual à
+     * do PDF — no mesmo lugar e ocupando a mesma altura.
      */
-    if (!comChave && total < disponivel - 2) {
-      var sobra = disponivel - total;
-      /* O símbolo 2D cresce até 12 mm a mais (nele é que o olho vai). */
-      var extraSimbolo = Math.min(12, sobra * 0.55);
-      hSimbolo += extraSimbolo;
-      hCodigos = hSimbolo;
-      sobra -= extraSimbolo;
-      /* O que sobra vai para o espaçamento das linhas do endereço: o texto
-         fica com mais respiro, sem esticar a etiqueta. */
-      if (sobra > 1 && (destino.length + remetente.length) > 0) {
-        var linhasTxt = destino.length + remetente.length;
-        var extraLead = Math.min(1.6, sobra / linhasTxt);
-        LEAD += extraLead;
-        hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
-        hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
-      }
-      total = hCabecalho + hCodigos + hDestino + hRemetente + hFaixas + hChave + hAssinatura;
-    }
+    var med = medirPostagem(modelo, {
+      comChave: opcoes.comChave !== false,
+      tamQr: 17.5,
+      larguraDe: larguraDe
+    });
+    var destino = med.destino;
+    var remetente = med.remetente;
+    var tamDestino = med.tamDestino;
+    var tamRemetente = med.tamRemetente;
+    var ALT_FAIXA = med.ALT_FAIXA;
+    var LEAD = med.LEAD;
+    var hCabecalho = med.hCabecalho;
+    var hSimbolo = med.hSimbolo;
+    var hCodigos = hSimbolo;
+    var hDestino = med.hDestino;
+    var hRemetente = med.hRemetente;
+    var hFaixas = med.hFaixas;
+    var comChave = med.comChave;
+    var hChave = med.hChave;
+    var linhasAss = med.linhasAss;
+    var hAssinatura = med.hAssinatura;
+    var disponivel = med.disponivel;
+    var total = med.total;
 
     /* ── desenho, de cima para baixo ── */
     var y = M;
@@ -1697,7 +1791,7 @@
 
     /* 6 · chave de acesso + QR */
     if (comChave && modelo.dace.chave) {
-      var tamQ = Math.min(22.0, hChave - 2.0);
+      var tamQ = Math.min(med.tamQr, hChave - 2.0);
       var valorQr = (modelo.codigos.qr && modelo.codigos.qr.valor)
         ? modelo.codigos.qr.valor : ('chDCe=' + modelo.dace.chave);
       var q = mkQr(valorQr);
@@ -2042,45 +2136,39 @@
    */
   function gerarZpl(modelo, opcoes) {
     opcoes = opcoes || {};
-    var DPI = 203;                       /* a ZD220 é 203 dpi */
+    /* A ZD220 é 203 dpi. Quem tiver outra Zebra (300 dpi) troca aqui e a
+       etiqueta continua do tamanho certo — em pontos, não em milímetros. */
+    var DPI = opcoes.dpi || 203;
     function dots(mm) { return Math.round(mm * DPI / 25.4); }
     var L = [];
-    L.push('^XA');
-    L.push('^CI28');                     /* UTF-8: os acentos do endereço */
-    L.push('^PW' + dots(W_MM));
-    L.push('^LL' + dots(H_MM));
-    L.push('^LH0,0');
-    L.push('^M N');
-    L.push('^MD10');
+    cabecalhoZpl(L, dots, opcoes);
 
     var M = MARG;
     var util = LARG_UTIL;
 
-    /* Alturas (em mm) — as mesmas do desenho em PDF. */
-    var ALT_FAIXA = 4.6;
-    var hCabecalho = Math.max(14.5, modelo.cabecalho.length * 3.2 + 3.0);
-    var hSimbolo = 24.0;
-    var destino = modelo.destino || [];
-    var remetente = modelo.remetente || [];
-    var LEAD = 3.6;
-    var hDestino = ALT_FAIXA + 0.9 + destino.length * LEAD + (modelo.codigos.cep ? 8.6 : 0) + 1.0;
-    var hRemetente = ALT_FAIXA + 0.9 + remetente.length * LEAD + 1.0;
-    var hFaixas = 0;
-    if (modelo.entrega) hFaixas += ALT_FAIXA;
-    if (modelo.naoAutorizada) hFaixas += 4.6;
-    if (hFaixas) hFaixas += 1.2;
-    /* Na ZPL o bloco da chave é um pouco mais alto: o QR sai com ampliação
-       3 (módulo de 0,375 mm), que é o que a ZD220 lê com folga.
-
-       Com `comChave:false` a chave e o QR ficam na etiqueta da DACE — esta
-       etiqueta fica só com o endereço. */
-    var comChave = opcoes.comChave !== false;
-    var hChave = (comChave && modelo.dace.chave) ? 24.0 : 0;
-    var linhasAss = [];
-    if (modelo.postal.recebedor) linhasAss.push(['Recebedor: ', modelo.postal.recebedor]);
-    if (modelo.postal.assinatura) linhasAss.push(['Assinatura: ', modelo.postal.assinatura]);
-    if (modelo.postal.documento) linhasAss.push(['Documento: ', modelo.postal.documento]);
-    var hAssinatura = linhasAss.length ? (1.4 + linhasAss.length * 2.9) : 0;
+    /*
+     * As alturas vêm da MEDIÇÃO COMPARTILHADA — as mesmas do PDF. É o
+     * que garante que a etiqueta impressa na Zebra seja do mesmo
+     * tamanho e no mesmo lugar que a do PDF (a diferença de altura era
+     * o que fazia a etiqueta sair "pequena").
+     */
+    var med = medirPostagem(modelo, {
+      comChave: opcoes.comChave !== false,
+      tamQr: 17.5
+    });
+    var ALT_FAIXA = med.ALT_FAIXA;
+    var hCabecalho = med.hCabecalho;
+    var hSimbolo = med.hSimbolo;
+    var destino = med.destino;
+    var remetente = med.remetente;
+    var LEAD = med.LEAD;
+    var hDestino = med.hDestino;
+    var hRemetente = med.hRemetente;
+    var hFaixas = med.hFaixas;
+    var comChave = med.comChave;
+    var hChave = med.hChave;
+    var linhasAss = med.linhasAss;
+    var hAssinatura = med.hAssinatura;
 
     /* Corpo do texto: altura da fonte em pontos da impressora. */
     var TAM = { cab: 7.2, corpo: 8.0, pequeno: 6.2, min: 5.6 };
@@ -2089,9 +2177,23 @@
      * Texto. O negrito é feito imprimindo duas vezes com 1 ponto de
      * deslocamento (a fonte A0 da ZPL não tem versão negrito).
      */
-    function texto(s, xMm, yMm, tam, negrito, invertido) {
-      var alt = Math.round(tam * 203 / 72);       /* pontos → pontos da impressora */
+    /*
+     * O texto na ZPL.
+     *
+     * A largura do texto é ESTIMADA (a Helvetica tem largura média de
+     * ~0,5 da altura). Quando a linha é comprida demais para a etiqueta,
+     * a fonte encolhe — na térmica, texto cortado é texto perdido.
+     */
+    function texto(s, xMm, yMm, tam, negrito, invertido, largMaxMm) {
       var t = String(s == null ? '' : s);
+      if (largMaxMm) {
+        var largEst = t.length * tam * 0.5 * 25.4 / 72;
+        if (largEst > largMaxMm) {
+          tam = tam * (largMaxMm / largEst);
+          if (tam < 4.2) tam = 4.2;
+        }
+      }
+      var alt = Math.round(tam * DPI / 72);        /* pontos → pontos da impressora */
       var x = dots(xMm);
       function campo(xx) {
         L.push('^FO' + xx + ',' + dots(yMm) +
@@ -2157,7 +2259,7 @@
       faixa(M, y, util, ALT_FAIXA, 'DESTINATÁRIO', TAM.corpo);
       var dy = y + ALT_FAIXA + 1.0;
       destino.forEach(function (s) {
-        texto(s, M, dy, TAM.corpo);
+        texto(s, M, dy, med.tamDestino, false, false, util);
         dy += LEAD;
       });
       if (modelo.codigos.cep && modelo.codigos.cep.valor) {
@@ -2174,7 +2276,7 @@
       faixa(M, y, util, ALT_FAIXA, 'REMETENTE:', TAM.corpo);
       var ry = y + ALT_FAIXA + 1.0;
       remetente.forEach(function (s) {
-        texto(s, M, ry, TAM.corpo);
+        texto(s, M, ry, med.tamRemetente, false, false, util);
         ry += LEAD;
       });
       y += hRemetente;
@@ -2339,24 +2441,25 @@
    */
   function gerarZplDace(modelo, opcoes) {
     opcoes = opcoes || {};
-    var DPI = 203;
+    var DPI = opcoes.dpi || 203;
     function dots(mm) { return Math.round(mm * DPI / 25.4); }
     var L = [];
-    L.push('^XA');
-    L.push('^CI28');
-    L.push('^PW' + dots(W_MM));
-    L.push('^LL' + dots(H_MM));
-    L.push('^LH0,0');
-    L.push('^M N');
-    L.push('^MD10');
+    cabecalhoZpl(L, dots, opcoes);
 
     var M = MARG;
     var util = LARG_UTIL;
     var d = modelo.dace || {};
 
-    function texto(s, xMm, yMm, tam, negrito, invertido) {
-      var alt = Math.round(tam * 203 / 72);
+    function texto(s, xMm, yMm, tam, negrito, invertido, largMaxMm) {
       var t = String(s == null ? '' : s);
+      if (largMaxMm) {
+        var largEst = t.length * tam * 0.5 * 25.4 / 72;
+        if (largEst > largMaxMm) {
+          tam = tam * (largMaxMm / largEst);
+          if (tam < 4.2) tam = 4.2;
+        }
+      }
+      var alt = Math.round(tam * DPI / 72);
       var x = dots(xMm);
       function campo(xx) {
         L.push('^FO' + xx + ',' + dots(yMm) +
@@ -2373,104 +2476,134 @@
     }
 
     var ALT_FAIXA = 4.6;
-    var LEAD = 2.9;
-    var TAM = { cab: 7.2, corpo: 6.6, min: 5.6 };
-    var y = M;
+    var disponivel = H_MM - 2 * M;
 
-    /* ── cabeçalho ── */
-    var linhasCab = [];
-    if (d.num || d.serie) {
-      linhasCab.push('DACE Nº ' + (d.num || '—') + '   SÉRIE ' + (d.serie || '—'));
-    }
-    if (d.emissao) linhasCab.push('Emissão: ' + d.emissao);
-    linhasCab.forEach(function (l, i) {
-      texto(l, M, y + 0.4 + i * 3.2, TAM.cab, i === 0);
-    });
-    y += Math.max(9.5, linhasCab.length * 3.2 + 2.6);
+    /*
+     * Uma passada de montagem. `escala` aumenta o QR e o texto para a
+     * etiqueta ocupar a folha inteira — a mesma ideia do PDF, para as
+     * duas saídas saírem do mesmo tamanho.
+     */
+    function montar(escala, desenhar) {
+      var LEAD = 2.9 * escala;
+      var TAM = { cab: 7.2 * escala, corpo: 6.6 * escala };
+      var altFaixa = ALT_FAIXA * escala;
+      var y = M;
 
-    /* ── chave de acesso + QR (nativo, quando cabe) ── */
-    var chave = d.chave || '';
-    var valorQr = (modelo.codigos.qr && modelo.codigos.qr.valor)
-      ? modelo.codigos.qr.valor : ('chDCe=' + chave);
-    var tamQ = 26.0;
-    var qrInfo = null;
-    try {
-      if (opcoes.gerarQr) {
-        var cQr = opcoes.gerarQr(valorQr);
-        qrInfo = cQr ? { canvas: cQr, modulos: 0 } : null;
-      } else {
-        qrInfo = montarQr(valorQr);
+      /* ── cabeçalho ── */
+      var linhasCab = [];
+      if (d.num || d.serie) {
+        linhasCab.push('DACE Nº ' + (d.num || '—') + '   SÉRIE ' + (d.serie || '—'));
       }
-    } catch (e) { qrInfo = null; }
-    if (!qrInfo && modelo.codigos.qr && modelo.codigos.qr.canvas) {
-      qrInfo = { canvas: modelo.codigos.qr.canvas, modulos: 0 };
-    }
-    var qrNativo = false;
-    if (qrInfo && qrInfo.modulos) {
-      var mag = Math.floor(dots(tamQ) / qrInfo.modulos);
-      if (mag >= 2) {
-        L.push('^FO' + dots(M) + ',' + dots(y) + '^BQN,2,' + mag + '^FDLA,' + valorQr + '^FS');
-        qrNativo = true;
+      if (d.emissao) linhasCab.push('Emissão: ' + d.emissao);
+      if (desenhar) {
+        linhasCab.forEach(function (l, i) {
+          texto(l, M, y + 0.4 * escala + i * 3.2 * escala, TAM.cab, i === 0);
+        });
       }
-    }
-    if (!qrNativo && qrInfo) {
-      var gq = graficoZpl(qrInfo.canvas, dots(tamQ), dots(tamQ));
-      if (gq) {
-        L.push('^FO' + dots(M) + ',' + dots(y) +
-               '^GFA,' + gq.total + ',' + gq.total + ',' + gq.porLinha + ',' + gq.hex + '^FS');
-      }
-    }
-    var kx = M + tamQ + 3.0;
-    texto('Chave de Acesso DC-e', kx, y + 1.0, 7.0, true);
-    var digitos = chave.match(/.{1,11}/g) || [];
-    var dyChave = y + 4.2;
-    digitos.forEach(function (bloco) {
-      texto(bloco, kx, dyChave, 7.4);
-      dyChave += 3.4;
-    });
-    y += tamQ + 2.0;
+      y += Math.max(9.5 * escala, linhasCab.length * 3.2 * escala + 2.6 * escala);
 
-    /* ── blocos de dados ── */
-    function bloco(titulo, itens) {
-      var linhas = [];
-      itens.forEach(function (it) {
-        if (!it[1]) return;
-        linhas.push(it[0] + ': ' + it[1]);
-      });
-      if (!linhas.length) return;
-      faixa(M, y, util, ALT_FAIXA, titulo, 7.0);
-      var ly = y + ALT_FAIXA + 0.9;
-      linhas.forEach(function (l) {
-        texto(l, M, ly, TAM.corpo);
-        ly += LEAD;
-      });
-      y += ALT_FAIXA + 0.9 + linhas.length * LEAD + 0.8;
+      /* ── chave de acesso + QR (nativo, quando cabe) ── */
+      var chave = d.chave || '';
+      var valorQr = (modelo.codigos.qr && modelo.codigos.qr.valor)
+        ? modelo.codigos.qr.valor : ('chDCe=' + chave);
+      var tamQ = 26.0 * escala;
+      var qrInfo = null;
+      try {
+        if (opcoes.gerarQr) {
+          var cQr = opcoes.gerarQr(valorQr);
+          qrInfo = cQr ? { canvas: cQr, modulos: 0 } : null;
+        } else {
+          qrInfo = montarQr(valorQr);
+        }
+      } catch (e) { qrInfo = null; }
+      if (!qrInfo && modelo.codigos.qr && modelo.codigos.qr.canvas) {
+        qrInfo = { canvas: modelo.codigos.qr.canvas, modulos: 0 };
+      }
+      if (desenhar) {
+        var qrNativo = false;
+        if (qrInfo && qrInfo.modulos) {
+          var mag = Math.floor(dots(tamQ) / qrInfo.modulos);
+          if (mag >= 2) {
+            L.push('^FO' + dots(M) + ',' + dots(y) + '^BQN,2,' + mag + '^FDLA,' + valorQr + '^FS');
+            qrNativo = true;
+          }
+        }
+        if (!qrNativo && qrInfo) {
+          var gq = graficoZpl(qrInfo.canvas, dots(tamQ), dots(tamQ));
+          if (gq) {
+            L.push('^FO' + dots(M) + ',' + dots(y) +
+                   '^GFA,' + gq.total + ',' + gq.total + ',' + gq.porLinha + ',' + gq.hex + '^FS');
+          }
+        }
+        var kx = M + tamQ + 3.0 * escala;
+        texto('Chave de Acesso DC-e', kx, y + 1.0 * escala, 7.0 * escala, true);
+        var digitos = chave.match(/.{1,11}/g) || [];
+        var dyChave = y + 4.2 * escala;
+        digitos.forEach(function (bloco) {
+          texto(bloco, kx, dyChave, 7.4 * escala);
+          dyChave += 3.4 * escala;
+        });
+      }
+      y += tamQ + 2.0 * escala;
+
+      /* ── blocos de dados ── */
+      function bloco(titulo, itens) {
+        var linhas = [];
+        itens.forEach(function (it) {
+          if (!it[1]) return;
+          linhas.push(it[0] + ': ' + it[1]);
+        });
+        if (!linhas.length) return 0;
+        var alt = altFaixa + 0.9 * escala + linhas.length * LEAD + 0.8 * escala;
+        if (desenhar) {
+          faixa(M, y, util, altFaixa, titulo, 7.0 * escala);
+          var ly = y + altFaixa + 0.9 * escala;
+          linhas.forEach(function (l) {
+            texto(l, M, ly, TAM.corpo, false, false, util);
+            ly += LEAD;
+          });
+        }
+        y += alt;
+        return alt;
+      }
+      bloco('REMETENTE (USUÁRIO EMITENTE)', [
+        ['CNPJ', d.remetenteCnpj],
+        ['Nome', d.remetenteNome],
+        ['Cidade/UF', d.remetenteCidade],
+        ['Endereço', d.remetenteEndereco]
+      ]);
+      bloco('DESTINATÁRIO', [
+        ['CPF/CNPJ', d.destinatarioCpf],
+        ['Nome', d.destinatarioNome],
+        ['Cidade/UF', d.destinatarioCidade],
+        ['Endereço', d.destinatarioEndereco]
+      ]);
+      bloco('TRANSPORTADORA', [
+        ['CNPJ', d.transportadoraCnpj],
+        ['Nome', d.transportadoraNome]
+      ]);
+      if (d.modalidade) {
+        if (desenhar) {
+          faixa(M, y, util, altFaixa, 'MODALIDADE DO TRANSPORTE', 7.0 * escala);
+          texto(d.modalidade, M, y + altFaixa + 0.9 * escala, TAM.corpo, false, false, util);
+        }
+        y += altFaixa + 0.9 * escala + LEAD + 0.8 * escala;
+      }
+      if (d.protocolo) {
+        if (desenhar) {
+          texto('Protocolo de autorização: ' + d.protocolo, M, y + 0.6 * escala,
+                TAM.corpo, false, false, util);
+        }
+        y += 4.0 * escala;
+      }
+      return y - M;
     }
-    bloco('REMETENTE (USUÁRIO EMITENTE)', [
-      ['CNPJ', d.remetenteCnpj],
-      ['Nome', d.remetenteNome],
-      ['Cidade/UF', d.remetenteCidade],
-      ['Endereço', d.remetenteEndereco]
-    ]);
-    bloco('DESTINATÁRIO', [
-      ['CPF/CNPJ', d.destinatarioCpf],
-      ['Nome', d.destinatarioNome],
-      ['Cidade/UF', d.destinatarioCidade],
-      ['Endereço', d.destinatarioEndereco]
-    ]);
-    bloco('TRANSPORTADORA', [
-      ['CNPJ', d.transportadoraCnpj],
-      ['Nome', d.transportadoraNome]
-    ]);
-    if (d.modalidade) {
-      faixa(M, y, util, ALT_FAIXA, 'MODALIDADE DO TRANSPORTE', 7.0);
-      texto(d.modalidade, M, y + ALT_FAIXA + 0.9, TAM.corpo);
-      y += ALT_FAIXA + 0.9 + LEAD + 0.8;
-    }
-    if (d.protocolo) {
-      texto('Protocolo de autorização: ' + d.protocolo, M, y + 0.6, TAM.corpo);
-      y += 4.0;
-    }
+
+    /* A primeira passada só mede; a segunda desenha no tamanho certo. */
+    var medida = montar(1, false);
+    var escala = Math.min(1.45, disponivel / Math.max(1, medida));
+    if (escala < 1) escala = 1;
+    montar(escala, true);
 
     L.push('^XZ');
     return L.join('\n');
@@ -2561,7 +2694,9 @@
                 modelo: modelo,
                 tipo: p.tipo,
                 auditoria: r.auditoria,
-                zpl: eDace ? gerarZplDace(modelo) : gerarZpl(modelo, { comChave: comChave })
+                zpl: eDace
+                  ? gerarZplDace(modelo, opcoes.zpl || {})
+                  : gerarZpl(modelo, { comChave: comChave, dpi: (opcoes.zpl || {}).dpi, inverter: (opcoes.zpl || {}).inverter, velocidade: (opcoes.zpl || {}).velocidade, escuridao: (opcoes.zpl || {}).escuridao, midia: (opcoes.zpl || {}).midia })
               };
             });
           });
