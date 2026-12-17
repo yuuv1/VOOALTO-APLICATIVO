@@ -407,6 +407,255 @@
       gap: 6px;
     }
 
+    /* ══ V10.23 — Opções salvas (sugestões) para Modelo / Tecido / Descrição ══
+       O sistema aprende sozinho os valores que você usa (conta usos e ordena
+       pelos mais frequentes) e você pode adicionar ou remover opções à mão.
+       A faixinha aparece embaixo do campo quando ele está focado. */
+    .orc-sug-strip {
+      display: none;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 5px;
+      background: var(--v10-bg-2);
+      border: 1px dashed var(--v10-line-2);
+      border-radius: 7px;
+    }
+    .orc-sug-strip.vis { display: flex; }
+    .orc-sug-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      padding: 3px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--v10-line-2);
+      background: var(--v10-surface-2);
+      color: var(--v10-t1);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      user-select: none;
+      transition: background .12s, border-color .12s, color .12s;
+    }
+    .orc-sug-chip:hover {
+      background: var(--v10-sel);
+      border-color: var(--v10-pink);
+      color: var(--v10-pink);
+    }
+    .orc-sug-chip .orc-sug-x {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      line-height: 1;
+      background: var(--v10-surface-3);
+      color: var(--v10-t3);
+      flex-shrink: 0;
+      transition: background .12s, color .12s;
+    }
+    .orc-sug-chip:hover .orc-sug-x { background: var(--v10-err-bg); color: var(--v10-err); }
+    .orc-sug-chip.aprendida { border-style: dashed; }
+    .orc-sug-chip .orc-sug-n {
+      font-size: 8.5px;
+      font-weight: 800;
+      color: var(--v10-t3);
+      background: var(--v10-surface-3);
+      border-radius: 999px;
+      padding: 1px 4px;
+      flex-shrink: 0;
+    }
+    .orc-sug-add {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px dashed var(--v10-pink);
+      background: transparent;
+      color: var(--v10-pink);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .12s;
+    }
+    .orc-sug-add:hover { background: var(--v10-sel); }
+    .orc-sug-none {
+      font-size: 10px;
+      color: var(--v10-t3);
+      padding: 2px 3px;
+      flex: 1;
+    }
+    .orc-sug-newrow { display: flex; gap: 4px; width: 100%; align-items: center; }
+    .orc-sug-newrow input {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      padding: 2px 7px !important;
+      font-size: 11px !important;
+      border-radius: 5px !important;
+      background-color: var(--v10-surface) !important;
+      border: 1px solid var(--v10-pink) !important;
+    }
+    .orc-sug-newrow button {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: none;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(180deg, var(--v10-pink), var(--v10-pink-2));
+    }
+    .orc-sug-newrow button.ghost {
+      color: var(--v10-t2);
+      background: var(--v10-surface-2);
+      border: 1px solid var(--v10-line-2);
+    }
+    .orc-sug-mini {
+      margin-left: auto;
+      border: none;
+      background: transparent;
+      color: var(--v10-t3);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 2px 4px;
+      border-radius: 5px;
+    }
+    .orc-sug-mini:hover { color: var(--v10-pink); background: var(--v10-sel); }
+
+    /* Janela de gestão das opções salvas */
+    .orc-sug-modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(2, 6, 16, .62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .orc-sug-modal-bg.vis { display: flex; }
+    .orc-sug-modal {
+      width: min(860px, 96vw);
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--v10-surface);
+      color: var(--v10-t1);
+      border: 1px solid var(--v10-line-2);
+      border-radius: 14px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.45);
+      padding: 18px 20px 16px;
+    }
+    .orc-sug-modal h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+    .orc-sug-modal .orc-sug-sub {
+      font-size: 11.5px;
+      color: var(--v10-t3);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .orc-sug-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .orc-sug-cols { grid-template-columns: 1fr; } }
+    .orc-sug-col {
+      border: 1px solid var(--v10-line);
+      background: var(--v10-bg-2);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 180px;
+    }
+    .orc-sug-col h4 {
+      margin: 0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--v10-t3);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .orc-sug-col .orc-sug-col-count {
+      font-size: 9px;
+      background: var(--v10-sel);
+      color: var(--v10-pink);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-weight: 800;
+    }
+    .orc-sug-col-list { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; flex: 1; }
+    .orc-sug-col-form { display: flex; gap: 5px; }
+    .orc-sug-col-form input {
+      flex: 1;
+      min-width: 0;
+      height: 26px;
+      padding: 2px 8px !important;
+      font-size: 11px !important;
+      border-radius: 5px !important;
+      background-color: var(--v10-surface) !important;
+      border: 1px solid var(--v10-line-2) !important;
+    }
+    .orc-sug-col-form button {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: none;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(180deg, var(--v10-pink), var(--v10-pink-2));
+    }
+    .orc-sug-col-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--v10-t3);
+    }
+    .orc-sug-col-foot button {
+      border: none;
+      background: transparent;
+      color: var(--v10-t3);
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+    .orc-sug-col-foot button:hover { color: var(--v10-err); }
+    .orc-sug-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .orc-sug-foot button {
+      height: 30px;
+      padding: 0 16px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--v10-line-2);
+      background: var(--v10-surface-2);
+      color: var(--v10-t1);
+    }
+    .orc-sug-foot button.primary {
+      border: none;
+      color: #fff;
+      background: linear-gradient(180deg, var(--v10-pink), var(--v10-pink-2));
+    }
+
     /* Page Navigation Bar inside Itens tab */
     .orc-page-nav-bar {
       display: flex;
@@ -1256,6 +1505,8 @@ dos Buritis, Goiânia - GO, 74370-661</textarea>
                para a folha A4 ou escolher o arquivo aqui. -->
           <div style="display:flex;gap:6px;margin-top:6px;">
             <button class="btn btn-secondary" style="flex:1;" onclick="orcImgEscolher()" title="Colocar uma imagem na folha atual (ela sai no PDF e no PNG). Também pode arrastar o arquivo do computador para a folha.">🖼 Imagem na folha</button>
+            <!-- V10.23 — Opções salvas: gestão das sugestões de Modelo/Tecido/Descrição -->
+            <button class="btn btn-secondary" style="flex:1;" onclick="sugAbrirGestao()" title="Ver, adicionar ou remover as opções salvas de Modelo, Tecido e Descrição. O sistema aprende sozinho as que você mais usa — ao clicar no campo, elas aparecem como chips.">✨ Opções salvas</button>
           </div>
           <input type="file" id="orcImgInput" accept="image/*" multiple style="display:none" onchange="orcImgInputAlterado(event)">
         </div>
@@ -1566,6 +1817,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
     function saveOrcautosaveNow(){
       clearTimeout(orcSaveTimer);orcSaveTimer=null;
       const estado=orcCollectState();
+      sugColherTudo(); /* V10.23 — opções salvas aprendem com os itens em uso */
       try{localStorage.setItem(ORC_AUTOSAVE_KEY,JSON.stringify(estado));orcMarcarSalvo(true);return true}
       catch(e){
         /* Cota cheia: a assinatura desenhada e as imagens da folha são o
@@ -1959,17 +2211,17 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           
           <div class="orc-mini-group" style="margin-bottom:4px;">
             <label class="orc-mini-lbl">Modelo</label>
-            <input type="text" class="form-control orc-input-compact" id="form-item-modelo-${index}" value="${escapeHtml(item.modelo)}" oninput="updateItemField(${index}, 'modelo', this.value)" onkeydown="itemKeydown(event,${index},'modelo')" placeholder="Ex: Camiseta polo">
+            <input type="text" class="form-control orc-input-compact" id="form-item-modelo-${index}" value="${escapeHtml(item.modelo)}" oninput="updateItemField(${index}, 'modelo', this.value)" onkeydown="itemKeydown(event,${index},'modelo')" onblur="sugCommitCampo('modelo', this)" placeholder="Ex: Camiseta polo">
           </div>
-          
+
           <div class="orc-mini-row-2" style="margin-bottom:4px;">
             <div class="orc-mini-group">
               <label class="orc-mini-lbl">Tecido</label>
-              <input type="text" class="form-control orc-input-compact" id="form-item-tecido-${index}" value="${escapeHtml(item.tecido)}" oninput="updateItemField(${index}, 'tecido', this.value)" onkeydown="itemKeydown(event,${index},'tecido')" placeholder="Ex: Piquet">
+              <input type="text" class="form-control orc-input-compact" id="form-item-tecido-${index}" value="${escapeHtml(item.tecido)}" oninput="updateItemField(${index}, 'tecido', this.value)" onkeydown="itemKeydown(event,${index},'tecido')" onblur="sugCommitCampo('tecido', this)" placeholder="Ex: Piquet">
             </div>
             <div class="orc-mini-group">
               <label class="orc-mini-lbl">Descrição</label>
-              <input type="text" class="form-control orc-input-compact" id="form-item-descricao-${index}" value="${escapeHtml(item.descricao)}" oninput="updateItemField(${index}, 'descricao', this.value)" onkeydown="itemKeydown(event,${index},'descricao')" placeholder="Detalhes opcionais">
+              <input type="text" class="form-control orc-input-compact" id="form-item-descricao-${index}" value="${escapeHtml(item.descricao)}" oninput="updateItemField(${index}, 'descricao', this.value)" onkeydown="itemKeydown(event,${index},'descricao')" onblur="sugCommitCampo('descricao', this)" placeholder="Detalhes opcionais">
             </div>
           </div>
 
@@ -2121,6 +2373,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
 
     async function salvarRascunhoOrcamento() {
       const state = orcCollectState();
+      sugColherTudo(); /* V10.23 — valores usados viram opções salvas */
       /* V10.5 — encolhe imagens grandes já embutidas no estado (assinatura
          escaneada etc.) antes de guardar o rascunho. */
       if (window.VooaltoImagem) { try { await VooaltoImagem.otimizarEmObjeto(state); } catch(e) {} }
@@ -2384,6 +2637,395 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       updatePreviewFromForm();
       orcUpdateItemTotal(index);
     }
+
+    /* ══ V10.23 — OPÇÕES SALVAS (sugestões para Modelo / Tecido / Descrição) ══
+       Como funciona:
+       • O sistema aprende SOZINHO: cada valor que você termina de digitar
+         (ao sair do campo, ao salvar rascunho ou ao salvar automático) entra
+         na lista, com contagem de usos. Os mais usados aparecem primeiro.
+       • Você também pode ADICIONAR uma opção à mão (chip “+ Nova” ou a
+         janela ✨ Opções salvas) — opções à mão são fixas.
+       • Remover uma opção a apaga da lista e o sistema NÃO volta a sugerir
+         por conta própria (só reaparece se você adicionar de novo).
+       Guardadas em localStorage — ficam no navegador deste computador. */
+    const SUG_KEY = 'vooalto_orc_sugestoes_v1';
+    const SUG_CAMPOS = { modelo: 'Modelo', tecido: 'Tecido', descricao: 'Descrição' };
+    let sugStore = null;
+    /* Conta cada uso uma vez por minuto: digitar devagar não soma 10 usos. */
+    const sugRecente = {};
+
+    function sugCarregar() {
+      if (sugStore) return sugStore;
+      try { sugStore = JSON.parse(localStorage.getItem(SUG_KEY) || 'null'); } catch (e) { sugStore = null; }
+      if (!sugStore || typeof sugStore !== 'object') {
+        sugStore = { itens: {}, banidas: {} };
+      }
+      if (!sugStore.itens) sugStore.itens = {};
+      if (!sugStore.banidas) sugStore.banidas = {};
+      ['modelo', 'tecido', 'descricao'].forEach(function (f) {
+        if (!sugStore.itens[f] || typeof sugStore.itens[f] !== 'object') sugStore.itens[f] = {};
+        if (!sugStore.banidas[f] || typeof sugStore.banidas[f] !== 'object') sugStore.banidas[f] = {};
+      });
+      /* Primeira vez: começa com as opções da proposta padrão (removíveis). */
+      if (!localStorage.getItem(SUG_KEY)) {
+        sugAprender('modelo', 'CAMISETA GOLA O MANGA CURTA RAGLAN', true);
+        sugAprender('tecido', 'MALHA FRIA PV', true);
+        sugAprender('descricao', 'SILK DIGITAL FRENTE', true);
+        sugPersistir();
+      }
+      return sugStore;
+    }
+
+    function sugPersistir() {
+      if (!sugStore) return; /* nada carregou ainda: não grava 'null' */
+      try { localStorage.setItem(SUG_KEY, JSON.stringify(sugStore)); } catch (e) {}
+    }
+
+    function sugNormalizar(v) {
+      return String(v || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function sugChave(v) {
+      return sugNormalizar(v).toLocaleLowerCase('pt-BR');
+    }
+
+    /* Aprende um valor. `fixa` marca opções adicionadas à mão (nunca podadas). */
+    function sugAprender(campo, valor, fixa) {
+      const v = sugNormalizar(valor);
+      if (!v || v.length > 120) return;
+      if (!SUG_CAMPOS[campo]) return;
+      sugCarregar();
+      const chave = sugChave(v);
+      if (sugStore.banidas[campo][chave]) return;      /* removida de propósito */
+      const agora = Date.now();
+      const it = sugStore.itens[campo][chave] || { v: v, n: 0, t: 0, fixa: false };
+      it.v = v;
+      if (!sugRecente[campo] || !sugRecente[campo][chave] || (agora - sugRecente[campo][chave]) > 60000) {
+        it.n += 1;
+        (sugRecente[campo] = sugRecente[campo] || {})[chave] = agora;
+      }
+      it.t = agora;
+      if (fixa) it.fixa = true;
+      sugStore.itens[campo][chave] = it;
+      sugPodar(campo);
+    }
+
+    function sugPodar(campo) {
+      const itens = sugStore.itens[campo];
+      const chaves = Object.keys(itens);
+      if (chaves.length <= 80) return;
+      /* Mantém 60 no total: todas as fixas + as aprendidas mais usadas. */
+      const excedentes = chaves.length - 60;
+      chaves.filter(function (k) { return !itens[k].fixa; })
+        .sort(function (a, b) { return itens[a].n - itens[b].n || itens[a].t - itens[b].t; })
+        .slice(0, excedentes)
+        .forEach(function (k) { delete itens[k]; });
+    }
+
+    function sugRemover(campo, valor) {
+      sugCarregar();
+      const chave = sugChave(valor);
+      delete sugStore.itens[campo][chave];
+      /* Removida não volta sozinha: entra na lista de banidas. */
+      sugStore.banidas[campo][chave] = 1;
+      sugPersistir();
+    }
+
+    function sugAdicionar(campo, valor) {
+      const v = sugNormalizar(valor);
+      if (!v) return false;
+      sugCarregar();
+      delete sugStore.banidas[campo][sugChave(v)];
+      sugAprender(campo, v, true);
+      sugPersistir();
+      return true;
+    }
+
+    function sugLimparAprendidas(campo) {
+      sugCarregar();
+      Object.keys(sugStore.itens[campo]).forEach(function (k) {
+        if (!sugStore.itens[campo][k].fixa) delete sugStore.itens[campo][k];
+      });
+      sugPersistir();
+    }
+
+    /* Ordena por uso (fixas sempre em cima) e filtra pelo que já foi digitado. */
+    function sugOrdenadas(campo, digitado) {
+      sugCarregar();
+      const lista = Object.keys(sugStore.itens[campo]).map(function (k) { return sugStore.itens[campo][k]; });
+      lista.sort(function (a, b) {
+        if (a.fixa !== b.fixa) return a.fixa ? -1 : 1;
+        if (b.n !== a.n) return b.n - a.n;
+        return b.t - a.t;
+      });
+      const q = sugChave(digitado);
+      const atual = sugChave(digitado);
+      return lista.filter(function (it) {
+        const k = sugChave(it.v);
+        if (k === atual) return false;                 /* já é o valor do campo */
+        if (!q) return true;
+        return k.indexOf(q) >= 0;
+      }).slice(0, 8);
+    }
+
+    /* Aprende o valor quando o campo do painel perde o foco. */
+    function sugCommitCampo(campo, input) {
+      if (!input || !input.value) return;
+      sugAprender(campo, input.value);
+      sugPersistir();
+    }
+
+    /* Aprende o valor de uma célula da folha A4 quando ela perde o foco. */
+    function sugCommitCelula(celula) {
+      if (!celula) return;
+      const ref = celula.getAttribute('data-v8-cell') || '';
+      const partes = ref.split('-');
+      const campo = partes[partes.length - 1];
+      if (!SUG_CAMPOS[campo]) return;
+      const texto = sugNormalizar(celula.innerText || '');
+      if (!texto) return;
+      sugAprender(campo, texto);
+      sugPersistir();
+    }
+
+    /* Colhe todos os itens de todas as páginas (usado ao salvar rascunho /
+       autosave — cobre valores digitados sem passar pelo evento de blur).
+       V10.23 — o autosave dispara logo na abertura (sem itens): o
+       sugCarregar() aqui garante que a lista exista (e venha semeada)
+       antes de qualquer gravação. */
+    function sugColherTudo() {
+      try {
+        sugCarregar();
+        (documentPages || []).forEach(function (pg) {
+          (pg.tableItems || []).forEach(function (it) {
+            ['modelo', 'tecido', 'descricao'].forEach(function (f) {
+              if (it && it[f]) sugAprender(f, it[f]);
+            });
+          });
+        });
+        sugPersistir();
+      } catch (e) {}
+    }
+
+    /* ── Faixinha de sugestões (aparece sob o campo focado) ── */
+    let sugStripAtiva = null;
+
+    function sugRenderStrip(input, campo) {
+      const grupo = input.closest('.orc-mini-group');
+      if (!grupo) return;
+      let strip = grupo.querySelector('.orc-sug-strip');
+      if (!strip) {
+        strip = document.createElement('div');
+        strip.className = 'orc-sug-strip';
+        grupo.appendChild(strip);
+      }
+      strip.setAttribute('data-campo', campo);
+      strip.setAttribute('data-idx', input.id ? input.id.split('-').pop() : '');
+      const opcoes = sugOrdenadas(campo, input.value);
+      const html = opcoes.map(function (it) {
+        return '<span class="orc-sug-chip' + (it.fixa ? '' : ' aprendida') + '" data-valor="' + escapeHtml(it.v) + '" title="' +
+          (it.fixa ? 'Opção fixa — clique para preencher o campo' : 'Aprendida pelo sistema · ' + it.n + ' uso(s) — clique para preencher o campo') +
+          '">' + escapeHtml(it.v) +
+          (it.fixa ? '' : '<span class="orc-sug-n">' + it.n + '</span>') +
+          '<span class="orc-sug-x" data-remover="1" title="Remover esta opção">✕</span></span>';
+      }).join('');
+      strip.innerHTML = html +
+        (opcoes.length ? '' : '<span class="orc-sug-none">Sem opções salvas' + (sugChave(input.value) ? ' parecidas com “' + escapeHtml(input.value) + '”' : '') + '</span>') +
+        '<button type="button" class="orc-sug-add" data-nova="1" title="Adicionar esta opção à lista para reutilizar depois">+ Nova</button>' +
+        '<button type="button" class="orc-sug-mini" data-gestao="1" title="Abrir a janela de todas as opções salvas de Modelo, Tecido e Descrição">⚙ gerir</button>';
+      strip.classList.add('vis');
+      if (sugStripAtiva && sugStripAtiva !== strip) sugStripAtiva.classList.remove('vis');
+      sugStripAtiva = strip;
+    }
+
+    function sugEsconderStrip() {
+      if (sugStripAtiva) { sugStripAtiva.classList.remove('vis'); sugStripAtiva = null; }
+    }
+
+    /* Aviso leve quando o item salva. */
+    function sugToast(msg) {
+      if (typeof toastOrc === 'function') { toastOrc(msg); return; }
+      try { console.log(msg); } catch (e) {}
+    }
+
+    /* ── Delegação de eventos: vale para todos os itens, mesmo re-renderizados ── */
+    (function sugLigarEventos() {
+      document.addEventListener('DOMContentLoaded', function () {
+        const lista = document.getElementById('items-editor-list');
+        if (!lista) return;
+        lista.addEventListener('focusin', function (ev) {
+          const input = ev.target.closest ? ev.target.closest('input.orc-input-compact') : null;
+          if (!input) return;
+          const id = input.id || '';
+          let campo = null;
+          if (id.indexOf('form-item-modelo-') === 0) campo = 'modelo';
+          else if (id.indexOf('form-item-tecido-') === 0) campo = 'tecido';
+          else if (id.indexOf('form-item-descricao-') === 0) campo = 'descricao';
+          if (!campo) return;
+          sugRenderStrip(input, campo);
+        });
+        lista.addEventListener('input', function (ev) {
+          /* Enquanto digita, as chips filtram sozinhas. */
+          const input = ev.target;
+          if (!input.id) return;
+          if (sugStripAtiva && sugStripAtiva.contains(input)) return;
+          const campo = input.id.indexOf('form-item-modelo-') === 0 ? 'modelo' :
+            input.id.indexOf('form-item-tecido-') === 0 ? 'tecido' :
+            input.id.indexOf('form-item-descricao-') === 0 ? 'descricao' : null;
+          if (campo) sugRenderStrip(input, campo);
+        });
+        lista.addEventListener('focusout', function (ev) {
+          /* Saiu do campo para qualquer lugar fora da faixinha → fecha. */
+          const rt = ev.relatedTarget;
+          if (sugStripAtiva && rt && sugStripAtiva.contains(rt)) return;
+          setTimeout(function () {
+            const ativo = document.activeElement;
+            if (sugStripAtiva && ativo && sugStripAtiva.contains(ativo)) return;
+            if (ativo && ativo.tagName === 'INPUT' && lista.contains(ativo) && ativo.className.indexOf('orc-input-compact') >= 0) return;
+            sugEsconderStrip();
+          }, 0);
+        });
+        lista.addEventListener('mousedown', function (ev) {
+          /* Segura o foco no campo: o clique da chip acontece com o campo aberto. */
+          const chip = ev.target.closest ? ev.target.closest('.orc-sug-chip,.orc-sug-add,.orc-sug-mini') : null;
+          if (chip) ev.preventDefault();
+        });
+        lista.addEventListener('click', function (ev) {
+          const chip = ev.target.closest ? ev.target.closest('.orc-sug-chip') : null;
+          if (chip) {
+            const strip = chip.closest('.orc-sug-strip');
+            const campo = strip.getAttribute('data-campo');
+            const idx = parseInt(strip.getAttribute('data-idx'), 10);
+            if (ev.target.getAttribute && ev.target.getAttribute('data-remover')) {
+              sugRemover(campo, chip.getAttribute('data-valor'));
+              const input = document.getElementById('form-item-' + campo + '-' + idx);
+              if (input) sugRenderStrip(input, campo);
+              sugToast('🗑 Opção removida da lista de ' + SUG_CAMPOS[campo].toLowerCase() + '.');
+              return;
+            }
+            const input = document.getElementById('form-item-' + campo + '-' + idx);
+            if (input) {
+              input.value = chip.getAttribute('data-valor');
+              updateItemField(idx, campo, input.value);
+              input.focus();
+              sugRenderStrip(input, campo);
+              sugEsconderStrip();
+            }
+            return;
+          }
+          const add = ev.target.closest ? ev.target.closest('.orc-sug-add') : null;
+          if (add) {
+            const strip = add.closest('.orc-sug-strip');
+            const campo = strip.getAttribute('data-campo');
+            const idx = parseInt(strip.getAttribute('data-idx'), 10);
+            const input = document.getElementById('form-item-' + campo + '-' + idx);
+            const atual = input ? sugNormalizar(input.value) : '';
+            const linha = document.createElement('div');
+            linha.className = 'orc-sug-newrow';
+            linha.innerHTML = '<input type="text" maxlength="120" placeholder="Nova opção de ' + SUG_CAMPOS[campo].toLowerCase() + '…"' + (atual ? ' value="' + escapeHtml(atual) + '"' : '') + '>' +
+              '<button type="button" data-ok="1">Salvar</button><button type="button" class="ghost" data-cancel="1">Cancelar</button>';
+            strip.innerHTML = '';
+            strip.appendChild(linha);
+            const inp = linha.querySelector('input');
+            inp.focus(); inp.select();
+            linha.querySelector('[data-ok]').addEventListener('click', function () {
+              const v = sugNormalizar(inp.value);
+              if (v && sugAdicionar(campo, v)) {
+                sugToast('✨ “' + v + '” salva nas opções de ' + SUG_CAMPOS[campo].toLowerCase() + '.');
+                if (input) { input.focus(); sugRenderStrip(input, campo); }
+              } else { if (input) { input.focus(); sugRenderStrip(input, campo); } }
+            });
+            linha.querySelector('[data-cancel]').addEventListener('click', function () {
+              if (input) { input.focus(); sugRenderStrip(input, campo); }
+            });
+            inp.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); linha.querySelector('[data-ok]').click(); }
+              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); linha.querySelector('[data-cancel]').click(); }
+            });
+            return;
+          }
+          const gest = ev.target.closest ? ev.target.closest('.orc-sug-mini') : null;
+          if (gest) { sugAbrirGestao(); return; }
+        });
+      });
+    })();
+
+    /* ── Janela de gestão: ver tudo, adicionar, remover ── */
+    function sugAbrirGestao() {
+      sugCarregar();
+      let bg = document.getElementById('orcSugModalBg');
+      if (!bg) {
+        bg = document.createElement('div');
+        bg.id = 'orcSugModalBg';
+        bg.className = 'orc-sug-modal-bg';
+        bg.innerHTML = '<div class="orc-sug-modal" role="dialog" aria-modal="true">' +
+          '<h3>✨ Opções salvas — Modelo · Tecido · Descrição</h3>' +
+          '<div class="orc-sug-sub">O sistema <b>aprende sozinho</b> os valores que você mais usa (marcados com quantidade de usos) e os mostra como chips ao clicar no campo. ' +
+          'As opções que você adiciona aqui são <b>fixas</b> e ficam sempre no topo. Remover uma opção faz ela <b>não voltar</b> sozinha — só reaparece se você adicionar de novo.</div>' +
+          '<div class="orc-sug-cols" id="orcSugCols"></div>' +
+          '<div class="orc-sug-foot"><button type="button" class="primary" onclick="sugFecharGestao()">Concluir</button></div></div>';
+        document.body.appendChild(bg);
+        bg.addEventListener('mousedown', function (ev) { if (ev.target === bg) sugFecharGestao(); });
+      }
+      const cols = bg.querySelector('#orcSugCols');
+      cols.innerHTML = Object.keys(SUG_CAMPOS).map(function (campo) {
+        const lista = Object.keys(sugStore.itens[campo]).map(function (k) { return sugStore.itens[campo][k]; })
+          .sort(function (a, b) {
+            if (a.fixa !== b.fixa) return a.fixa ? -1 : 1;
+            if (b.n !== a.n) return b.n - a.n;
+            return b.t - a.t;
+          });
+        const chips = lista.length ? lista.map(function (it) {
+          return '<span class="orc-sug-chip' + (it.fixa ? '' : ' aprendida') + '" title="' +
+            (it.fixa ? 'Opção fixa (adicionada por você)' : 'Aprendida pelo sistema') + '">' + escapeHtml(it.v) +
+            (it.fixa ? '' : '<span class="orc-sug-n">' + it.n + '</span>') +
+            '<span class="orc-sug-x" onclick="sugGestaoRemover(\'' + campo + '\',this)" data-v="' + escapeHtml(it.v) + '" title="Remover esta opção">✕</span></span>';
+        }).join('') : '<span class="orc-sug-none">Nenhuma opção ainda — use os campos que o sistema aprende sozinho, ou adicione a primeira abaixo.</span>';
+        return '<div class="orc-sug-col">' +
+          '<h4>' + SUG_CAMPOS[campo] + ' <span class="orc-sug-col-count">' + lista.length + '</span></h4>' +
+          '<div class="orc-sug-col-list">' + chips + '</div>' +
+          '<div class="orc-sug-col-form"><input type="text" maxlength="120" placeholder="Nova opção de ' + SUG_CAMPOS[campo].toLowerCase() + '…" data-campo="' + campo + '"><button type="button" onclick="sugGestaoAdicionar(\'' + campo + '\', this)">＋</button></div>' +
+          '<div class="orc-sug-col-foot"><span>aprendidas: ' + lista.filter(function (i) { return !i.fixa; }).length + '</span>' +
+          '<button type="button" onclick="sugGestaoLimpar(\'' + campo + '\')">limpar aprendidas</button></div>' +
+          '</div>';
+      }).join('');
+      bg.classList.add('vis');
+    }
+
+    function sugFecharGestao() {
+      const bg = document.getElementById('orcSugModalBg');
+      if (bg) bg.classList.remove('vis');
+    }
+
+    function sugGestaoAdicionar(campo, botao) {
+      const bg = document.getElementById('orcSugModalBg');
+      const inp = bg ? bg.querySelector('input[data-campo="' + campo + '"]') : null;
+      if (!inp) return;
+      const v = sugNormalizar(inp.value);
+      if (!v) { inp.focus(); return; }
+      if (sugAdicionar(campo, v)) {
+        sugToast('✨ “' + v + '” salva nas opções de ' + SUG_CAMPOS[campo].toLowerCase() + '.');
+        inp.value = '';
+        sugAbrirGestao();
+        const novo = document.querySelector('#orcSugModalBg input[data-campo="' + campo + '"]');
+        if (novo) novo.focus();
+      }
+    }
+
+    function sugGestaoRemover(campo, span) {
+      const v = span.getAttribute('data-v');
+      if (!v) return;
+      sugRemover(campo, v);
+      sugAbrirGestao();
+    }
+
+    function sugGestaoLimpar(campo) {
+      sugLimparAprendidas(campo);
+      sugAbrirGestao();
+      sugToast('🧹 Opções aprendidas de ' + SUG_CAMPOS[campo].toLowerCase() + ' limpas (as fixas ficaram).');
+    }
+
+    /* ══ fim das OPÇÕES SALVAS ══ */
 
     /* ══ V7 UX: duplicar item / totals / Enter avança ══ */
     function orcFmt(v) { return 'R$ ' + (+v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -2779,9 +3421,9 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           let descricaoHtml = item.descricao.includes('<') ? item.descricao : escapeHtml(item.descricao);
 
           row.innerHTML = `
-            <td contenteditable="true" class="col-modelo" data-v8-cell="${pageId}-${index}-modelo" oninput="syncCell(${pageIdx}, ${index}, 'modelo', this)" onblur="updatePreviewFromForm()">${modeloHtml}</td>
-            <td contenteditable="true" class="col-tecido" data-v8-cell="${pageId}-${index}-tecido" oninput="syncCell(${pageIdx}, ${index}, 'tecido', this)" onblur="updatePreviewFromForm()">${tecidoHtml}</td>
-            <td contenteditable="true" class="col-descricao" data-v8-cell="${pageId}-${index}-descricao" oninput="syncCell(${pageIdx}, ${index}, 'descricao', this)" onblur="updatePreviewFromForm()">${descricaoHtml}</td>
+            <td contenteditable="true" class="col-modelo" data-v8-cell="${pageId}-${index}-modelo" oninput="syncCell(${pageIdx}, ${index}, 'modelo', this)" onblur="updatePreviewFromForm();sugCommitCelula(this)">${modeloHtml}</td>
+            <td contenteditable="true" class="col-tecido" data-v8-cell="${pageId}-${index}-tecido" oninput="syncCell(${pageIdx}, ${index}, 'tecido', this)" onblur="updatePreviewFromForm();sugCommitCelula(this)">${tecidoHtml}</td>
+            <td contenteditable="true" class="col-descricao" data-v8-cell="${pageId}-${index}-descricao" oninput="syncCell(${pageIdx}, ${index}, 'descricao', this)" onblur="updatePreviewFromForm();sugCommitCelula(this)">${descricaoHtml}</td>
             <td contenteditable="true" class="col-qnt" data-v8-cell="${pageId}-${index}-qnt" oninput="syncCell(${pageIdx}, ${index}, 'qnt', this)">${item.qnt}</td>
             <td contenteditable="true" class="col-unit celula-com-cifrao" data-v8-cell="${pageId}-${index}-unit" data-cifrao-fixo="1" oninput="syncCell(${pageIdx}, ${index}, 'unit', this)">${orcUnitCelulaTexto(item.unit)}</td>
             <td class="col-total" id="preview-item-total-${pageId}-${index}">${formatCurrency(total)}</td>

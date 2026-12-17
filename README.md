@@ -60,6 +60,37 @@ escolha **Salvar como PDF**).
 Para abrir a galeria diretamente na prévia de desenvolvimento:
 `VOOALTO_PREVIEW_HOME=orientacoes python3 VERSAO_10_0/tools/servir_preview.py`.
 
+## Opções salvas no Orçamento (V10.23)
+
+Os campos **Modelo**, **Tecido** e **Descrição** dos itens agora têm
+**opções salvas**: ao clicar no campo, aparecem chips com os valores que você
+usa — o sistema **aprende sozinho** (conta os usos e ordena pelos mais
+frequentes, também nas células editáveis da folha A4 e no autosave/rascunho).
+Você pode **adicionar** opções à mão (chip **+ Nova** ou o botão **✨ Opções
+salvas**) e **remover** qualquer uma (✕ no hover) — a removida não volta por
+conta própria, só se você adicionar de novo. As opções ficam neste navegador
+(`vooalto_orc_sugestoes_v1`) e entram no backup completo do sistema.
+
+## Visualizador de modelos do menu lateral (V10.23)
+
+A página `menu_modelos/` apresenta **10 modelos prontos** para substituir o
+menu da Ficha Técnica (cartões didáticos, trilha numerada, abas, painel de
+status, duotone, neon, compacta, assistente, painel duplo e zebra Vooalto),
+todos com o mesmo conteúdo de sempre em prévias vivas e roláveis, com tema
+claro/escuro e o botão **Escolher este modelo** que registra a escolha no
+navegador. Abre pelo botão 🎨 no pé do menu da Ficha Técnica ou direto por
+`VOOALTO_PREVIEW_HOME=menu_modelos python3 VERSAO_10_0/tools/servir_preview.py`.
+A aplicação do modelo escolhido (substituição de verdade) é feita na sequência.
+
+## Sistemas avulsos: DACE e Postagem (V10.23)
+
+Os conversores **DACE → etiqueta ZD220** (`criador_dace_zd220/`) e **etiqueta
+dos Correios → ZD220** (`criador_etiqueta_postagem/`) **saíram do sistema
+principal** — não há mais aba, iframe ou rota no shell. Continuam no
+aplicativo como ferramentas avulsas: abra o `index.html` de cada pasta
+diretamente (offline, pelo navegador) quando precisar deles. Os testes dos
+dois módulos seguem na suíte.
+
 ## As quatro ferramentas
 
 | Aba | O que faz | Carrega |

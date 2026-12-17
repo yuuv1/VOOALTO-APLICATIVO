@@ -46,16 +46,18 @@ function canvasFalso(altura) {
 }
 
 (async () => {
-  console.log('\n── 1. O módulo existe e está registrado no shell ──');
+  console.log('\n── 1. O módulo existe como sistema avulso (fora do shell desde a V10.23) ──');
   ok('a pasta do módulo existe', fs.existsSync(MODULO));
   ok('o motor existe', fs.existsSync(MOTOR) && fs.statSync(MOTOR).size > 10000);
   ok('a tela do módulo existe', fs.existsSync(path.join(MODULO, 'index.html')));
   ok('o exemplo (PDF fictício) está no repositório', fs.existsSync(EXEMPLO) && fs.statSync(EXEMPLO).size > 5000);
 
+  /* V10.23 — DACE e Postagem saíram do sistema principal: continuam no app
+     como ferramentas avulsas (abre o index.html da própria pasta), mas sem
+     aba, iframe ou rota no shell. */
   const shell = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
-  ok('o shell tem a aba Postagem', shell.includes('btn-postagem'));
-  ok('o shell tem o iframe do módulo', shell.includes('frame-postagem') && shell.includes('criador_etiqueta_postagem/index.html'));
-  ok('o shell registra a rota do módulo', /postagem:\{name:'Postagem'/.test(shell));
+  ok('o shell NÃO tem mais a aba Postagem', !shell.includes('btn-postagem') && !shell.includes('frame-postagem'));
+  ok('o shell NÃO registra a rota do módulo', !/postagem:\{name:'Postagem'/.test(shell));
 
   const tela = fs.readFileSync(path.join(MODULO, 'index.html'), 'utf-8');
   ok('a tela não usa CDN (tudo offline)', !/https?:\/\/(cdn|unpkg|cdnjs)/i.test(tela));

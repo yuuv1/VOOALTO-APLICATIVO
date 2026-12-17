@@ -1354,11 +1354,13 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
   </div><!-- fim sb-scroll -->
 
   <div class="sb-footer">
-    <div class="sb-top-actions">
-      <button id="btnUndo" class="sb-iconbtn" onclick="undo()" disabled title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
-      <button id="btnRedo" class="sb-iconbtn" onclick="redo()" disabled title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
-      <button class="sb-iconbtn push" onclick="abrirAjudaFicha()" title="Ajuda da Ficha Técnica"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
-    </div>
+  <div class="sb-top-actions">
+    <button id="btnUndo" class="sb-iconbtn" onclick="undo()" disabled title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+    <button id="btnRedo" class="sb-iconbtn" onclick="redo()" disabled title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
+    <!-- V10.23 — visualizador: 10 modelos prontos para estilizar este menu -->
+    <button class="sb-iconbtn" onclick="abrirModelosMenu()" title="Visualizador de modelos: 10 estilos prontos para substituir este menu lateral (mais didático e estilizado)"><svg viewBox="0 0 24 24"><use href="#i-palette"/></svg></button>
+    <button class="sb-iconbtn push" onclick="abrirAjudaFicha()" title="Ajuda da Ficha Técnica"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
+  </div>
 
     <button class="sb-save" onclick="v8SalvarFicha()" title="Salvar o backup deste cliente em Minhas fichas — o mesmo cliente atualiza o backup; outro cliente cria um novo (o nº do pedido pode repetir)">
       <svg viewBox="0 0 24 24"><use href="#i-save"/></svg>
@@ -1917,6 +1919,14 @@ function contraste(hex){try{const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.s
 function toast(msg,tipo='',dur=2400){const t=$('toast');t.textContent=msg;t.className='show '+tipo;clearTimeout(t._t);t._t=setTimeout(()=>t.className='',dur);}
 
 /* ═══ SIDEBAR TOGGLE ═══ */
+/* V10.23 — Visualizador de modelos do menu lateral: 10 estilos prontos para
+   substituir este menu. Abre em outra aba (página autônoma, funciona offline);
+   a escolha fica registrada e é aplicada depois. */
+function abrirModelosMenu(){
+try{const w=window.open('../menu_modelos/index.html','_blank');if(w)return}catch(e){}
+try{if(window.top&&window.top!==window){window.top.location.href='../menu_modelos/index.html';return}}catch(e){}
+try{location.href='../menu_modelos/index.html'}catch(e){}
+}
 function toggleSidebar(){
 const sb=$('sidebar');
 sb.classList.toggle('collapsed');
