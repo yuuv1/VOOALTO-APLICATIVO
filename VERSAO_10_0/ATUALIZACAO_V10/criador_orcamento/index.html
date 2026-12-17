@@ -19,6 +19,9 @@
   }catch(e){}})();
   </script>
   <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/orientacoes.css">
+  <script src="../assets/orientacoes.js" defer></script>
+  <script>document.addEventListener('DOMContentLoaded',function(){if(window.VooaltoOrientacoes)VooaltoOrientacoes.initModule('orcamento');});</script>
   
   <!-- External Libraries for Export (PNG & PDF) -->
   <script src="../assets/html2canvas.min.js"></script>
@@ -1174,6 +1177,8 @@
           <button class="orc-help-btn" onclick="abrirAjudaOrcamento()" title="Ajuda do Orçamento: itens, páginas, rascunhos, assinatura, impressão e atalhos">? Ajuda</button>
         </div>
       </div>
+
+      <div id="voOrcamentoOrientacoes" data-vo-control="orcamento" aria-label="Página opcional de orientações ao cliente"></div>
 
       <!-- Tab Buttons -->
       <div class="tabs-nav">
@@ -3173,6 +3178,10 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
     
     // Export PNG captures all pages one by one as dynamic downloads
     function exportPNG() {
+      if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('orcamento','png',exportPNGSemPergunta);
+      return exportPNGSemPergunta(false,null);
+    }
+    function exportPNGSemPergunta(incluir,anexo) {
       /* Sem a biblioteca o clique derrubava a função no meio, depois de
          esconder a barra lateral e as abas — a tela ficava sem a interface. */
       if (typeof html2canvas !== 'function') {
@@ -3220,6 +3229,14 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           console.error('html2canvas error:', err);
         });
       });
+      const capturarAnexo=()=>{
+        if(!anexo)return Promise.resolve();
+        return html2canvas(anexo,{scale:2.5,useCORS:true,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123}).then(canvas=>{
+          const link=document.createElement('a');
+          link.download=`PROPOSTA DE VENDA - Pagina ${documentPages.length+1} - Orientacoes - ${Date.now()}.png`;
+          link.href=canvas.toDataURL('image/png');link.click();
+        }).catch(err=>{console.error('html2canvas error:',err);});
+      };
 
       /* Restore editor UI only after ALL captures finish — e também se algo
          estourar antes, para a interface nunca ficar escondida. */
@@ -3231,7 +3248,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           el.style.visibility = prevVisibility || '';
         });
       };
-      try { Promise.all(promises).finally(devolverUI); }
+      try { return Promise.all(promises).then(capturarAnexo).finally(devolverUI); }
       catch (e) { devolverUI(); orcToast('⚠️ Falha ao exportar o PNG'); }
     }
   </script>
@@ -3272,6 +3289,10 @@ window.addEventListener('afterprint', _afterPrintRestore);
 window.addEventListener('DOMContentLoaded', () => { document.title = 'PROPOSTA DE VENDA'; });
 
 function printProposal() {
+  if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('orcamento','pdf',printProposalAgora);
+  return printProposalAgora();
+}
+function printProposalAgora() {
   /* Don't call _beforePrintHide here — beforeprint event will fire
      when window.print() runs and handle hiding automatically.
      Just trigger print; afterprint will restore everything. */

@@ -82,6 +82,7 @@ const ROTAS: Record<string, string> = {
   'contrato': 'criador_contrato/index.html',
   'dace': 'criador_dace_zd220/index.html',
   'postagem': 'criador_etiqueta_postagem/index.html',
+  'orientacoes': 'orientacoes/index.html',
   'home': 'entrar.html',
   'entrar': 'entrar.html',
   'site-supabase': 'site-supabase.html',

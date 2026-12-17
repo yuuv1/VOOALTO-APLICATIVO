@@ -6,6 +6,9 @@
 <title>Ficha técnica de produção</title>
 <link rel="stylesheet" href="../assets/tema-v10.css">
 <link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/orientacoes.css">
+<script src="../assets/orientacoes.js" defer></script>
+<script>document.addEventListener('DOMContentLoaded',function(){if(window.VooaltoOrientacoes)VooaltoOrientacoes.initModule('ficha');});</script>
 <link rel="stylesheet" href="../mockup/peca_editor.css">
 <script>
 /* V8.1 — anti-piscada. O tema era aplicado só no DOMContentLoaded, então quem
@@ -1281,6 +1284,8 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
         <span class="sb-btn-label">Nova ficha</span>
       </button>
     </div>
+
+    <div id="voFichaOrientacoes" data-vo-control="ficha" aria-label="Página opcional de orientações ao cliente"></div>
 
     <!-- ─── RASCUNHO (V8.1) ─── -->
     <div class="sb-section">
@@ -4488,28 +4493,41 @@ function applyShapeProps(){
 
 /* ═══ PNG Export ═══ */
 function exportarPNG(){
+  if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('ficha','png',exportarPNGSemPergunta);
+  return exportarPNGSemPergunta(false,null);
+}
+function exportarPNGSemPergunta(incluir,anexo){
   prepPrint();
   toast('📸 Preparando exportação PNG...');
   const doExport=async()=>{
-    const folhas=document.querySelectorAll('.folha,.folha-branca');
-    for(let i=0;i<folhas.length;i++){
-      try{
-        const canvas=await html2canvas(folhas[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
-        const link=document.createElement('a');
-        const nomeCliente=($('dc_nome')?($('dc_nome').textContent||'').trim():'')||'';
-        const numFicha=($('fichaNum')?$('fichaNum').value:'')||'';
-        let nome='Ficha_Tecnica';
-        if(nomeCliente)nome+='_'+nomeCliente.replace(/[^a-zA-Z0-9À-ÿ]/g,'_');
-        if(numFicha)nome+='_N'+numFicha;
-        link.download=nome+'_Pag'+(i+1)+'.png';
-        link.href=canvas.toDataURL('image/png');
-        link.click();
-      }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar página '+String(i+1),'erro');}
-    }
-    restAllPx();toast('✅ PNG exportado com sucesso!');
+    const folhas=Array.from(document.querySelectorAll('#pw .folha,#pw .folha-branca'));
+    if(anexo)folhas.push(anexo);
+    const restaurarZoom=(window.ZoomFolha&&ZoomFolha.suspenderTudo)?ZoomFolha.suspenderTudo():null;
+    try{
+      for(let i=0;i<folhas.length;i++){
+        try{
+          const canvas=await html2canvas(folhas[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
+          const link=document.createElement('a');
+          const nomeCliente=($('dc_nome')?($('dc_nome').textContent||'').trim():'')||'';
+          const numFicha=($('fichaNum')?$('fichaNum').value:'')||'';
+          let nome='Ficha_Tecnica';
+          if(nomeCliente)nome+='_'+nomeCliente.replace(/[^a-zA-Z0-9À-ÿ]/g,'_');
+          if(numFicha)nome+='_N'+numFicha;
+          link.download=nome+'_Pag'+(i+1)+(folhas[i]===anexo?'_Orientacoes':'')+'.png';
+          link.href=canvas.toDataURL('image/png');
+          link.click();
+        }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar página '+String(i+1),'erro');}
+      }
+    }finally{if(restaurarZoom)restaurarZoom();restAllPx();}
+    toast('✅ PNG exportado com sucesso!');
   };
-  if(window.html2canvas){doExport();}
-  else{const s=document.createElement('script');s.src='../assets/html2canvas.min.js';s.onload=()=>setTimeout(doExport,300);s.onerror=()=>{toast('❌ Erro ao carregar html2canvas','erro');restAllPx();};document.head.appendChild(s);}
+  if(window.html2canvas)return doExport();
+  return new Promise(resolve=>{
+    const s=document.createElement('script');s.src='../assets/html2canvas.min.js';
+    s.onload=()=>setTimeout(()=>{Promise.resolve(doExport()).then(resolve,resolve);},300);
+    s.onerror=()=>{toast('❌ Erro ao carregar html2canvas','erro');restAllPx();resolve();};
+    document.head.appendChild(s);
+  });
 }
 
 function addTxtLayer(ov){const id=(ov&&ov.id)||uid();const l=Object.assign({type:'txt',txt:'Texto',richHtml:'',font:"'Segoe UI',sans-serif",size:22,color:'#1E2937',bold:false,italic:false,xp:0.15,yp:0.4,wp:0.7,rot:0,z:++zCnt},ov,{id,type:'txt'});layers.push(l);renderTxtLayer(l);updPh();updList();savLayers();}
@@ -7412,7 +7430,14 @@ function v7TituloPDF(){
   return ('Ficha técnica'+(limpo?' '+limpo:'')+' '+v7DataArquivo());
 }
 function v7AplicarTituloPDF(){const t=v7TituloPDF();document.title=t;try{if(window.parent&&window.parent.document)window.parent.document.title=t;}catch(e){}return t;}
-function exportarPDF(){v7AplicarTituloPDF();prepPrint();setTimeout(()=>window.print(),200);}
+function exportarPDF(){
+  if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('ficha','pdf',exportarPDFAgora);
+  return exportarPDFAgora();
+}
+function exportarPDFAgora(){
+  v7LimparSelecaoPDF();
+  v7AplicarTituloPDF();prepPrint();setTimeout(()=>window.print(),200);
+}
 window.addEventListener('afterprint',()=>{document.documentElement.classList.remove('v7-exporting');});
 window.addEventListener('beforeprint',()=>{
 layers.forEach(l=>{const el=document.getElementById('ly_'+l.id);if(el)posEl(l,el,true);});
@@ -10743,7 +10768,6 @@ function v7Baixar(){
   const chk=[...document.querySelectorAll('.v7-dl-chk:checked')].map(c=>c.dataset.folha);
   if(!chk.length){toast('Selecione ao menos uma página.','erro');return;}
   const fmt=(document.querySelector('input[name="v7DlFmt"]:checked')||{}).value||'png';
-  fecharV7Download();
   if(fmt==='png')v7BaixarPNG(chk);else v7BaixarPDF(chk);
 }
 function v7NomeArquivo(){
@@ -10756,50 +10780,82 @@ function v7NomeArquivo(){
   return n;
 }
 function v7BaixarPNG(folhaIds){
-  v7EsconderToolbar();
+  folhaIds=folhaIds||v7OrdemIds();
+  if(!folhaIds.length){toast('Selecione ao menos uma página.','erro');return;}
+  if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('ficha','png',function(incluir,anexo){return v7BaixarPNGSemPergunta(folhaIds,incluir,anexo);});
+  return v7BaixarPNGSemPergunta(folhaIds,false,null);
+}
+function v7BaixarPNGSemPergunta(folhaIds,incluir,anexo){
+  fecharV7Download();v7EsconderToolbar();
   if(typeof prepPrint==='function')prepPrint();
   v7EsconderToolbar();
   toast('📸 Gerando PNG das páginas selecionadas...');
+  const numero=id=>id==='folha1'?(v7NumFolha1||1):((paginas.find(x=>x.id===id.replace('folha_',''))||{}).num||Number(id.replace('folha_',''))||1);
   const doIt=async()=>{
     const restaurarZoom=(window.ZoomFolha&&ZoomFolha.suspenderTudo)?ZoomFolha.suspenderTudo():null;
-    for(const id of folhaIds){
-      v7EsconderToolbar();
-      const el=document.getElementById(id); if(!el)continue;
-      try{
-        const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
-        const a=document.createElement('a');
-        const num=id==='folha1'?1:((paginas.find(x=>x.id===id.replace('folha_',''))||{}).num||id.replace('folha_',''));
-        a.download=v7NomeArquivo()+'_Pag'+num+'.png';
-        a.href=canvas.toDataURL('image/png');a.click();
-      }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar página '+id,'erro');}
+    try{
+      for(const id of folhaIds){
+        v7EsconderToolbar();
+        const el=document.getElementById(id); if(!el)continue;
+        try{
+          const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
+          const a=document.createElement('a');
+          a.download=v7NomeArquivo()+'_Pag'+numero(id)+'.png';
+          a.href=canvas.toDataURL('image/png');a.click();
+        }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar página '+id,'erro');}
+      }
+      if(anexo){
+        try{
+          const canvas=await html2canvas(anexo,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
+          const a=document.createElement('a');
+          const ultimo=folhaIds.reduce((max,id)=>Math.max(max,numero(id)),0);
+          a.download=v7NomeArquivo()+'_Pag'+(ultimo+1)+'_Orientacoes.png';
+          a.href=canvas.toDataURL('image/png');a.click();
+        }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar a página de orientações','erro');}
+      }
+    }finally{
+      if(restaurarZoom)restaurarZoom();
+      if(typeof restAllPx==='function')restAllPx();
+      if(v7PaginaAtiva&&typeof v7MostrarToolbar==='function'){try{v7MostrarToolbar(v7PaginaAtiva);}catch(e){}}
     }
-    if(restaurarZoom)restaurarZoom();
-    if(typeof restAllPx==='function')restAllPx();
-    if(v7PaginaAtiva&&typeof v7MostrarToolbar==='function'){try{v7MostrarToolbar(v7PaginaAtiva);}catch(e){}}
     toast('✅ PNG exportado!');
   };
-  if(window.html2canvas){doIt();}
-  else{
+  if(window.html2canvas)return doIt();
+  return new Promise(resolve=>{
     const paths=['../assets/html2canvas.min.js','./assets/html2canvas.min.js','assets/html2canvas.min.js'];
     const tryLoad=(i)=>{
-      if(i>=paths.length){toast('❌ Erro ao carregar html2canvas','erro');if(typeof restAllPx==='function')restAllPx();return;}
+      if(i>=paths.length){toast('❌ Erro ao carregar html2canvas','erro');if(typeof restAllPx==='function')restAllPx();resolve();return;}
       const s=document.createElement('script');s.src=paths[i];
-      s.onload=()=>setTimeout(doIt,250);
+      s.onload=()=>setTimeout(()=>{Promise.resolve(doIt()).then(resolve,resolve);},250);
       s.onerror=()=>{s.remove();tryLoad(i+1);};
       document.head.appendChild(s);
     };
     tryLoad(0);
-  }
+  });
+}
+var v7SelecaoPrintTimer=null;
+function v7LimparSelecaoPDF(){
+  if(v7SelecaoPrintTimer){clearTimeout(v7SelecaoPrintTimer);v7SelecaoPrintTimer=null;}
+  document.querySelectorAll('#pw .folha,#pw .folha-branca').forEach(f=>f.classList.remove('print-skip'));
 }
 function v7BaixarPDF(folhaIds){
-  try{mkeSairEstudio();mkeFecharPainel();}catch(e){}
-  const sel=new Set(folhaIds);
-  document.querySelectorAll('.folha,.folha-branca').forEach(f=>f.classList.toggle('print-skip',!sel.has(f.id)));
-  v7AplicarTituloPDF();
-  window.print();
-  setTimeout(()=>document.querySelectorAll('.folha,.folha-branca').forEach(f=>f.classList.remove('print-skip')),2500);
+  folhaIds=folhaIds||v7OrdemIds();
+  if(!folhaIds.length){toast('Selecione ao menos uma página.','erro');return;}
+  if(window.VooaltoOrientacoes)return VooaltoOrientacoes.confirmExport('ficha','pdf',function(){return v7BaixarPDFAgora(folhaIds);});
+  return v7BaixarPDFAgora(folhaIds);
 }
-window.addEventListener('afterprint',()=>{document.querySelectorAll('.folha,.folha-branca').forEach(f=>f.classList.remove('print-skip'));});
+function v7BaixarPDFAgora(folhaIds){
+  fecharV7Download();
+  try{mkeSairEstudio();mkeFecharPainel();}catch(e){}
+  v7LimparSelecaoPDF();
+  const sel=new Set(folhaIds);
+  document.querySelectorAll('#pw .folha,#pw .folha-branca').forEach(f=>f.classList.toggle('print-skip',!sel.has(f.id)));
+  if(window.VooaltoOrientacoes)VooaltoOrientacoes.position('ficha');
+  v7AplicarTituloPDF();
+  v7SelecaoPrintTimer=setTimeout(v7LimparSelecaoPDF,300000);
+  window.print();
+}
+window.addEventListener('afterprint',v7LimparSelecaoPDF);
 
 /* ── Hooks ── */
 if(window.snap){const _snap=window.snap;window.snap=function(){const r=_snap.apply(this,arguments);v7Autosave();clearTimeout(v7StripTimer);v7StripTimer=setTimeout(renderPageStrip,600);return r;};}

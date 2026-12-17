@@ -169,6 +169,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
       <button class="switch-btn" id="btn-postagem" onclick="showProject('postagem')" title="Remontar a etiqueta dos Correios (PDF) em 100×150mm para a Zebra ZD220">📮 Postagem</button>
     </nav>
     <div class="controls">
+      <button class="utility-btn" id="btnOrientacoesShell" onclick="abrirOrientacoes()" title="Visualizar os 10 modelos de orientações ao cliente (página opcional para ficha e orçamento)">ℹ️ Orientações</button>
       <button class="utility-btn" id="btnBackupShell" onclick="openBackupModal()" title="Exportar ou importar backup completo (fichas, rascunhos, orçamentos, contrato e preferências)">💾 Backup</button>
       <select class="theme-select" id="themeSelect" onchange="applyThemeFromShell(this.value)" title="Tema do sistema: Claro ou Escuro">
         <option value="claro">Claro</option>
@@ -1025,7 +1026,7 @@ const PROJECTS={
    O build_v10_pwa.py substitui o token abaixo pelo hash dos módulos. Ele fica
    no shell, mas é calculado SEM o shell: se dependesse do próprio texto onde é
    escrito, o valor mudaria o hash que o gera e o build nunca convergiria. */
-window.__VOOALTO_CARIMBO_MODULOS__='d5e148cb202f';
+window.__VOOALTO_CARIMBO_MODULOS__='dfbcf031d708';
 function vooaltoCarimboModulos(){
   const c=String(window.__VOOALTO_CARIMBO_MODULOS__||'');
   /* Checkout sem build (ou build antigo): sem carimbo, sem query. */
@@ -1207,6 +1208,23 @@ function abrirReciboComFicha(ficha,meta){
   showProject('recibo');
   entregarFichaAoRecibo();
   toast('🧾 Recibo aberto com a ficha atual');
+}
+document.addEventListener('keydown',function(e){
+  if(e.defaultPrevented||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||String(e.key||'').toLowerCase()!=='p')return;
+  if(activeProject!=='ficha'&&activeProject!=='orcamento')return;
+  e.preventDefault();
+  const frame=document.getElementById(PROJECTS[activeProject].frame);
+  try{
+    const w=frame&&frame.contentWindow;
+    const fn=w&&(activeProject==='ficha'?w.exportarPDF:w.printProposal);
+    if(typeof fn==='function'){fn.call(w);return;}
+  }catch(_){}
+  toast('Aguarde o documento carregar para exportar.');
+},true);
+function abrirOrientacoes(){
+  const publicado=/\/functions\/v1\/site/i.test(location.pathname);
+  const destino=publicado?'orientacoes/':'orientacoes/index.html';
+  window.open(destino,'_blank','noopener');
 }
 function reloadActive(){
   const fr=document.getElementById(PROJECTS[activeProject].frame);
@@ -1460,6 +1478,7 @@ async function installPWA(){
 /* ── Inicialização ── */
 function initVooalto(){
   try{setShellTheme(v8TemaSalvo(),{animate:false})}catch(e){}
+  try{const modulo=new URLSearchParams(location.search).get('modulo');if(modulo&&PROJECTS[modulo]&&modulo!==activeProject)showProject(modulo,{silent:true});}catch(e){}
   const syncThemeTo=fr=>{try{fr.contentWindow.postMessage({type:'vooalto-theme',theme:currentTheme||'claro'},location.origin)}catch(e){}};
   Object.keys(PROJECTS).forEach(k=>{
     const fr=document.getElementById(PROJECTS[k].frame);
