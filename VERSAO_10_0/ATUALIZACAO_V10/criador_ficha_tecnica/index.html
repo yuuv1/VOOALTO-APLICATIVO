@@ -12208,10 +12208,12 @@ function layoutSalvo(){
 }
 
 function partida(){
-  /* V10.27 — o padrão agora é a estrutura NOVA (Fluxo guiado). Quem já
-     escolheu outro modelo (ou voltou ao Clássico) fica com a sua escolha. */
+  /* V10.27.1 — escolha do usuário: o menu abre na estrutura 10 · Zebra
+     Vooalto (identidade da proposta: papel, preto e rosa). Quem já escolheu
+     outro modelo fica com a sua escolha — e o Clássico continua no seletor
+     para quem preferir o menu de antes. */
   var s=layoutSalvo();
-  var key=(s&&M.MENUS[s])?s:'fluxo';
+  var key=(s&&M.MENUS[s])?s:'zebra';
   if(key!=='classico')aplicar(key,{semSalvar:!s});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',partida);
@@ -12239,7 +12241,7 @@ function abrirSeletorMenu(){
     bg.addEventListener('mousedown',function(ev){if(ev.target===bg)fecharSeletorMenu();});
   }
   var salvo=layoutSalvo();
-  var atual=(salvo&&M.MENUS[salvo])?salvo:'fluxo';
+  var atual=(salvo&&M.MENUS[salvo])?salvo:'zebra';
   var grid=bg.querySelector('#mmSeletorGrid');
   grid.innerHTML=M.ORDEM.map(function(k){
     var def=M.MENUS[k];

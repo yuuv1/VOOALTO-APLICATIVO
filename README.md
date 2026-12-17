@@ -76,14 +76,16 @@ conta própria, só se você adicionar de novo. As opções ficam neste navegado
 O menu da Ficha Técnica é **montável**: blocos (preenchimento rápido,
 orientações, rascunho, minhas fichas, ajustes e rodapé de ações) combinados
 em **10 estruturas reais** — ordem, agrupamento, hierarquia e rodapé mudam de
-fato, não só o visual. O padrão é **01 · Fluxo guiado** (passos numerados e
-rodapé em grupos Entregar/Cobrar); **02 · Clássico** devolve a estrutura de
-antes. A troca acontece **dentro do app**: botão **🎨** no pé do menu abre o
-seletor com prévias e **Aplicar** re-monta na hora (a escolha fica salva no
-navegador, em `vooalto_menu_lateral_layout`). Todas as funções continuam em
-todos os layouts (rascunho, busca, backup, nuvem, undo/redo, temas) e os ids
-reais do menu são preservados um a um. A galeria `menu_modelos/` mostra as
-mesmas 10 estruturas montadas pelos mesmos blocos e abre pelo seletor ou por
+fato, não só o visual. O padrão é **10 · Zebra Vooalto** (escolha definida em
+V10.27.1: papel, preto e rosa, a identidade da proposta de venda);
+**01 · Fluxo guiado** (passos numerados) e **02 · Clássico** (o menu de
+antes) continuam disponíveis no seletor. A troca acontece **dentro do app**:
+botão **🎨** no pé do menu abre o seletor com prévias e **Aplicar** re-monta
+na hora (a escolha fica salva no navegador, em `vooalto_menu_lateral_layout`).
+Todas as funções continuam em todos os layouts (rascunho, busca, backup,
+nuvem, undo/redo, temas) e os ids reais do menu são preservados um a um. A
+galeria `menu_modelos/` mostra as mesmas 10 estruturas montadas pelos mesmos
+blocos e abre pelo seletor ou por
 `VOOALTO_PREVIEW_HOME=menu_modelos python3 VERSAO_10_0/tools/servir_preview.py`.
 
 ## Sistemas avulsos: DACE e Postagem (V10.23)

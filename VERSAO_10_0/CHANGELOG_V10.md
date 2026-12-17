@@ -1,3 +1,22 @@
+## V10.27.1 — O menu padrão agora é o 10 · Zebra Vooalto (2026-12-17)
+
+**Escolha do usuário** (“o 10 eu achei bacana, implementa ele”): a Ficha
+Técnica abre com a estrutura **10 · Zebra Vooalto** — papel claro, cabeçalho
+preto com corte diagonal rosa, seções em etiquetas pretas, botões “adesivo”
+com contorno e sombra dura, rodapé preto. A identidade visual da proposta de
+venda agora é a do menu, em qualquer tema do sistema (o Zebra tem paleta
+própria).
+
+- `partida()` do renderizador usa `'zebra'` como padrão (era `'fluxo'`);
+  quem já escolheu outro modelo no 🎨 fica com a sua escolha.
+- O seletor marca o Zebra como “✓ aplicado” quando não há escolha salva.
+- As outras 9 estruturas continuam disponíveis — **02 · Clássico** devolve o
+  menu de antes, **01 · Fluxo guiado** continua com os passos numerados.
+- Testes atualizados (`test_menu_layouts_v10.js`), banner da galeria e README
+  conferem o novo padrão; suíte verde.
+
+---
+
 ## V10.27.0 — O menu lateral muda de estrutura de verdade: 10 layouts aplicáveis dentro do app (2026-12-17)
 
 **O pedido:** a galeria da V10.26 mostrava 10 modelos, mas todos com a mesma

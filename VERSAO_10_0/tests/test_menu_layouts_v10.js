@@ -47,8 +47,8 @@ const fs = require('fs');
 
   console.log('===== LAYOUTS DO MENU LATERAL (V10.27) =====');
   t('módulo de layouts carregado', `!!window.VooaltoMenuLayouts && window.VooaltoMenuLayouts.ORDEM.length === 10`);
-  t('partida: sem layout salvo, o menu abre na estrutura NOVA (Fluxo guiado)',
-    `document.getElementById('sidebar').getAttribute('data-menu') === 'fluxo'`);
+  t('partida: sem layout salvo, o menu abre no ESCOLHIDO — 10 · Zebra Vooalto',
+    `document.getElementById('sidebar').getAttribute('data-menu') === 'zebra'`);
   t('partida: a escolha não é gravada sem ação do usuário', `localStorage.getItem('vooalto_menu_lateral_layout') === null`);
   t('partida: estrutura inteira no lugar (com todos os ids reais)', IDS.every(id => ow.document.querySelectorAll('#' + id).length === 1));
 
