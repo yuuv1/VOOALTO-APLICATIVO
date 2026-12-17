@@ -106,10 +106,20 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
    */
   const BASELINE = 'b176315';
   let anterior = null;
+  let baselineAusente = false;
   for (const ref of [BASELINE, 'HEAD']) {
     try {
       const codigo = execFileSync('git', ['show', ref + ':VERSAO_10_0/ATUALIZACAO_V10/criador_etiqueta_postagem/etiqueta_engine.js'],
         { cwd: path.dirname(BASE), encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+      /* Se o baseline fixado não existe no clone (checkout raso, por exemplo)
+         a prova cai para o HEAD — que é o MESMO motor atual, e as diferenças
+         esperadas viram trivialidades falsas. Nesse caso a prova é pulada
+         com aviso, para não viciar a suíte. */
+      if (ref === 'HEAD' && codigo === fs.readFileSync(MOTOR, 'utf8')) {
+        baselineAusente = true;
+        console.log('  (baseline ' + BASELINE + ' não está neste clone e o HEAD é o motor atual: prova de diferença pulada)');
+        break;
+      }
       const tmp = path.join('/tmp', 'engine_anterior_etiqueta.js');
       fs.writeFileSync(tmp, codigo);
       anterior = carregarMotor(tmp);
@@ -117,7 +127,8 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
       break;
     } catch (e) { }
   }
-  if (!anterior) console.log('  (sem a versão anterior no git: a prova é pulada)');
+  if (!anterior && !baselineAusente) console.log('  (sem a versão anterior no git: a prova é pulada)');
+  if (!anterior) baselineAusente = true;
 
   const atual = carregarMotor(MOTOR);
   const dados = new Uint8Array(fs.readFileSync(MULTI));
@@ -182,10 +193,14 @@ function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex')
        comprimento, a origem e a orientação (é o que conserta a etiqueta
        pequena e deitada na Zebra), e o conteúdo passa a ocupar a folha
        como o PDF. O que não pode mudar é o PDF. */
-    ok('o ZPL mudou (cabeçalho novo, com a orientação explícita)',
-      resAtual.zpl !== resAnt.zpl &&
-      resAtual.zpl.includes('^PON') && resAnt.zpl.includes('^M N'),
-      { antes: resAnt.zpl.length, agora: resAtual.zpl.length });
+    if (baselineAusente) {
+      console.log('  [SKIP] o ZPL mudou (cabeçalho novo, com a orientação explícita) — sem baseline no clone');
+    } else {
+      ok('o ZPL mudou (cabeçalho novo, com a orientação explícita)',
+        resAtual.zpl !== resAnt.zpl &&
+        resAtual.zpl.includes('^PON') && resAnt.zpl.includes('^M N'),
+        { antes: resAnt.zpl.length, agora: resAtual.zpl.length });
+    }
     ok('a quantidade de páginas é a mesma',
       resAtual.totalPaginas === resAnt.modelos.length,
       { antes: resAnt.modelos.length, agora: resAtual.totalPaginas });

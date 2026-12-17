@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ficha técnica de produção</title>
+<script src="menu_layouts.js"></script>
 <link rel="stylesheet" href="../assets/tema-v10.css">
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/orientacoes.css">
@@ -1354,11 +1355,13 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
   </div><!-- fim sb-scroll -->
 
   <div class="sb-footer">
-    <div class="sb-top-actions">
-      <button id="btnUndo" class="sb-iconbtn" onclick="undo()" disabled title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
-      <button id="btnRedo" class="sb-iconbtn" onclick="redo()" disabled title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
-      <button class="sb-iconbtn push" onclick="abrirAjudaFicha()" title="Ajuda da Ficha Técnica"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
-    </div>
+  <div class="sb-top-actions">
+    <button id="btnUndo" class="sb-iconbtn" onclick="undo()" disabled title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+    <button id="btnRedo" class="sb-iconbtn" onclick="redo()" disabled title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
+    <!-- V10.23 — visualizador: 10 modelos prontos para estilizar este menu -->
+    <button class="sb-iconbtn" onclick="abrirModelosMenu()" title="Visualizador de modelos: 10 estilos prontos para substituir este menu lateral (mais didático e estilizado)"><svg viewBox="0 0 24 24"><use href="#i-palette"/></svg></button>
+    <button class="sb-iconbtn push" onclick="abrirAjudaFicha()" title="Ajuda da Ficha Técnica"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
+  </div>
 
     <button class="sb-save" onclick="v8SalvarFicha()" title="Salvar o backup deste cliente em Minhas fichas — o mesmo cliente atualiza o backup; outro cliente cria um novo (o nº do pedido pode repetir)">
       <svg viewBox="0 0 24 24"><use href="#i-save"/></svg>
@@ -1917,6 +1920,15 @@ function contraste(hex){try{const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.s
 function toast(msg,tipo='',dur=2400){const t=$('toast');t.textContent=msg;t.className='show '+tipo;clearTimeout(t._t);t._t=setTimeout(()=>t.className='',dur);}
 
 /* ═══ SIDEBAR TOGGLE ═══ */
+/* V10.27 — Modelos do menu lateral: abre o SELETOR dentro do próprio app
+   (10 estruturas reais, aplicadas na hora). A galeria completa continua
+   disponível em nova aba pelo link do seletor. */
+function abrirModelosMenu(){
+try{if(typeof abrirSeletorMenu==='function'){abrirSeletorMenu();return}}catch(e){}
+try{const w=window.open('../menu_modelos/index.html','_blank');if(w)return}catch(e){}
+try{if(window.top&&window.top!==window){window.top.location.href='../menu_modelos/index.html';return}}catch(e){}
+try{location.href='../menu_modelos/index.html'}catch(e){}
+}
 function toggleSidebar(){
 const sb=$('sidebar');
 sb.classList.toggle('collapsed');
@@ -12106,6 +12118,178 @@ function v10CepColarLigar(){
     el.addEventListener('paste',()=>{setTimeout(()=>{v10CepProcessarColado(el);},40);});
   });
 }
+</script>
+
+<script>
+/* ══ V10.27 — MONTE-TROCA DO MENU LATERAL ═══════════════════════════════
+   O menu da Ficha Técnica é montado a partir dos blocos de
+   menu_layouts.js. A estrutura estática abaixo (no HTML) é o layout
+   "classico" — serve de base e de fallback. Se houver um layout salvo
+   (localStorage vooalto_menu_lateral_layout), ele é aplicado logo no
+   carregamento, reusando os pedaços VIVOS do menu atual (caixa de
+   rascunho com estado, lista de fichas, busca, nuvem, pasta, prontidão,
+   undo/redo) e re-inserindo o nó real do controle de orientações. */
+(function(){
+'use strict';
+var M=window.VooaltoMenuLayouts;
+if(!M)return;
+M.injetarCSS();
+M.ligarAbas(document);
+var KEY=M.KEY;
+
+function capturar(){
+  var box=document.getElementById('v8DraftBox');
+  var draftBox=box?box.outerHTML:'';
+  if(!draftBox){
+    var chip=document.getElementById('v7SaveChip'),note=document.getElementById('v8DraftNote');
+    var bRest=document.getElementById('v8DraftRestaurar'),bDesc=document.getElementById('v8DraftDescartar');
+    draftBox='<div class="sb-draft" id="v8DraftBox"><div class="v7-save-chip"'+(chip?' id="v7SaveChip"':'')+'>'+(chip?chip.textContent:'Nenhum rascunho ainda')+'</div>'+
+      '<div class="sb-draft-note"'+(note?' id="v8DraftNote"':'')+'>'+(note?note.textContent:'Assim que você digitar, o rascunho aparece aqui.')+'</div>'+
+      '<div class="sb-draft-actions">'+
+      '<button type="button" class="sb-draft-btn" id="v8DraftRestaurar"'+(bRest&&bRest.disabled?' disabled':'')+' onclick="v8RascunhoRestaurar()" title="Volta a ficha ao último rascunho guardado">Restaurar</button>'+
+      '<button type="button" class="sb-draft-btn ghost" id="v8DraftDescartar"'+(bDesc&&bDesc.disabled?' disabled':'')+' onclick="v8RascunhoDescartar()" title="Apaga o rascunho guardado (a ficha aberta não muda)">Descartar</button>'+
+      '<button type="button" class="sb-draft-btn ghost" id="v8DraftBackupBtn" onclick="abrirCentralBackupV8()" title="Exportar ou importar backup completo com todos os rascunhos">💾 Backup</button>'+
+      '</div></div>';
+  }
+  var lista=document.getElementById('v8FichasList');
+  var nuvem=document.getElementById('numNuvemBox');
+  var prox=document.getElementById('cfgProxNum');
+  var pasta=document.getElementById('pastaInfo');
+  var readiness=document.getElementById('fichaReadiness');
+  var busca=document.getElementById('v8FichaBusca');
+  var undo=document.getElementById('btnUndo');
+  var redo=document.getElementById('btnRedo');
+  return {
+    draftBox:draftBox,
+    fichasList:lista?lista.innerHTML:'',
+    busca:busca?busca.value:'',
+    nuvem:nuvem?nuvem.innerHTML:'',
+    proxnum:prox?prox.value:'',
+    pastaInfo:pasta?pasta.outerHTML:'',
+    readiness:readiness?readiness.textContent:'verificando…',
+    readinessCl:readiness?readiness.className:'ficha-readiness',
+    undoDis:undo?!!undo.disabled:false,
+    redoDis:redo?!!redo.disabled:false
+  };
+}
+
+function temaClasse(){try{return document.documentElement.getAttribute('data-theme')==='claro'?' claro':''}catch(e){return ''}}
+
+function aplicar(key,opts){
+  opts=opts||{};
+  var def=M.MENUS[key];
+  if(!def){key='classico';def=M.MENUS.classico;}
+  var sidebar=document.getElementById('sidebar');
+  var scrollEl=sidebar?sidebar.querySelector('.sb-scroll'):null;
+  var footEl=sidebar?sidebar.querySelector('.sb-footer'):null;
+  if(!scrollEl||!footEl)return false;
+  var vo=document.getElementById('voFichaOrientacoes');
+  var capt=capturar();
+  var r=M.construir(key,false,capt);
+  if(!r)return false;
+  scrollEl.innerHTML=r.scroll;
+  footEl.innerHTML=r.footer;
+  var slot=scrollEl.querySelector('[data-slot="orientacoes"]');
+  if(vo){
+    if(slot)slot.parentNode.replaceChild(vo,slot);
+    else scrollEl.insertBefore(vo,scrollEl.firstChild);
+  }
+  sidebar.setAttribute('data-menu',key);
+  try{document.documentElement.style.setProperty('--sidebar-w',(def.largura||296)+'px')}catch(e){}
+  if(!opts.semSalvar){try{localStorage.setItem(KEY,key)}catch(e){}}
+  try{if(typeof window.v8BuscaFicha==='function')window.v8BuscaFicha();}catch(e){}
+  try{if(typeof updUR==='function')updUR();}catch(e){}
+  try{if(typeof avisoFicha==='function')avisoFicha('🎨 Menu alterado: '+def.nome+'.','sucesso');}catch(e){}
+  return true;
+}
+
+function layoutSalvo(){
+  try{return localStorage.getItem(KEY)||''}catch(e){return ''}
+}
+
+function partida(){
+  /* V10.27.1 — escolha do usuário: o menu abre na estrutura 10 · Zebra
+     Vooalto (identidade da proposta: papel, preto e rosa). Quem já escolheu
+     outro modelo fica com a sua escolha — e o Clássico continua no seletor
+     para quem preferir o menu de antes. */
+  var s=layoutSalvo();
+  var key=(s&&M.MENUS[s])?s:'zebra';
+  if(key!=='classico')aplicar(key,{semSalvar:!s});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',partida);
+else partida();
+
+/* ── Seletor dentro do app (aplicação na hora) ── */
+function fecharSeletorMenu(){
+  var bg=document.getElementById('mmSeletorBg');
+  if(bg)bg.classList.remove('vis');
+  document.body.style.overflow='';
+}
+function abrirSeletorMenu(){
+  var bg=document.getElementById('mmSeletorBg');
+  if(!bg){
+    bg=document.createElement('div');
+    bg.className='mm-modal';bg.id='mmSeletorBg';
+    bg.innerHTML='<div class="mm-modal-card" role="dialog" aria-modal="true">'+
+      '<button class="mm-modal-card-x" onclick="fecharSeletorMenu()" title="Fechar (Esc)">✕</button>'+
+      '<h3>🎨 Modelos do menu lateral</h3>'+
+      '<div class="mm-modal-sub">10 estruturas prontas para este menu — <b>aplicar troca na hora</b>, sem recarregar. Tudo continua funcionando: rascunho, minhas fichas, backup, nuvem, undo/redo. A escolha fica salva neste navegador e o menu volta como você deixou na próxima abertura.</div>'+
+      '<div class="mm-modal-grid" id="mmSeletorGrid"></div>'+
+      '<div class="mm-foot-links"><span>Quer comparar com mais conforto?</span><button type="button" onclick="abrirGaleriaMenu()">Abrir a galeria completa em nova aba ↗</button></div>'+
+      '</div>';
+    document.body.appendChild(bg);
+    bg.addEventListener('mousedown',function(ev){if(ev.target===bg)fecharSeletorMenu();});
+  }
+  var salvo=layoutSalvo();
+  var atual=(salvo&&M.MENUS[salvo])?salvo:'zebra';
+  var grid=bg.querySelector('#mmSeletorGrid');
+  grid.innerHTML=M.ORDEM.map(function(k){
+    var def=M.MENUS[k];
+    var r=M.construir(k,true,null);
+    var larg=def.largura||296;
+    var esc2=Math.min(1,288/larg);
+    var alt=Math.round(780*esc2);
+    return '<div class="mm-item'+(k===atual?' atual':'')+'" data-key="'+k+'">'+
+      '<div class="mm-item-head"><span class="mm-item-num">'+def.num+'</span>'+
+      '<div class="mm-item-tit"><b>'+M.esc(def.nome)+'</b><small>'+M.esc(def.tag)+'</small></div>'+
+      (k===atual?'<span class="mm-item-selo">✓ aplicado</span>':'')+'</div>'+
+      '<div class="mm-prev-host"><div style="height:'+alt+'px;display:flex;justify-content:center">'+
+      '<div class="mm-prev'+temaClasse()+'" data-menu="'+k+'" style="width:'+larg+'px;height:780px;transform:scale('+esc2+');transform-origin:top left;flex-shrink:0">'+
+      '<div class="mm-logo"><div class="mm-logo-i">V</div><div><div class="mm-logo-b">VOOALTO</div><div class="mm-logo-s">Ficha Técnica</div></div><span class="mm-logo-ver">V9</span></div>'+
+      '<div class="mm-scroll">'+r.scroll+'</div><div class="mm-foot">'+r.footer+'</div>'+
+      '</div></div></div></div>'+
+      '<div class="mm-item-desc">'+M.esc(def.desc)+'</div>'+
+      '<div class="mm-item-foot"><button type="button" class="pri" onclick="aplicarMenuLateral(\''+k+'\')">'+(k===atual?'✓ Reaplicar':'Aplicar este modelo')+'</button></div>'+
+      '</div>';
+  }).join('');
+  bg.classList.add('vis');
+  document.body.style.overflow='hidden';
+}
+function aplicarMenuLateral(key){
+  if(!M.MENUS[key])return;
+  var ok=aplicar(key);
+  if(ok){
+    var msg='🎨 Menu trocado: '+M.MENUS[key].nome+'. Você está usando agora — pode voltar ao Clássico quando quiser.';
+    try{if(typeof toastSafe==='function'){toastSafe(msg,'sucesso',3800);}}catch(e){}
+  }
+  /* atualiza os selos do seletor */
+  var bg=document.getElementById('mmSeletorBg');
+  if(bg&&bg.classList.contains('vis'))abrirSeletorMenu();
+}
+function abrirGaleriaMenu(){
+  try{var w=window.open('../menu_modelos/index.html','_blank');if(w)return}catch(e){}
+  try{if(window.top&&window.top!==window){window.top.location.href='../menu_modelos/index.html';return}}catch(e){}
+  try{location.href='../menu_modelos/index.html'}catch(e){}
+}
+window.aplicarMenuLateral=aplicarMenuLateral;
+window.abrirSeletorMenu=abrirSeletorMenu;
+window.fecharSeletorMenu=fecharSeletorMenu;
+window.abrirGaleriaMenu=abrirGaleriaMenu;
+window.vaMenuAplicar=aplicar;
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){var bg=document.getElementById('mmSeletorBg');if(bg&&bg.classList.contains('vis'))fecharSeletorMenu();}
+});
+})();
 </script>
 </body>
 </html>

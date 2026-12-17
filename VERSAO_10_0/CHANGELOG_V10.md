@@ -1,3 +1,166 @@
+## V10.27.1 — O menu padrão agora é o 10 · Zebra Vooalto (2026-12-17)
+
+**Escolha do usuário** (“o 10 eu achei bacana, implementa ele”): a Ficha
+Técnica abre com a estrutura **10 · Zebra Vooalto** — papel claro, cabeçalho
+preto com corte diagonal rosa, seções em etiquetas pretas, botões “adesivo”
+com contorno e sombra dura, rodapé preto. A identidade visual da proposta de
+venda agora é a do menu, em qualquer tema do sistema (o Zebra tem paleta
+própria).
+
+- `partida()` do renderizador usa `'zebra'` como padrão (era `'fluxo'`);
+  quem já escolheu outro modelo no 🎨 fica com a sua escolha.
+- O seletor marca o Zebra como “✓ aplicado” quando não há escolha salva.
+- As outras 9 estruturas continuam disponíveis — **02 · Clássico** devolve o
+  menu de antes, **01 · Fluxo guiado** continua com os passos numerados.
+- Testes atualizados (`test_menu_layouts_v10.js`), banner da galeria e README
+  conferem o novo padrão; suíte verde.
+
+---
+
+## V10.27.0 — O menu lateral muda de estrutura de verdade: 10 layouts aplicáveis dentro do app (2026-12-17)
+
+**O pedido:** a galeria da V10.26 mostrava 10 modelos, mas todos com a mesma
+estrutura de sempre — “não quero só alterar o design, mas o geral em si”. Esta
+versão refaz o menu da Ficha Técnica como um sistema **montável**: os blocos
+(Preenchimento rápido, Orientações, Rascunho, Minhas fichas, Ajustes + rodapé
+de ações) viram peças que **10 estruturas diferentes** combinam de formas
+distintas — mudando ordem, agrupamento, hierarquia, textos e rodapé, não só
+o visual.
+
+### Como funciona
+
+- **Padrão novo:** ao abrir, o menu vem na estrutura **01 · Fluxo guiado**
+  (passos numerados: Preencher → Conferir → Guardar; rodapé em dois grupos
+  rotulados, Entregar e Cobrar). Quem preferir, aplica **02 · Clássico**,
+  que é exatamente a estrutura de antes.
+- **Troca na hora, dentro do app:** o botão **🎨** no pé do menu abre o
+  seletor com as 10 estruturas e prévias vivas; **Aplicar** re-monta o menu
+  sem recarregar nada. A escolha fica em `vooalto_menu_lateral_layout`
+  (navegador local) e o menu abre assim nas próximas vezes.
+- **Nada quebra:** todos os ids reais (`#v8DraftBox`, `#v8FichasList`,
+  `#cfgProxNum`, `#numNuvemBox`, `#fichaReadiness`, `#btnUndo`…) existem
+  exatamente uma vez em **todos** os layouts; o estado vivo do menu (hora do
+  rascunho, busca, lista, prontidão, undo/redo, pasta) é reaproveitado na
+  troca; o controle de orientações é **re-inserido como nó vivo** (o módulo
+  guarda a referência dele).
+- **Largura acompanha:** o layout 07 · Painel duplo usa 430 px; os outros,
+  296 px.
+
+### As 10 estruturas
+
+01 **Fluxo guiado** (padrão) · 02 **Clássico** (o de hoje) · 03 **Painel de
+status** (hero do rascunho + grade 2×2 de saídas + ajustes recolhidos) ·
+04 **Abas curtas** (Ações/Fichas/Ajustes — abas funcionam de verdade) ·
+05 **Compacta densa** (tudo numa tela, rodapé em grade) · 06 **Assistente**
+(conversa + barra de progresso) · 07 **Painel duplo** (duas colunas) ·
+08 **Listão** (todas as ações numeradas na ordem de uso) · 09 **Cartões
+didáticos** (cada ação com explicação) · 10 **Zebra Vooalto** (preto + rosa,
+identidade da proposta).
+
+Cada estrutura tem também **identidade visual própria** — não compartilham a
+mesma roupa: trilha rosa com passos grandes (01), hero degradado rosa→preto
+com tiles coloridos (03), segmentos grandes com painéis animados (04), cantos
+retos com réguas (05), acento violeta com bolhas redondas (06), faixa de
+cabeçalho e colunas divididas (07), linhas com régua e números quadrados
+(08), tiles de ícone com explicação (09) e papel/preto/rosa com botões
+“adesivo” (10). Essas variações valem igualmente no app e nas prévias da
+galeria — o que se vê é o que se aplica.
+
+### Arquivos
+
+- **NOVO** `criador_ficha_tecnica/menu_layouts.js` — os blocos, os 10
+  layouts, o CSS compartilhado e o motor de montagem (com modo AMOSTRA para
+  prévias: ids trocados por `data-amostra`, cliques sem ação).
+- `criador_ficha_tecnica/index.html` — renderizador + seletor no app; o HTML
+  estático continua no lugar como layout Clássico e fallback sem JS.
+- `menu_modelos/index.html` — a galeria agora monta as prévias com os
+  mesmos blocos do app (o que se vê é o que se aplica) e grava a mesma chave.
+- Testes: **NOVO** `tests/test_menu_layouts_v10.js` (os 10 layouts preservam
+  todos os ids, descrições, botões e o rodapé; troca ao vivo; abas; largura;
+  persistência) e `tests/test_menu_modelos_v10.js` refeito. Suíte completa
+  verde.
+
+---
+
+## V10.26.0 — Opções salvas no Orçamento, DACE/Postagem avulsas e o Visualizador do menu lateral (2026-12-17)
+
+Três melhorias em uma versão: as sugestões que o Orçamento aprende sozinho, a
+separação das etiquetas DACE/Postagem do sistema principal e a galeria com 10
+modelos para escolher o novo estilo do menu da Ficha Técnica.
+
+### 1. Opções salvas nos campos Modelo · Tecido · Descrição (Orçamento)
+
+Os três campos de texto dos itens ganharam **opções salvas** — chips que
+aparecem embaixo do campo quando ele está focado:
+
+- **O sistema aprende por conta própria:** cada valor terminado de digitar
+  entra na lista com contagem de usos (ao sair do campo, ao editar a célula
+  da folha A4, ao salvar rascunho e no autosave). Os mais usados aparecem
+  primeiro; enquanto você digita, as chips filtram sozinhas.
+- **Adicionar à mão:** chip **+ Nova** (aproveita o que já está digitado) ou
+  a janela **✨ Opções salvas** (no painel de itens) com as três listas lado a
+  lado, adicionar, remover e “limpar aprendidas” (mantém as fixas).
+- **Remover:** o ✕ no hover apaga a opção e ela **não volta por conta
+  própria** (fica banida); só reaparece se você adicionar de novo. Cada uso é
+  contado uma vez por minuto, para não inflar com digitação devagar.
+- **Semeadura inicial:** na primeira abertura a lista já vem com as opções da
+  proposta padrão (GOLA O MANGA CURTA RAGLAN · MALHA FRIA PV · SILK DIGITAL
+  FRENTE), todas removíveis.
+- Guardadas em `vooalto_orc_sugestoes_v1` (navegador local); o autosave da
+  abertura grava a lista semeada — nunca um `null`. Testes:
+  `tests/test_orc_sugestoes_v10.js` (34 verificações).
+
+### 2. DACE e Postagem saíram do sistema principal
+
+Por decisão de organização, os dois conversores de etiqueta para a ZD220 não
+fazem mais parte do shell:
+
+- Sem aba, iframe, entrada no `PROJECTS`, item de ajuda ou tour — o topo agora
+  tem **quatro ferramentas** (Ficha, Orçamento, Recibo, Contrato).
+- As pastas `criador_dace_zd220/` e `criador_etiqueta_postagem/` **continuam
+  no aplicativo**, completas e funcionando offline como sistemas avulsos: é
+  só abrir o `index.html` de cada pasta pelo navegador.
+- `sw.js` continua gerado pelo `build_v10_pwa.py`, que varre a pasta inteira —
+  os avulsos seguem no pacote offline.
+- Testes atualizados: `test_shell_v10.js`, `test_contrato_v10.js` e
+  `test_etiqueta_postagem_v10.js` agora **exigem** que o shell NÃO tenha as
+  abas; os motores continuam com toda a prova de regressão.
+- Bônus de robustez: `tools/conferir_regressao_dace.js` pulava mal quando o
+  commit-baseline não existe no clone (a prova caía para o HEAD e comparava
+  o motor com ele mesmo); agora detecta o caso e marca a verificação como
+  SKIP em vez de falhar.
+
+### 3. Visualizador de modelos do menu lateral
+
+Nova página autônoma `menu_modelos/index.html` com **10 modelos prontos**
+para substituir o menu da Ficha Técnica:
+
+01 Cartões didáticos · 02 Trilha numerada · 03 Abas compactas · 04 Painel de
+status · 05 Duotone pastel · 06 Neon vidro · 07 Compacta densa · 08
+Assistente amigável · 09 Painel duplo · 10 Zebra Vooalto.
+
+- Cada cartão é uma **prévia viva e rolável** do menu inteiro, com o mesmo
+  conteúdo de sempre (preenchimento rápido, nova ficha, orientações,
+  rascunho, minhas fichas, ajustes, salvar/baixar/PDF/PNG/recibo/mensagem) e
+  o mesmo nível de acessibilidade (foco visível, títulos explicativos).
+- A página tem tema claro/escuro próprio, modal **Ver grande** (Esc fecha) e
+  o botão **✓ Escolher este modelo**, que registra a escolha em
+  `vooalto_menu_lateral_modelo` e mostra o selo “Escolhido” no cartão.
+- A abas do modelo 03 **funcionam dentro da prévia** (clique troca de painel).
+- Abre pelo **botão 🎨 no pé do menu** da Ficha Técnica
+  (`abrirModelosMenu()`, com fallback para a mesma aba) ou direto pelo
+  arquivo. A substituição de verdade do menu é aplicada depois da escolha.
+- Testes: `tests/test_menu_modelos_v10.js` (21 verificações), incluso no
+  `npm test`.
+
+### 4. Ferramentas
+
+`tools/servir_preview.py` aceita agora `VOOALTO_PREVIEW_HOME=<qualquer pasta>
+com index.html` (era fixo em `orientacoes`) — `menu_modelos` abre a galeria
+na raiz da prévia.
+
+---
+
 ## V10.25.2 — Postagem: a etiqueta que chega só desenhada agora sai igual ao papel (2026-12-09)
 
 **O que aconteceu:** a etiqueta dos Correios nem sempre vem com **texto**.

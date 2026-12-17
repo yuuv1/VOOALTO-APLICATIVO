@@ -1,7 +1,9 @@
 'use strict';
-/* V10 — Shell: seis módulos em tela cheia (Ficha Técnica, Orçamento, Recibo
-   — versão de teste —, Contrato, DACE → Etiqueta ZD220 e Postagem → Etiqueta
-   ZD220), sem popup e sem Catalogação. Verifica navegação, lazy-load do
+/* V10 — Shell: quatro módulos em tela cheia (Ficha Técnica, Orçamento, Recibo
+   — versão de teste — e Contrato), sem popup e sem Catalogação. V10.23 —
+   DACE e Postagem saíram do shell e viraram sistemas avulsos (as pastas
+   criador_dace_zd220 e criador_etiqueta_postagem continuam no app, abertas
+   direto pelo index.html de cada uma). Verifica navegação, lazy-load do
    orçamento e do recibo, ponte Ficha → Recibo, sincronização de tema nos dois
    sentidos e o tour/ajuda. */
 const { JSDOM } = require('jsdom');
@@ -51,10 +53,12 @@ const { BASE } = require('./_base');
 
   /* ── estrutura ── */
   ok('tour de boas-vindas abre sozinho na primeira visita', tourSozinho);
-  ok('6 iframes (ficha + orçamento + recibo + contrato + dace + postagem)', doc.querySelectorAll('iframe').length === 6);
-  ok('6 abas no topo', doc.querySelectorAll('.switch-btn').length === 6);
-  ok('aba DACE existe e carrega sob demanda', !!doc.getElementById('btn-dace') && !!doc.getElementById('frame-dace') && doc.getElementById('frame-dace').dataset.src === 'criador_dace_zd220/index.html');
-  ok('aba Postagem existe e carrega sob demanda', !!doc.getElementById('btn-postagem') && !!doc.getElementById('frame-postagem') && doc.getElementById('frame-postagem').dataset.src === 'criador_etiqueta_postagem/index.html');
+  ok('4 iframes (ficha + orçamento + recibo + contrato)', doc.querySelectorAll('iframe').length === 4);
+  ok('4 abas no topo', doc.querySelectorAll('.switch-btn').length === 4);
+  ok('DACE e Postagem saíram do shell (sistemas avulsos desde a V10.23)',
+    !doc.getElementById('btn-dace') && !doc.getElementById('frame-dace') &&
+    !doc.getElementById('btn-postagem') && !doc.getElementById('frame-postagem'));
+  ok('as pastas avulsas continuam no app', fs.existsSync(BASE + '/criador_dace_zd220/index.html') && fs.existsSync(BASE + '/criador_etiqueta_postagem/index.html'));
   ok('aba Recibo existe e é marcada como teste', !!doc.getElementById('btn-recibo') && /TESTE/.test(doc.getElementById('btn-recibo').textContent));
   ok('recibo começa sem src (lazy-load)', !doc.getElementById('frame-recibo').getAttribute('src') && doc.getElementById('frame-recibo').dataset.src === 'criador_recibo/index.html');
   ok('ficha é a aba inicial', doc.getElementById('frame-ficha').classList.contains('active'));
@@ -164,27 +168,28 @@ const { BASE } = require('./_base');
   ok('recarregar a ficha', frames.ficha.reloaded === true);
 
   /* ── V10.22: cada módulo se identifica, e o shell se recupera ────────────
-     A rota limpa de um módulo (/site/postagem/) só existe na EDGE FUNCTION
+     A rota limpa de um módulo (/site/recibo/) só existe na EDGE FUNCTION
      publicada. Se a função for a versão anterior, ela devolve o PRÓPRIO APP
      no lugar do módulo — o módulo some e aparece o sistema inteiro dentro
      do iframe (já aconteceu com /recibo/ na V9).
      Cada módulo marca o próprio <body> com data-modulo; o shell confere o
      que carregou e, se não for o módulo, refaz a carga pelo caminho real da
-     pasta (que a função serve pelo fallback genérico, sem republicar nada). */
-  console.log('===== ROTA DA POSTAGEM (função publicada) =====');
-  const marcadores = ['ficha','orcamento','recibo','contrato','dace','postagem'];
+     pasta (que a função serve pelo fallback genérico, sem republicar nada).
+     V10.23 — DACE e Postagem não fazem mais parte do shell; o teste usa o
+     Recibo, que continua no PROJECTS. */
+  console.log('===== ROTA DO RECIBO (função publicada) =====');
+  const marcadores = ['ficha','orcamento','recibo','contrato'];
   ok('cada módulo marca o próprio body com data-modulo', marcadores.every(k => {
     const html = fs.readFileSync(BASE + '/criador_' + (k === 'ficha' ? 'ficha_tecnica' :
-      k === 'orcamento' ? 'orcamento' : k === 'recibo' ? 'recibo' :
-      k === 'contrato' ? 'contrato' : k === 'dace' ? 'dace_zd220' : 'etiqueta_postagem') + '/index.html', 'utf-8');
+      k === 'orcamento' ? 'orcamento' : k === 'recibo' ? 'recibo' : 'contrato') + '/index.html', 'utf-8');
     return html.includes('data-modulo="' + k + '"');
   }));
   ok('o shell sabe conferir o módulo que carregou',
     w.eval('typeof conferirModuloCarregado') === 'function');
-  w.eval(`showProject('postagem',{silent:true})`);
-  const frPost = doc.getElementById('frame-postagem');
-  ok('a aba Postagem abre pelo caminho do módulo',
-    frPost.getAttribute('src') === enderecoShell('criador_etiqueta_postagem/index.html'),
+  w.eval(`showProject('recibo',{silent:true})`);
+  const frPost = doc.getElementById('frame-recibo');
+  ok('a aba Recibo abre pelo caminho do módulo',
+    frPost.getAttribute('src') === enderecoShell('criador_recibo/index.html'),
     frPost.getAttribute('src'));
   /* O jsdom não busca o módulo: o documento do iframe é reescrito na mão. */
   const escreverDoc = (html) => {
@@ -192,7 +197,7 @@ const { BASE } = require('./_base');
     d2.open(); d2.write(html); d2.close();
   };
   /* 1 · o módulo carregou (o body tem data-modulo): o endereço não muda */
-  escreverDoc('<!DOCTYPE html><html><body data-modulo="postagem"></body></html>');
+  escreverDoc('<!DOCTYPE html><html><body data-modulo="recibo"></body></html>');
   const srcBom = frPost.getAttribute('src');
   frPost.dispatchEvent(new w.Event('load'));
   ok('com o módulo carregado o endereço não muda', frPost.getAttribute('src') === srcBom,
@@ -201,11 +206,11 @@ const { BASE } = require('./_base');
   escreverDoc('<!DOCTYPE html><html><body></body></html>');
   frPost.dispatchEvent(new w.Event('load'));
   ok('se a rota limpa não trouxer o módulo, o shell refaz a carga pelo caminho real',
-    frPost.getAttribute('src') === enderecoShell('criador_etiqueta_postagem/'),
+    frPost.getAttribute('src') === enderecoShell('criador_recibo/'),
     frPost.getAttribute('src'));
   ok('o endereço reserva é o caminho real da pasta (a função serve pelo fallback)',
-    w.eval('enderecoModuloPasta("postagem")') === enderecoShell('criador_etiqueta_postagem/'),
-    w.eval('enderecoModuloPasta("postagem")'));
+    w.eval('enderecoModuloPasta("recibo")') === enderecoShell('criador_recibo/'),
+    w.eval('enderecoModuloPasta("recibo")'));
 
   /* ── erros de página ── */
   ok('sem erro de página no shell', errs.length === 0, errs.slice(0,3));

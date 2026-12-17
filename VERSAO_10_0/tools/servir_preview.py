@@ -19,8 +19,10 @@ from urllib.parse import urlsplit
 
 RAIZ = Path(__file__).resolve().parent.parent / 'ATUALIZACAO_V10'
 PORTA = int(os.environ.get('PORT', '8080'))
-# Opcional: VOOALTO_PREVIEW_HOME=orientacoes abre a galeria na raiz da prévia,
-# sem alterar a entrada padrão do aplicativo instalado ou publicado.
+# Opcional: VOOALTO_PREVIEW_HOME=<pasta> abre uma página específica na raiz da
+# prévia, sem alterar a entrada padrão do aplicativo instalado ou publicado.
+# Ex.: orientacoes (galeria de orientações) ou menu_modelos (visualizador de
+# modelos do menu lateral). /index.html continua abrindo o app completo.
 HOME_PREVIEW = os.environ.get('VOOALTO_PREVIEW_HOME', '')
 
 
@@ -34,10 +36,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def _home_preview(self):
-        if HOME_PREVIEW == 'orientacoes':
+        if HOME_PREVIEW and not HOME_PREVIEW.startswith('.') and '/' not in HOME_PREVIEW:
             pedido = urlsplit(self.path)
             if pedido.path == '/':
-                self.path = '/orientacoes/index.html' + (('?' + pedido.query) if pedido.query else '')
+                self.path = f'/{HOME_PREVIEW}/index.html' + (('?' + pedido.query) if pedido.query else '')
 
     def do_GET(self):
         self._home_preview()

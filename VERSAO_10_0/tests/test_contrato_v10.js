@@ -87,8 +87,9 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
     ok('o iframe do contrato existe', !!fr);
     ok('o contrato NÃO carrega junto com o sistema (~10 MB)', !fr.getAttribute('src') && !!fr.dataset.src);
     ok('o src aponta para o motor embarcado', fr.dataset.src === 'criador_contrato/index.html');
-    /* V10.22.0 — a barra tem seis abas (entrou o módulo de Postagem). */
-    ok('as seis abas estão na barra', d.querySelectorAll('.switch-btn').length === 6);
+    /* V10.23 — a barra tem quatro abas (DACE e Postagem viraram sistemas
+       avulsos, fora do sistema principal). */
+    ok('as quatro abas estão na barra', d.querySelectorAll('.switch-btn').length === 4);
 
     w.eval("showProject('contrato')");
     await wait(120);
