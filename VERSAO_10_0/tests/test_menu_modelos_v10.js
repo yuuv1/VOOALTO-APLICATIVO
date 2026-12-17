@@ -20,6 +20,8 @@ const fs = require('fs');
     }
   });
   const ow = od.window, d = od.window.document;
+  ow.__htmlFonte = html; /* para os checks de conteúdo da página */
+  ow.__moduloFonte = fs.readFileSync(BASE + '/criador_ficha_tecnica/menu_layouts.js', 'utf-8');
   await new Promise(r => setTimeout(r, 700));
   let fail = 0;
   const t = (label, expr) => {
@@ -32,7 +34,11 @@ const fs = require('fs');
   };
 
   console.log('===== GALERIA DOS MODELOS DO MENU (V10.27) =====');
-  t('galeria usa os mesmos blocos do app', `html.includes('criador_ficha_tecnica/menu_layouts.js')` && ow.eval(`typeof VooaltoMenuLayouts==='object' && VooaltoMenuLayouts.ORDEM.length===10`));
+  t('galeria é autocontida: leva os blocos embutidos (funciona como arquivo)',
+    `__htmlFonte.includes('VOOALTO:menu_layouts:start')`);
+  t('cópia embutida é IGUAL ao menu_layouts.js do app (sem desvio)',
+    `(function(){const m=__htmlFonte.split('VOOALTO:menu_layouts:start')[1].split('<script>')[1].split('</script>')[0].trim();
+      return m===__moduloFonte.trim();})()`);
   t('10 cartões, um por estrutura', `document.querySelectorAll('#ggGrid .gg-card').length === 10`);
   t('cada cartão tem prévia viva do menu (.mm-prev com data-menu)',
     `document.querySelectorAll('#ggGrid .gg-card .mm-prev').length === 10 && Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p=>p.getAttribute('data-menu'))`);
@@ -55,6 +61,7 @@ const fs = require('fs');
       const on=p.querySelector('.sb-pane.on');
       return on && on.getAttribute('data-i')==='2';})()`);
 
+  t('link para o sistema completo', `!!document.querySelector('.gg-app-link[href="../index.html"]')`);
   t('escolha começa vazia', `document.getElementById('ggEscolha').classList.contains('vazia')`);
   t('aplicar grava a MESMA chave que o app lê',
     `escolher('fluxo'); localStorage.getItem('vooalto_menu_lateral_layout') === 'fluxo'`);
