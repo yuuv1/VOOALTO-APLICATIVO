@@ -38,6 +38,15 @@ status** (hero do rascunho + grade 2×2 de saídas + ajustes recolhidos) ·
 didáticos** (cada ação com explicação) · 10 **Zebra Vooalto** (preto + rosa,
 identidade da proposta).
 
+Cada estrutura tem também **identidade visual própria** — não compartilham a
+mesma roupa: trilha rosa com passos grandes (01), hero degradado rosa→preto
+com tiles coloridos (03), segmentos grandes com painéis animados (04), cantos
+retos com réguas (05), acento violeta com bolhas redondas (06), faixa de
+cabeçalho e colunas divididas (07), linhas com régua e números quadrados
+(08), tiles de ícone com explicação (09) e papel/preto/rosa com botões
+“adesivo” (10). Essas variações valem igualmente no app e nas prévias da
+galeria — o que se vê é o que se aplica.
+
 ### Arquivos
 
 - **NOVO** `criador_ficha_tecnica/menu_layouts.js` — os blocos, os 10
