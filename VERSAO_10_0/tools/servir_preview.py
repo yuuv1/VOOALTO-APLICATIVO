@@ -15,9 +15,13 @@ import os
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 RAIZ = Path(__file__).resolve().parent.parent / 'ATUALIZACAO_V10'
 PORTA = int(os.environ.get('PORT', '8080'))
+# Opcional: VOOALTO_PREVIEW_HOME=orientacoes abre a galeria na raiz da prévia,
+# sem alterar a entrada padrão do aplicativo instalado ou publicado.
+HOME_PREVIEW = os.environ.get('VOOALTO_PREVIEW_HOME', '')
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -28,6 +32,20 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')       # preview sempre fresco
         self.send_header('Service-Worker-Allowed', '/')
         super().end_headers()
+
+    def _home_preview(self):
+        if HOME_PREVIEW == 'orientacoes':
+            pedido = urlsplit(self.path)
+            if pedido.path == '/':
+                self.path = '/orientacoes/index.html' + (('?' + pedido.query) if pedido.query else '')
+
+    def do_GET(self):
+        self._home_preview()
+        super().do_GET()
+
+    def do_HEAD(self):
+        self._home_preview()
+        super().do_HEAD()
 
     def log_message(self, fmt, *args):
         sys.stderr.write('%s\n' % (fmt % args))

@@ -44,6 +44,22 @@ base da V10. A V10 usa o **mesmo endereço** (`http://localhost:4800/`) e as
 **mesmas chaves de dados** — quem atualiza não perde ficha, rascunho, orçamento
 nem o estado do contrato.
 
+## Orientações ao cliente (página opcional)
+
+A galeria `orientacoes/` apresenta **10 modelos A4**, com a logomarca Vooalto e
+fundo totalmente branco e cinco lembretes curtos: tecidos e prazos, aplicações e
+arte, tamanho das aplicações, grade de tamanhos e babylook/tradicional. Ela abre
+pelo botão **Orientações** no aplicativo ou
+pelo link **Ver modelos** na Ficha Técnica e no Orçamento. O **modelo 05 —
+Passo a passo** já vem selecionado. A inclusão é independente em cada documento
+e começa desligada; toda exportação de pedido (PDF ou PNG) pergunta se a página
+deve ser adicionada. A resposta vale só para aquela exportação. A galeria também
+permite comparar dois modelos e imprimir todos ou apenas um (no navegador,
+escolha **Salvar como PDF**).
+
+Para abrir a galeria diretamente na prévia de desenvolvimento:
+`VOOALTO_PREVIEW_HOME=orientacoes python3 VERSAO_10_0/tools/servir_preview.py`.
+
 ## As quatro ferramentas
 
 | Aba | O que faz | Carrega |

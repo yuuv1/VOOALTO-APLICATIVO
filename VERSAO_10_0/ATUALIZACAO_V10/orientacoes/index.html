@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Orientações ao cliente | Vooalto Uniformes</title>
+  <link rel="icon" href="../icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/orientacoes.css">
+  <link rel="stylesheet" href="../assets/orientacoes-gallery.css">
+  <script src="../assets/orientacoes.js" defer></script>
+  <script src="../assets/orientacoes-gallery.js" defer></script>
+</head>
+<body data-modulo="orientacoes">
+  <div class="gallery-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+      <a class="brand" href="../index.html?modulo=ficha" aria-label="Vooalto Uniformes — voltar ao aplicativo" data-app-link="ficha">
+        <img src="../assets/logo_empresa.png" alt="Vooalto Uniformes" width="1400" height="437">
+        <span>ESTÚDIO DE DOCUMENTOS <i></i> V10</span>
+      </a>
+      <button type="button" class="mobile-close icon-button" id="closeMenu" aria-label="Fechar menu" data-icon="close"></button>
+      <div class="nav-group">
+        <div class="nav-title">DOCUMENTOS</div>
+        <button type="button" class="nav-item active" id="navModels"><span data-icon="layers"></span><span>Modelos de orientação</span><i></i></button>
+        <button type="button" class="nav-item" id="navHelp"><span data-icon="info"></span><span>Como funciona</span></button>
+        <a class="nav-item" href="../index.html?modulo=ficha" data-app-link="ficha"><span data-icon="external"></span><span>Abrir aplicativo</span></a>
+      </div>
+      <div class="include-group">
+        <div class="nav-title">INCLUIR NO PDF <span>OPCIONAL</span></div>
+        <p>Escolha onde mostrar a página na prévia.</p>
+        <label class="switch-row"><span><span class="switch-icon" data-icon="file"></span><span>Ficha técnica</span></span><input type="checkbox" data-toggle="ficha" aria-label="Incluir orientações no PDF da ficha técnica"><i class="switch" aria-hidden="true"></i></label>
+        <label class="switch-row"><span><span class="switch-icon" data-icon="file"></span><span>Orçamento</span></span><input type="checkbox" data-toggle="orcamento" aria-label="Incluir orientações no PDF do orçamento"><i class="switch" aria-hidden="true"></i></label>
+        <div class="include-note"><span data-icon="info"></span><span>A opção começa desligada. Ao exportar, você escolhe se quer incluir.</span></div>
+      </div>
+      <div class="sidebar-bottom"><div class="sidebar-mark">V<span>.</span></div><div><strong>Feito para o seu cliente.</strong><span>Clareza antes da produção.</span></div></div>
+    </aside>
+    <button type="button" class="sidebar-backdrop" id="sidebarBackdrop" aria-label="Fechar menu" tabindex="-1"></button>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumb"><button type="button" class="mobile-menu icon-button" id="openMenu" aria-label="Abrir menu" data-icon="menu"></button><span>Documentos</span><span class="breadcrumb-chevron" data-icon="chevron"></span><strong>Orientações ao cliente</strong></div>
+        <div class="topbar-actions"><span class="a4-badge"><span data-icon="file"></span> A4 <i></i> 210 × 297 mm</span><button type="button" class="top-help icon-button" id="topHelp" aria-label="Como funciona" title="Como funciona" data-icon="info"></button></div>
+      </header>
+
+      <main class="main-content" id="mainContent">
+        <section class="hero" aria-labelledby="pageTitle">
+          <div class="hero-copy"><div class="eyebrow"><span></span> DOCUMENTO OPCIONAL <i></i> 10 MODELOS</div><h1 id="pageTitle">Orientações ao cliente<span>.</span></h1><p>Escolha uma página para acompanhar a ficha técnica ou o orçamento.</p></div>
+          <button type="button" class="button button-outline hero-download" id="downloadAll"><span data-icon="download"></span><span>Baixar os 10 modelos <small>PDF</small></span></button>
+        </section>
+
+        <section class="info-strip" aria-label="Informações sobre a página"><div class="info-icon" data-icon="printer"></div><div><strong>Pensado para imprimir.</strong><span>Fundo 100% branco. Sem áreas coloridas.</span></div><div class="info-tags"><span><i></i> Fundo branco</span><span><i></i> Uma página A4</span><span><i></i> Opcional</span></div></section>
+
+        <section class="models-section" aria-labelledby="modelsTitle">
+          <div class="section-heading"><div><h2 id="modelsTitle">Escolha seu modelo<span>.</span></h2><p>Modelo padrão: 05 — Passo a passo. Os demais continuam disponíveis.</p></div><div class="selection-status" id="selectionStatus"><span></span><span>Modelo 05 escolhido · inclusão opcional</span></div></div>
+          <div class="toolbar"><div class="filters" role="group" aria-label="Filtrar modelos"><button type="button" class="filter active" data-filter="todos" aria-pressed="true">Todos <span>10</span></button><button type="button" class="filter" data-filter="essenciais" aria-pressed="false">Essenciais</button><button type="button" class="filter" data-filter="visuais" aria-pressed="false">Visuais</button><button type="button" class="filter" data-filter="organizados" aria-pressed="false">Organizados</button></div><div class="toolbar-actions"><label class="search"><span data-icon="search"></span><input id="searchModels" type="search" placeholder="Buscar modelo" aria-label="Buscar modelo"><kbd>/</kbd></label><button type="button" class="button button-compare" id="compareButton"><span data-icon="compare"></span><span>Comparar</span></button></div></div>
+          <div class="model-grid" id="modelGrid" aria-live="polite"></div>
+          <div class="empty-state" id="emptyState" hidden><div data-icon="search"></div><h3>Nenhum modelo encontrado.</h3><p>Tente outro nome ou escolha “Todos”.</p><button type="button" class="button button-outline" id="clearSearch">Mostrar todos</button></div>
+        </section>
+        <footer class="gallery-footer"><span>VOOALTO UNIFORMES <i></i> Clareza antes da produção.</span><span>Escolha o estilo. A inclusão é opcional.</span></footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="dialog-layer" id="previewDialog" hidden>
+    <div class="dialog-backdrop" data-close="preview"></div>
+    <section class="dialog preview-dialog" role="dialog" aria-modal="true" aria-labelledby="previewTitle" tabindex="-1">
+      <header class="dialog-header"><div><div class="dialog-kicker" id="previewKicker">MODELO 05 / 10</div><h2 id="previewTitle">Passo a passo<span>.</span></h2></div><div class="dialog-header-actions"><button type="button" class="icon-button nav-arrow" id="previousModel" aria-label="Modelo anterior" title="Modelo anterior" data-icon="back"></button><button type="button" class="icon-button nav-arrow" id="nextModel" aria-label="Próximo modelo" title="Próximo modelo" data-icon="chevron"></button><button type="button" class="icon-button dialog-close" data-close="preview" aria-label="Fechar prévia" data-icon="close"></button></div></header>
+      <div class="preview-body"><div class="preview-canvas"><div class="sheet-host large" id="previewSheet"></div></div><aside class="preview-details"><div class="preview-tag" id="previewTag">PROCESSO</div><h3>O que conferir<span>.</span></h3><p id="previewDescription"></p><ul><li><span data-icon="check"></span> Tecidos e prazos</li><li><span data-icon="check"></span> Aplicações e arte</li><li><span data-icon="check"></span> Tamanho das aplicações</li><li><span data-icon="check"></span> Grade de tamanhos</li><li><span data-icon="check"></span> Babylook e tradicional</li></ul><div class="preview-paper"><span data-icon="printer"></span><span><strong>Pronto para imprimir</strong><small>Fundo branco • A4 • 1 página</small></span></div><button type="button" class="button button-primary" id="useModel"><span data-icon="check"></span><span>Usar este modelo</span></button><button type="button" class="button button-outline" id="downloadModel"><span data-icon="download"></span><span>Baixar este modelo (PDF)</span></button><p class="preview-disclaimer">A página não é incluída automaticamente. Você confirma a cada exportação.</p></aside></div>
+    </section>
+  </div>
+
+  <div class="dialog-layer" id="compareDialog" hidden>
+    <div class="dialog-backdrop" data-close="compare"></div>
+    <section class="dialog compare-dialog" role="dialog" aria-modal="true" aria-labelledby="compareTitle" tabindex="-1"><header class="dialog-header"><div><div class="dialog-kicker">LADO A LADO</div><h2 id="compareTitle">Compare os modelos<span>.</span></h2></div><button type="button" class="icon-button dialog-close" data-close="compare" aria-label="Fechar comparação" data-icon="close"></button></header><div class="compare-body"><div class="compare-column"><label for="compareA">MODELO A</label><select id="compareA"></select><div class="sheet-host" id="compareSheetA"></div></div><div class="compare-column"><label for="compareB">MODELO B</label><select id="compareB"></select><div class="sheet-host" id="compareSheetB"></div></div></div></section>
+  </div>
+
+  <div class="dialog-layer" id="helpDialog" hidden>
+    <div class="dialog-backdrop" data-close="help"></div>
+    <section class="dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1"><header class="dialog-header"><div><div class="dialog-kicker">COMO FUNCIONA</div><h2 id="helpTitle">Simples e opcional<span>.</span></h2></div><button type="button" class="icon-button dialog-close" data-close="help" aria-label="Fechar ajuda" data-icon="close"></button></header><div class="help-body"><ol><li><span>01</span><div><strong>Explore os 10 modelos.</strong><p>Abra uma prévia ou compare dois modelos lado a lado.</p></div></li><li><span>02</span><div><strong>Escolha seu modelo.</strong><p>Clique em “Usar este modelo”. A escolha fica salva neste navegador.</p></div></li><li><span>03</span><div><strong>Ative somente onde quiser.</strong><p>Na exportação, escolha “Sim” ou “Não”. A opção começa desligada.</p></div></li></ol><div class="help-note"><span data-icon="info"></span><p>Confira os dados na ficha ou no orçamento.</p></div><button type="button" class="button button-primary" data-close="help">Entendi</button></div></section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="printArea" aria-hidden="true"></div>
+</body>
+</html>
