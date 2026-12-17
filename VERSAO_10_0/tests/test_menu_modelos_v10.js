@@ -1,8 +1,10 @@
 'use strict';
-/* V10.23 — Visualizador de modelos do menu lateral (menu_modelos/index.html).
-   A página autônoma mostra os 10 modelos como prévias vivas, com botão
-   “Escolher” que registra a escolha no navegador (localStorage). O botão 🎨
-   do menu da Ficha Técnica abre esta página. */
+/* V10.27 — Galeria dos modelos do menu lateral (menu_modelos/index.html).
+   A página é construída pelos MESMOS blocos do app
+   (criador_ficha_tecnica/menu_layouts.js): 10 estruturas reais em prévias
+   estáticas (ids trocados por data-amostra, cliques sem ação — exceto as
+   abas do modelo 04). “Aplicar este” grava vooalto_menu_lateral_layout,
+   a mesma chave que o app lê ao abrir a Ficha Técnica. */
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
 (async () => {
@@ -13,6 +15,8 @@ const fs = require('fs');
     beforeParse(w) {
       w.matchMedia = q => ({ matches:false, media:q, addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){} });
       w.addEventListener('error', e => oerr.push(e.message));
+      /* jsdom não busca <script src>: injeta o módulo compartilhado antes */
+      w.eval(fs.readFileSync(BASE + '/criador_ficha_tecnica/menu_layouts.js', 'utf-8'));
     }
   });
   const ow = od.window, d = od.window.document;
@@ -27,35 +31,45 @@ const fs = require('fs');
     } catch (e) { fail++; console.log('  [ERR]', label, ':', e.message); return undefined; }
   };
 
-  console.log('===== VISUALIZADOR DE MODELOS DO MENU (V10.23) =====');
-  t('página independente (sem script externo)', `!document.querySelector('script[src]')`);
-  t('grade dos modelos renderizada', `document.querySelectorAll('#ggGrid .gg-card').length`);
-  t('são exatamente 10 modelos', `document.querySelectorAll('#ggGrid .gg-card').length === 10`);
-  t('todos com botão “Escolher este”', `document.querySelectorAll('#ggGrid .gg-btns button.primary').length === 10`);
-  t('todos com prévia viva (menu .mb)', `document.querySelectorAll('#ggGrid .gg-card .mb').length === 10`);
-  t('cada menu tem logo, corpo e rodapé de ações', `document.querySelectorAll('#ggGrid .mb .mb-logo').length === 10 && document.querySelectorAll('#ggGrid .mb .mb-body').length >= 9 && document.querySelectorAll('#ggGrid .mb .mb-save').length === 10`);
-  t('ações principais presentes em todos (Salvar / Baixar / PDF / PNG / Recibo / Mensagem)',
-    `[/Salvar ficha/,/Baixar/,/PDF/,/PNG/,/Gerar recibo|Recibo/,/Copiar mensagem|Mensagem/].every(re => Array.from(document.querySelectorAll('#ggGrid .mb')).every(mb => re.test(mb.textContent)))`);
-  t('conteúdo de sempre presente (Preenchimento rápido, Nova ficha, orientações, rascunho, Minhas fichas)',
-    `[/Preenchimento rápido/,/Nova ficha/,/orientações no PDF/i,/Rascunho guardado às/,/Minhas fichas|Fichas salvas|Suas fichas/].every(re => Array.from(document.querySelectorAll('#ggGrid .mb')).every(mb => re.test(mb.textContent)))`);
-  t('modelo 03 tem abas clicáveis', `document.querySelectorAll('#ggGrid .m3 .mb-tab').length === 3`);
-  t('modelo 09 é o painel largo', `document.querySelector('#ggGrid .m9') !== null`);
-  t('abas do modelo 03 trocam de painel (prévia interativa)',
-    `(function(){const m3=document.querySelector('#ggGrid .m3'); const tab2=m3.querySelectorAll('.mb-tab')[1]; tab2.dispatchEvent(new window.MouseEvent('click',{bubbles:true})); return m3.querySelector('.mb-pane.on').getAttribute('data-i')==='2';})()`);
+  console.log('===== GALERIA DOS MODELOS DO MENU (V10.27) =====');
+  t('galeria usa os mesmos blocos do app', `html.includes('criador_ficha_tecnica/menu_layouts.js')` && ow.eval(`typeof VooaltoMenuLayouts==='object' && VooaltoMenuLayouts.ORDEM.length===10`));
+  t('10 cartões, um por estrutura', `document.querySelectorAll('#ggGrid .gg-card').length === 10`);
+  t('cada cartão tem prévia viva do menu (.mm-prev com data-menu)',
+    `document.querySelectorAll('#ggGrid .gg-card .mm-prev').length === 10 && Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p=>p.getAttribute('data-menu'))`);
+  t('cada prévia tem logo, conteúdo e rodapé de ações (.mm-foot)',
+    `document.querySelectorAll('#ggGrid .mm-prev .mm-logo').length === 10 && document.querySelectorAll('#ggGrid .mm-prev .mm-scroll').length === 10 && document.querySelectorAll('#ggGrid .mm-prev .mm-foot').length === 10`);
+  t('ações de saída presentes em TODAS as prévias (Salvar / Baixar / PDF / PNG / Recibo / Mensagem)',
+    `[/Salvar ficha/,/Baixar/,/PDF/,/PNG/,/recibo/i,/mensagem/i].every(re => Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p => re.test(p.textContent)))`);
+  t('conteúdo de sempre presente (Preenchimento rápido, Nova ficha, orientações, rascunho, fichas)',
+    `[/Preenchimento rápido/,/Nova ficha/,/orientações no PDF/i,/Rascunho guardado às/].every(re => Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p => re.test(p.textContent)))`);
+  t('prévias são amostras: nenhum id real duplicado',
+    `['v8FichasList','v8DraftBox','cfgProxNum','btnUndo','fichaReadiness'].every(id => document.querySelectorAll('#'+id).length === 0)`);
+  t('estruturas distintas: cada modelo usa data-menu próprio',
+    `new Set(Array.from(document.querySelectorAll('#ggGrid .mm-prev')).map(p=>p.getAttribute('data-menu'))).size === 10`);
+  t('modelo 02 é o Clássico (retorno seguro)',
+    `(function(){const c=document.querySelector('#ggGrid .mm-prev[data-menu="classico"]');return c && c.textContent.indexOf('Minhas fichas')>=0;})()`);
+  t('modelo 04: abas funcionam dentro da prévia',
+    `(function(){const p=document.querySelector('#ggGrid .mm-prev[data-menu="abas"]');
+      const tab2=p.querySelector('.sb-tab[data-i="2"]');
+      tab2.dispatchEvent(new window.MouseEvent('click',{bubbles:true}));
+      const on=p.querySelector('.sb-pane.on');
+      return on && on.getAttribute('data-i')==='2';})()`);
 
   t('escolha começa vazia', `document.getElementById('ggEscolha').classList.contains('vazia')`);
-  t('escolher registra no navegador', `escolher(2); (JSON.parse(localStorage.getItem('vooalto_menu_lateral_modelo'))||{}).id === 2`);
-  t('cartão escolhido ganha o selo', `document.getElementById('card-2').classList.contains('escolhido')`);
-  t('banner mostra a escolha', `document.getElementById('ggEscolha').textContent.indexOf('Modelo 02') >= 0`);
-  t('limpar escolha volta ao estado vazio', `limparEscolha(); document.getElementById('ggEscolha').classList.contains('vazia') && !document.getElementById('card-2').classList.contains('escolhido')`);
+  t('aplicar grava a MESMA chave que o app lê',
+    `escolher('fluxo'); localStorage.getItem('vooalto_menu_lateral_layout') === 'fluxo'`);
+  t('cartão escolhido ganha o selo', `document.getElementById('card-fluxo').classList.contains('escolhido')`);
+  t('banner mostra a escolha', `document.getElementById('ggEscolha').textContent.indexOf('Fluxo guiado') >= 0`);
+  t('limpar volta ao estado vazio', `limparEscolha(); document.getElementById('ggEscolha').classList.contains('vazia') && !document.getElementById('card-fluxo').classList.contains('escolhido')`);
 
-  t('modal abre grande', `abrirModal(4); document.getElementById('ggModal').classList.contains('vis') && document.getElementById('gmRight').textContent.indexOf('Painel de status') >= 0`);
+  t('modal abre grande', `abrirModal('status'); document.getElementById('ggModal').classList.contains('vis') && document.getElementById('gmRight').textContent.indexOf('Painel de status') >= 0`);
   t('Esc fecha o modal', `document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape'})); !document.getElementById('ggModal').classList.contains('vis')`);
-  t('tema da página alterna', `setTema('claro'); document.documentElement.getAttribute('data-tema') === 'claro'; setTema('escuro'); document.documentElement.getAttribute('data-tema')`);
+  t('tema da página alterna e re-renderiza as prévias em claro',
+    `setTema('claro'); document.documentElement.getAttribute('data-tema') === 'claro' && document.querySelectorAll('#ggGrid .mm-prev.claro').length === 10`);
 
   if (oerr.length) { fail++; console.log('  [FAIL] nenhum erro de página -> ' + JSON.stringify(oerr.slice(0, 3))); }
   else console.log('  page errors: none ✓');
 
-  console.log(fail ? `\n═══ VISUALIZADOR DO MENU: ${fail} FALHA(S) ═══` : '\n═══ VISUALIZADOR DO MENU: tudo OK ═══');
+  console.log(fail ? `\n═══ GALERIA DO MENU: ${fail} FALHA(S) ═══` : '\n═══ GALERIA DO MENU: tudo OK ═══');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

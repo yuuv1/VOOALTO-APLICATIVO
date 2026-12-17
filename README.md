@@ -71,16 +71,20 @@ salvas**) e **remover** qualquer uma (✕ no hover) — a removida não volta po
 conta própria, só se você adicionar de novo. As opções ficam neste navegador
 (`vooalto_orc_sugestoes_v1`) e entram no backup completo do sistema.
 
-## Visualizador de modelos do menu lateral (V10.23)
+## Visualizador de modelos do menu lateral (V10.27)
 
-A página `menu_modelos/` apresenta **10 modelos prontos** para substituir o
-menu da Ficha Técnica (cartões didáticos, trilha numerada, abas, painel de
-status, duotone, neon, compacta, assistente, painel duplo e zebra Vooalto),
-todos com o mesmo conteúdo de sempre em prévias vivas e roláveis, com tema
-claro/escuro e o botão **Escolher este modelo** que registra a escolha no
-navegador. Abre pelo botão 🎨 no pé do menu da Ficha Técnica ou direto por
+O menu da Ficha Técnica é **montável**: blocos (preenchimento rápido,
+orientações, rascunho, minhas fichas, ajustes e rodapé de ações) combinados
+em **10 estruturas reais** — ordem, agrupamento, hierarquia e rodapé mudam de
+fato, não só o visual. O padrão é **01 · Fluxo guiado** (passos numerados e
+rodapé em grupos Entregar/Cobrar); **02 · Clássico** devolve a estrutura de
+antes. A troca acontece **dentro do app**: botão **🎨** no pé do menu abre o
+seletor com prévias e **Aplicar** re-monta na hora (a escolha fica salva no
+navegador, em `vooalto_menu_lateral_layout`). Todas as funções continuam em
+todos os layouts (rascunho, busca, backup, nuvem, undo/redo, temas) e os ids
+reais do menu são preservados um a um. A galeria `menu_modelos/` mostra as
+mesmas 10 estruturas montadas pelos mesmos blocos e abre pelo seletor ou por
 `VOOALTO_PREVIEW_HOME=menu_modelos python3 VERSAO_10_0/tools/servir_preview.py`.
-A aplicação do modelo escolhido (substituição de verdade) é feita na sequência.
 
 ## Sistemas avulsos: DACE e Postagem (V10.23)
 

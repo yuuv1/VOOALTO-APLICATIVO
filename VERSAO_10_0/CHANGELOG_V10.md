@@ -1,3 +1,59 @@
+## V10.27.0 — O menu lateral muda de estrutura de verdade: 10 layouts aplicáveis dentro do app (2026-12-17)
+
+**O pedido:** a galeria da V10.26 mostrava 10 modelos, mas todos com a mesma
+estrutura de sempre — “não quero só alterar o design, mas o geral em si”. Esta
+versão refaz o menu da Ficha Técnica como um sistema **montável**: os blocos
+(Preenchimento rápido, Orientações, Rascunho, Minhas fichas, Ajustes + rodapé
+de ações) viram peças que **10 estruturas diferentes** combinam de formas
+distintas — mudando ordem, agrupamento, hierarquia, textos e rodapé, não só
+o visual.
+
+### Como funciona
+
+- **Padrão novo:** ao abrir, o menu vem na estrutura **01 · Fluxo guiado**
+  (passos numerados: Preencher → Conferir → Guardar; rodapé em dois grupos
+  rotulados, Entregar e Cobrar). Quem preferir, aplica **02 · Clássico**,
+  que é exatamente a estrutura de antes.
+- **Troca na hora, dentro do app:** o botão **🎨** no pé do menu abre o
+  seletor com as 10 estruturas e prévias vivas; **Aplicar** re-monta o menu
+  sem recarregar nada. A escolha fica em `vooalto_menu_lateral_layout`
+  (navegador local) e o menu abre assim nas próximas vezes.
+- **Nada quebra:** todos os ids reais (`#v8DraftBox`, `#v8FichasList`,
+  `#cfgProxNum`, `#numNuvemBox`, `#fichaReadiness`, `#btnUndo`…) existem
+  exatamente uma vez em **todos** os layouts; o estado vivo do menu (hora do
+  rascunho, busca, lista, prontidão, undo/redo, pasta) é reaproveitado na
+  troca; o controle de orientações é **re-inserido como nó vivo** (o módulo
+  guarda a referência dele).
+- **Largura acompanha:** o layout 07 · Painel duplo usa 430 px; os outros,
+  296 px.
+
+### As 10 estruturas
+
+01 **Fluxo guiado** (padrão) · 02 **Clássico** (o de hoje) · 03 **Painel de
+status** (hero do rascunho + grade 2×2 de saídas + ajustes recolhidos) ·
+04 **Abas curtas** (Ações/Fichas/Ajustes — abas funcionam de verdade) ·
+05 **Compacta densa** (tudo numa tela, rodapé em grade) · 06 **Assistente**
+(conversa + barra de progresso) · 07 **Painel duplo** (duas colunas) ·
+08 **Listão** (todas as ações numeradas na ordem de uso) · 09 **Cartões
+didáticos** (cada ação com explicação) · 10 **Zebra Vooalto** (preto + rosa,
+identidade da proposta).
+
+### Arquivos
+
+- **NOVO** `criador_ficha_tecnica/menu_layouts.js` — os blocos, os 10
+  layouts, o CSS compartilhado e o motor de montagem (com modo AMOSTRA para
+  prévias: ids trocados por `data-amostra`, cliques sem ação).
+- `criador_ficha_tecnica/index.html` — renderizador + seletor no app; o HTML
+  estático continua no lugar como layout Clássico e fallback sem JS.
+- `menu_modelos/index.html` — a galeria agora monta as prévias com os
+  mesmos blocos do app (o que se vê é o que se aplica) e grava a mesma chave.
+- Testes: **NOVO** `tests/test_menu_layouts_v10.js` (os 10 layouts preservam
+  todos os ids, descrições, botões e o rodapé; troca ao vivo; abas; largura;
+  persistência) e `tests/test_menu_modelos_v10.js` refeito. Suíte completa
+  verde.
+
+---
+
 ## V10.26.0 — Opções salvas no Orçamento, DACE/Postagem avulsas e o Visualizador do menu lateral (2026-12-17)
 
 Três melhorias em uma versão: as sugestões que o Orçamento aprende sozinho, a
