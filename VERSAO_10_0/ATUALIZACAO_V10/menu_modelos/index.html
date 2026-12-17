@@ -254,8 +254,13 @@ function toast(msg){
 }
 
 /* ── partida ── */
-try{var t=localStorage.getItem('vooalto_menu_modelos_tema');if(t)setTema(t)}catch(e){}
-renderCards();
+if(!window.VooaltoMenuLayouts){
+  document.getElementById('ggGrid').innerHTML='<div class="gg-note" style="padding:40px 10px;font-size:13px">Não foi possível carregar os blocos do menu (<code>menu_layouts.js</code>). Abra a galeria pelo app (botão 🎨 no menu da Ficha Técnica) ou pelo servidor local do Vooalto.</div>';
+}else{
+  try{var t=localStorage.getItem('vooalto_menu_modelos_tema');if(t)setTema(t)}catch(e){}
+  renderCards();
+  if(window.VooaltoMenuLayouts)window.VooaltoMenuLayouts.ligarAbas(document);
+}
 if(window.VooaltoMenuLayouts)window.VooaltoMenuLayouts.ligarAbas(document);
 </script>
 </body>
