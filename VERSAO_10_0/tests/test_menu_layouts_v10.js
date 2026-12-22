@@ -4,12 +4,12 @@
    uma ESTRUTURA diferente (ordem, agrupamento, hierarquia, rodapé) — não só
    visual. Regras testadas aqui:
    • o menu estático (sem layout salvo) é o Clássico, com tudo no lugar;
-   • TODOS os 10 layouts, ao serem aplicados, preservam cada id real do
+   • TODOS os 11 layouts, ao serem aplicados, preservam cada id real do
      menu exatamente uma vez (nada de função quebra), mantêm ≥4 descrições
      de seção, os botões primário/accent e o rodapé com Baixar/PDF;
    • o controle de orientações é re-inserido (nó vivo, sem duplicar);
    • a largura do painel acompanha o layout (duplo = 430px);
-   • o seletor (🎨) mostra 10 cartões SEM duplicar ids no documento e
+   • o seletor (🎨) mostra 11 cartões SEM duplicar ids no documento e
      aplicar grava a escolha em vooalto_menu_lateral_layout. */
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
@@ -46,13 +46,13 @@ const fs = require('fs');
     'cfgProxNum','numNuvemBox','lblPastaPadrao','pastaInfo','btnUndo','btnRedo','fichaReadiness','voFichaOrientacoes'];
 
   console.log('===== LAYOUTS DO MENU LATERAL (V10.27) =====');
-  t('módulo de layouts carregado', `!!window.VooaltoMenuLayouts && window.VooaltoMenuLayouts.ORDEM.length === 10`);
+  t('módulo de layouts carregado', `!!window.VooaltoMenuLayouts && window.VooaltoMenuLayouts.ORDEM.length === 11`);
   t('partida: sem layout salvo, o menu abre no ESCOLHIDO — 10 · Zebra Vooalto',
     `document.getElementById('sidebar').getAttribute('data-menu') === 'zebra'`);
   t('partida: a escolha não é gravada sem ação do usuário', `localStorage.getItem('vooalto_menu_lateral_layout') === null`);
   t('partida: estrutura inteira no lugar (com todos os ids reais)', IDS.every(id => ow.document.querySelectorAll('#' + id).length === 1));
 
-  /* ══ os 10 layouts, um por um ══ */
+  /* ══ os 11 layouts, um por um ══ */
   for (const key of ow.eval('VooaltoMenuLayouts.ORDEM')) {
     const rotulo = ow.eval('VooaltoMenuLayouts.MENUS["' + key + '"].nome');
     const okA = ow.eval(`vaMenuAplicar && vaMenuAplicar('${key}', {semSalvar:true})`);
@@ -99,7 +99,7 @@ const fs = require('fs');
       return document.getElementById('v8FichaBusca').value + '|' + document.getElementById('fichaReadiness').textContent + '|' + document.getElementById('fichaReadiness').classList.contains('ok');})()`);
 
   /* ══ seletor ══ */
-  t('seletor abre com 10 cartões', `abrirSeletorMenu(); document.querySelectorAll('#mmSeletorGrid .mm-item').length`);
+  t('seletor abre com 11 cartões', `abrirSeletorMenu(); document.querySelectorAll('#mmSeletorGrid .mm-item').length`);
   t('seletor marca o aplicado', `document.querySelector('#mmSeletorGrid .mm-item.atual') !== null`);
   t('prévias do seletor não duplicam ids no documento', IDS.every(id => ow.document.querySelectorAll('#' + id).length === 1));
   t('seletor fecha no Esc e pelo ✕',

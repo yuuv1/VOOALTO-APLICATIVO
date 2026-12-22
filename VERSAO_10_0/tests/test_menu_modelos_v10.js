@@ -1,7 +1,7 @@
 'use strict';
 /* V10.27 — Galeria dos modelos do menu lateral (menu_modelos/index.html).
    A página é construída pelos MESMOS blocos do app
-   (criador_ficha_tecnica/menu_layouts.js): 10 estruturas reais em prévias
+   (criador_ficha_tecnica/menu_layouts.js): 11 estruturas reais em prévias
    estáticas (ids trocados por data-amostra, cliques sem ação — exceto as
    abas do modelo 04). “Aplicar este” grava vooalto_menu_lateral_layout,
    a mesma chave que o app lê ao abrir a Ficha Técnica. */
@@ -39,11 +39,11 @@ const fs = require('fs');
   t('cópia embutida é IGUAL ao menu_layouts.js do app (sem desvio)',
     `(function(){const m=__htmlFonte.split('VOOALTO:menu_layouts:start')[1].split('<script>')[1].split('</script>')[0].trim();
       return m===__moduloFonte.trim();})()`);
-  t('10 cartões, um por estrutura', `document.querySelectorAll('#ggGrid .gg-card').length === 10`);
+  t('11 cartões, um por estrutura', `document.querySelectorAll('#ggGrid .gg-card').length === 11`);
   t('cada cartão tem prévia viva do menu (.mm-prev com data-menu)',
-    `document.querySelectorAll('#ggGrid .gg-card .mm-prev').length === 10 && Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p=>p.getAttribute('data-menu'))`);
+    `document.querySelectorAll('#ggGrid .gg-card .mm-prev').length === 11 && Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p=>p.getAttribute('data-menu'))`);
   t('cada prévia tem logo, conteúdo e rodapé de ações (.mm-foot)',
-    `document.querySelectorAll('#ggGrid .mm-prev .mm-logo').length === 10 && document.querySelectorAll('#ggGrid .mm-prev .mm-scroll').length === 10 && document.querySelectorAll('#ggGrid .mm-prev .mm-foot').length === 10`);
+    `document.querySelectorAll('#ggGrid .mm-prev .mm-logo').length === 11 && document.querySelectorAll('#ggGrid .mm-prev .mm-scroll').length === 11 && document.querySelectorAll('#ggGrid .mm-prev .mm-foot').length === 11`);
   t('ações de saída presentes em TODAS as prévias (Salvar / Baixar / PDF / PNG / Recibo / Mensagem)',
     `[/Salvar ficha/,/Baixar/,/PDF/,/PNG/,/recibo/i,/mensagem/i].every(re => Array.from(document.querySelectorAll('#ggGrid .mm-prev')).every(p => re.test(p.textContent)))`);
   t('conteúdo de sempre presente (Preenchimento rápido, Nova ficha, orientações, rascunho, fichas)',
@@ -51,7 +51,7 @@ const fs = require('fs');
   t('prévias são amostras: nenhum id real duplicado',
     `['v8FichasList','v8DraftBox','cfgProxNum','btnUndo','fichaReadiness'].every(id => document.querySelectorAll('#'+id).length === 0)`);
   t('estruturas distintas: cada modelo usa data-menu próprio',
-    `new Set(Array.from(document.querySelectorAll('#ggGrid .mm-prev')).map(p=>p.getAttribute('data-menu'))).size === 10`);
+    `new Set(Array.from(document.querySelectorAll('#ggGrid .mm-prev')).map(p=>p.getAttribute('data-menu'))).size === 11`);
   t('modelo 02 é o Clássico (retorno seguro)',
     `(function(){const c=document.querySelector('#ggGrid .mm-prev[data-menu="classico"]');return c && c.textContent.indexOf('Minhas fichas')>=0;})()`);
   t('modelo 04: abas funcionam dentro da prévia',
@@ -72,7 +72,7 @@ const fs = require('fs');
   t('modal abre grande', `abrirModal('status'); document.getElementById('ggModal').classList.contains('vis') && document.getElementById('gmRight').textContent.indexOf('Painel de status') >= 0`);
   t('Esc fecha o modal', `document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape'})); !document.getElementById('ggModal').classList.contains('vis')`);
   t('tema da página alterna e re-renderiza as prévias em claro',
-    `setTema('claro'); document.documentElement.getAttribute('data-tema') === 'claro' && document.querySelectorAll('#ggGrid .mm-prev.claro').length === 10`);
+    `setTema('claro'); document.documentElement.getAttribute('data-tema') === 'claro' && document.querySelectorAll('#ggGrid .mm-prev.claro').length === 11`);
 
   if (oerr.length) { fail++; console.log('  [FAIL] nenhum erro de página -> ' + JSON.stringify(oerr.slice(0, 3))); }
   else console.log('  page errors: none ✓');

@@ -100,36 +100,44 @@
       border-bottom: 1px solid var(--v10-line-2);
     }
 
+    /* V10 — cartão de resumo financeiro da página (TOTAL DESTA PÁGINA):
+       rosa suave, tipo cartão, com o total em destaque. */
     .orc-running-total {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--v10-bg-2);
-      border-bottom: 1px solid var(--v10-surface);
-      padding: 6px 14px;
+      gap: 8px;
+      margin: 10px 14px 0;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, var(--v10-pink-soft), var(--v10-bg-2));
+      border: 1px solid var(--v10-line);
+      border-left: 3px solid var(--v10-pink);
+      border-radius: 10px;
       font-size: 10px;
       color: var(--v10-t2);
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: .5px;
     }
 
     .orc-running-total .ort-values { display: flex; align-items: baseline; gap: 8px; }
     .orc-running-total b { font-size: 16px; color: var(--v10-pink); text-transform: none; letter-spacing: 0; }
-    .orc-running-total .ort-items { font-size: 10px; color: var(--v10-t3); text-transform: none; }
+    .orc-running-total .ort-items { font-size: 10px; color: var(--v10-t3); text-transform: none; font-weight: 700; }
 
     /* V10.7 — SINAL DA PRODUÇÃO: por padrão mostra EXATAMENTE 50% do Total
        geral; a porcentagem é editável e, nos casos raros, o valor pode ser
-       digitado por cima (valor fixo). Acompanha os itens em todas as páginas. */
+       digitado por cima (valor fixo). Acompanha os itens em todas as páginas.
+       V10 — linha compacta com acento rosa (entrada/sinal do pedido). */
     .orc-sinal {
-      margin: 10px 14px 0;
-      padding: 10px 12px;
-      background: var(--v10-surface-2);
+      margin: 8px 14px 0;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, var(--v10-pink-soft), var(--v10-surface-2));
       border: 1px solid var(--v10-line);
-      border-radius: 12px;
+      border-left: 3px solid var(--v10-pink);
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .orc-sinal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .orc-sinal-rot { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: var(--v10-t3); }
@@ -279,98 +287,438 @@
     }
 
     /* Dynamic Table Row Editor — Compact V7 */
-    .item-row-card {
+    /* ══ V10 — ACORDEÃO DE ITENS (sidebar slim) ══ */
+    .orc-hd-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .orc-hd-logo-i {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(150deg, #E0278A, #A81160);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
+      flex-shrink: 0;
+    }
+    .orc-hd-logo-b {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--v10-t1);
+      letter-spacing: 1.5px;
+      line-height: 1.1;
+    }
+    .orc-hd-logo-s {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--v10-t3);
+      line-height: 1.1;
+    }
+
+    .orc-acc-bar {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0 6px;
+    }
+    .orc-acc-bar .btn-orc-tool {
+      flex: 1;
+    }
+
+    .orc-acc {
       background-color: var(--v10-bg-2);
       border: 1px solid var(--v10-surface-2);
       border-radius: 7px;
-      padding: 8px 10px;
-      margin-bottom: 7px;
-      position: relative;
+      margin-bottom: 6px;
+      overflow: hidden;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .item-row-card:hover {
+    .orc-acc:hover {
       border-color: var(--v10-pink);
     }
-
-    .orc-item-topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 5px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--v10-surface);
+    .orc-acc.open {
+      border-color: var(--v10-pink);
+      box-shadow: 0 2px 10px rgba(212, 24, 122, .14);
     }
 
-    .orc-item-badge-wrap {
+    .orc-acc-head {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      width: 100%;
+      padding: 8px 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--v10-t1);
     }
-
-    .orc-item-num {
-      font-size: 11px;
+    .orc-acc-chev {
+      font-size: 10px;
+      color: var(--v10-t3);
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+    .orc-acc.open .orc-acc-chev {
+      transform: rotate(90deg);
+    }
+    .orc-acc-badge {
+      font-size: 10px;
       font-weight: 800;
       color: #F59E0B;
       background: rgba(245, 158, 11, 0.14);
       padding: 1px 6px;
       border-radius: 4px;
+      flex-shrink: 0;
       letter-spacing: 0.3px;
     }
-
-    .orc-item-pag-tag {
-      font-size: 9.5px;
-      color: var(--v10-t3);
+    .orc-acc-modelo {
+      flex: 1;
+      min-width: 0;
+      font-size: 11.5px;
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .orc-acc-qt {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--v10-pink);
+      background: var(--v10-pink-soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .orc-acc-del {
+      display: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      background: var(--v10-surface-2);
+      border: 1px solid var(--v10-line);
+      color: var(--v10-err);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .orc-acc-head:hover .orc-acc-del {
+      display: inline-flex;
+    }
+    .orc-acc-del:hover {
+      background: var(--v10-err-bg);
     }
 
-    .orc-item-top-right {
+    .orc-acc-body {
+      display: none;
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--v10-surface);
+    }
+    .orc-acc.open .orc-acc-body {
+      display: block;
+    }
+    .orc-acc-actrow {
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      margin-bottom: 6px;
     }
-
-    .orc-item-inline-total {
+    .orc-acc-total {
       font-size: 11.5px;
       font-weight: 800;
       color: var(--v10-pink);
       background: var(--v10-pink-soft);
       padding: 2px 7px;
       border-radius: 4px;
-      letter-spacing: 0.2px;
     }
-
-    .btn-dup-row,
-    .btn-delete-row {
-      position: static !important;
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
-      cursor: pointer;
+    .orc-acc-acts {
+      display: flex;
+      gap: 4px;
+    }
+    .orc-acc-acts button {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
       background: var(--v10-surface-2);
       border: 1px solid var(--v10-line);
-      color: var(--v10-t1);
-      font-size: 13px;
+      color: var(--v10-t2);
+      font-size: 12px;
       line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       transition: background 0.15s, color 0.15s;
     }
-
-    .btn-dup-row {
-      color: var(--v10-pink);
-    }
-    .btn-dup-row:hover {
+    .orc-acc-acts button:hover {
       background: var(--v10-sel);
       color: var(--v10-pink);
     }
-
-    .btn-delete-row {
-      color: #EF4444;
+    .orc-acc-acts button.del {
+      color: var(--v10-err);
     }
-    .btn-delete-row:hover {
+    .orc-acc-acts button.del:hover {
       background: var(--v10-err-bg);
       color: var(--v10-err);
+    }
+
+    /* ══ V10 — RODAPÉ DO SIDEBAR (PNG/PDF, Rascunhos em uma linha, "Mais") ══ */
+    .orc-foot-pair {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+    .orc-foot-pair .btn {
+      flex: 1;
+      margin: 0;
+    }
+    .orc-foot-wide {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .orc-foot-line {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .orc-foot-line .btn {
+      white-space: nowrap;
+    }
+    .orc-mais-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .orc-mais-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 8px;
+      border: 1px solid var(--v10-line);
+      border-radius: 7px;
+      background: var(--v10-bg-2);
+      color: var(--v10-t2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .orc-mais-btn:hover {
+      background: var(--v10-surface-2);
+      color: var(--v10-t1);
+    }
+    .orc-mais-set {
+      font-size: 9px;
+      color: var(--v10-t3);
+    }
+    .orc-mais-ind {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--v10-t3);
+      white-space: nowrap;
+      max-width: 90px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .orc-mais-ver {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--v10-t3);
+      border: 1px solid var(--v10-line);
+      border-radius: 5px;
+      padding: 1px 5px;
+      white-space: nowrap;
+    }
+    .orc-mais-pop {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      width: 100%;
+      margin-top: 6px;
+      padding: 8px;
+      border: 1px solid var(--v10-line-2);
+      border-radius: 9px;
+      background: var(--v10-surface-2);
+    }
+    .orc-mais-pop.vis {
+      display: flex;
+    }
+
+    /* ══ V10 — CARDS DE RASCUNHOS (miniaturas da proposta A4) ══════════ */
+    .orc-drafts-cont {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 11px;
+      background: var(--v10-pink-soft);
+      color: var(--v10-pink);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .orc-drafts-toggle {
+      display: inline-flex;
+      gap: 3px;
+      padding: 2px;
+      border: 1px solid var(--v10-line-2);
+      border-radius: 8px;
+      background: var(--v10-bg-2);
+      flex-shrink: 0;
+    }
+    .orc-drafts-toggle-btn {
+      width: 30px;
+      height: 26px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--v10-t3);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .orc-drafts-toggle-btn:hover {
+      background: var(--v10-surface-2);
+      color: var(--v10-t1);
+    }
+    .orc-drafts-toggle-btn.on {
+      background: var(--v10-pink-soft);
+      color: var(--v10-pink);
+      border-color: var(--v10-pink);
+    }
+    .orc-draft-card {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--v10-line);
+      border-radius: 10px;
+      background: var(--v10-surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    }
+    .orc-draft-card:hover {
+      border-color: var(--v10-pink);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
+    }
+    .orc-draft-card.lista {
+      flex-direction: row;
+      align-items: center;
+    }
+    .orc-draft-thumb {
+      flex-shrink: 0;
+      width: 130px;
+      height: 90px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid var(--v10-line-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .orc-draft-card.lista .orc-draft-thumb {
+      width: 150px;
+      height: 64px;
+    }
+    .orc-draft-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .orc-draft-thumb-ph {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: linear-gradient(160deg, #ffffff, var(--v10-bg-2));
+      color: var(--v10-t3);
+    }
+    .orc-draft-thumb-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--v10-pink);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .orc-draft-thumb-ph small {
+      font-size: 9px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .orc-draft-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .orc-draft-card.lista .orc-draft-body {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .orc-draft-nome {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--v10-t1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .orc-draft-det {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 10.5px;
+      color: var(--v10-t3);
+    }
+    .orc-draft-card.lista .orc-draft-det {
+      flex: 1;
+      min-width: 120px;
+    }
+    .orc-draft-act {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .orc-draft-card.lista .orc-draft-act {
+      flex-shrink: 0;
     }
 
     .orc-mini-group {
@@ -468,6 +816,15 @@
       border-radius: 999px;
       padding: 1px 4px;
       flex-shrink: 0;
+    }
+    /* V10 — evita que as palavras da opção colem umas nas outras (texto
+       longo não aperta o contador nem o ✕): nowrap + ellipsis no valor. */
+    .orc-sug-chip .orc-sug-v {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+      min-width: 0;
     }
     .orc-sug-add {
       display: inline-flex;
@@ -1417,10 +1774,13 @@
 
     <!-- Sidebar Editor Panel -->
     <div class="editor-sidebar">
-      <!-- Editor Title -->
+      <!-- Editor Title (slim V10) -->
       <div class="editor-header">
-        <h1>🛠️ Painel do Orçamento</h1>
-        <p>Crie orçamentos multi-páginas e edite clicando na própria folha.</p>
+        <div class="orc-hd-logo">
+          <span class="orc-hd-logo-i">V</span>
+          <div class="orc-hd-logo-b">VOOALTO</div>
+          <div class="orc-hd-logo-s">Orçamento</div>
+        </div>
         <div class="orc-toprow">
           <span class="orc-save-chip" id="orcSaveChip" title="Este orçamento é salvo automaticamente neste navegador — aqui aparece a hora da última gravação">💾 —</span>
           <button class="orc-help-btn" onclick="abrirAjudaOrcamento()" title="Ajuda do Orçamento: itens, páginas, rascunhos, assinatura, impressão e atalhos">? Ajuda</button>
@@ -1435,9 +1795,9 @@
         <button class="tab-btn" style="flex:0 0 56px;font-size:18px;" onclick="openBudgetSettings()" title="Configurações gerais, termos e assinatura">⚙️</button>
       </div>
 
-      <!-- Total da página selecionada em tempo real -->
+      <!-- Total da página selecionada em tempo real (cartão de resumo financeiro) -->
       <div class="orc-running-total" title="Total dos itens da página selecionada — cada página é um orçamento diferente">
-        <span>Total desta página</span>
+        <span>TOTAL DESTA PÁGINA</span>
         <div class="ort-values"><b id="orcRunningTotal">R$ 0,00</b><span class="ort-items" id="orcRunningItems">0 itens</span></div>
       </div>
 
@@ -1561,19 +1921,30 @@ Forma de Pagamento: Depósito bancário, Pix, ou cartão de crédito.</textarea>
 
       <!-- Footer Buttons Panel (Only native high-fidelity printing is left) -->
       <div class="editor-actions">
-        <button title="Baixar a proposta como imagem (PNG)" class="btn btn-primary" onclick="exportPNG()">📸 Exportar Imagem (PNG)</button>
-        <button title="Imprimir ou salvar em PDF (sai só a folha A4 da proposta)" class="btn btn-success" onclick="printProposal()">📄 Imprimir / Salvar PDF Vetorial</button>
-        <button title="Inserir uma imagem na folha atual — ela fica onde você soltar e sai no PDF e no PNG" class="btn btn-secondary" onclick="orcImgEscolher()">🖼 Imagem na folha <small style="opacity:.6">(ou arraste para a folha)</small></button>
-        <div style="display:flex;gap:6px;width:100%">
-          <button class="btn btn-secondary" style="flex:1;padding:7px 6px;font-size:11px;" onclick="novoOrcamento()" title="Começar um orçamento novo (campos de volta ao padrão)">🗋 Novo</button>
-          <button class="btn btn-secondary" style="flex:1.2;padding:7px 6px;font-size:11px;" onclick="salvarRascunhoOrcamento()" title="Salvar rascunho deste orçamento no navegador">💾 Rascunho</button>
-          <button class="btn btn-secondary" style="flex:1.1;padding:7px 6px;font-size:11px;" onclick="abrirOrcDraftsModal()" title="Ver e abrir rascunhos salvos" id="btnOrcDrafts">📂 Rascunhos (<span id="orcDraftsCount">0</span>)</button>
+        <!-- Saídas principais: PNG e PDF lado a lado -->
+        <div class="orc-foot-pair">
+          <button title="Baixar a proposta como imagem (PNG)" class="btn btn-primary" onclick="exportPNG()">📸 PNG</button>
+          <button title="Imprimir ou salvar em PDF (sai só a folha A4 da proposta)" class="btn btn-success" onclick="printProposal()">📄 PDF</button>
         </div>
-        <div style="display:flex;gap:6px;width:100%;margin-top:6px;">
-          <button class="btn btn-secondary" style="flex:1;padding:7px 6px;font-size:11px;" onclick="exportarOrcamentoJSON()" title="Salvar arquivo .json deste orçamento">📤 Salvar .json</button>
-          <button class="btn btn-secondary" style="flex:1;padding:7px 6px;font-size:11px;" onclick="document.getElementById('orcJsonInput').click()" title="Importar orçamento ou backup completo (.json)">📂 Importar .json</button>
+        <!-- Imagem na folha -->
+        <button title="Inserir uma imagem na folha atual — ela fica onde você soltar e sai no PDF e no PNG" class="btn btn-secondary orc-foot-wide" onclick="orcImgEscolher()">🖼 Imagem na folha <small style="opacity:.6">(ou arraste para a folha)</small></button>
+        <!-- Rascunho e Rascunhos (N) em Uma Única LINHA -->
+        <div class="orc-foot-line">
+          <button class="btn btn-secondary" style="flex:1;padding:7px 6px;font-size:11px;" onclick="salvarRascunhoOrcamento()" title="Salvar rascunho deste orçamento no navegador">💾 Rascunho</button>
+          <button class="btn btn-secondary" style="flex:1;padding:7px 6px;font-size:11px;" onclick="abrirOrcDraftsModal()" title="Ver e abrir rascunhos salvos" id="btnOrcDrafts">📂 Rascunhos (<span id="orcDraftsCount">0</span>)</button>
         </div>
-        <button class="btn btn-secondary" id="btnBackupCompletoOrc" style="width:100%;margin-top:6px;padding:7px 8px;font-size:11px;border-color:rgba(212,24,122,.35);" onclick="exportarBackupCompletoOrc()" title="Exportar backup completo do sistema com todos os rascunhos de orçamento e fichas">💾 Exportar tudo (com rascunhos)</button>
+        <!-- Linha inferior discreta: popover "Mais" -->
+        <div class="orc-mais-row">
+          <button type="button" class="orc-mais-btn" id="orcMaisBtn" onclick="orcMaisToggle()" title="Mais ações e estado do backup">Mais <span class="orc-mais-set">▾</span></button>
+          <span class="orc-mais-ind" id="orcMaisInd" title="Estado da nuvem / backup">💾 —</span>
+          <span class="orc-mais-ver">V10.27</span>
+        </div>
+        <div class="orc-mais-pop" id="orcMaisPop">
+          <button class="btn btn-secondary" style="width:100%;" onclick="novoOrcamento()" title="Começar um orçamento novo (campos de volta ao padrão)">🗋 Novo</button>
+          <button class="btn btn-secondary" style="width:100%;" onclick="exportarOrcamentoJSON()" title="Salvar arquivo .json deste orçamento">📤 Salvar .json</button>
+          <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('orcJsonInput').click()" title="Importar orçamento ou backup completo (.json)">📂 Importar .json</button>
+          <button class="btn btn-secondary" id="btnBackupCompletoOrc" style="width:100%;border-color:rgba(212,24,122,.35);" onclick="exportarBackupCompletoOrc()" title="Exportar backup completo do sistema com todos os rascunhos de orçamento e fichas">💾 Exportar tudo (com rascunhos)</button>
+        </div>
         <input type="file" id="orcJsonInput" accept=".json" style="display:none" onchange="importarOrcamentoJSON(event)">
       </div>
     </div>
@@ -1587,9 +1958,9 @@ Forma de Pagamento: Depósito bancário, Pix, ou cartão de crédito.</textarea>
         <button class="tool-btn" onclick="formatText('italic')" title="Itálico (Ctrl+I)"><i>I</i></button>
         <button class="tool-btn" onclick="formatText('underline')" title="Sublinhado (Ctrl+U)"><u>U</u></button>
         <span class="tool-separator">|</span>
-        <button class="tool-btn" onclick="formatText('backColor', '#FDE047')" title="Marca-Texto Amarelo" style="background-color: #FDE047; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
-        <button class="tool-btn" onclick="formatText('backColor', '#86EFAC')" title="Marca-Texto Verde" style="background-color: #86EFAC; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
-        <button class="tool-btn" onclick="formatText('backColor', '#93C5FD')" title="Marca-Texto Azul" style="background-color: #93C5FD; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#FFE066')" title="Marca-Texto Amarelo" style="background-color: #FFE066; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#FF6B6B')" title="Marca-Texto Vermelho" style="background-color: #FF6B6B; color: white; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#74C0FC')" title="Marca-Texto Azul" style="background-color: #74C0FC; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
         <button class="tool-btn" onclick="formatText('backColor', 'transparent')" title="Remover Marca-Texto">❌</button>
         <span class="tool-separator">|</span>
         <button class="tool-btn" onclick="formatText('foreColor', '#EF4444')" title="Texto Vermelho" style="color: #EF4444;">A</button>
@@ -1706,20 +2077,28 @@ Forma de Pagamento: Depósito bancário, Pix, ou cartão de crédito.</textarea>
     </div>
   </div>
 
-  <!-- Modal: Rascunhos de Orçamento -->
+  <!-- Modal: Rascunhos de Orçamento (miniaturas da proposta A4) -->
   <div class="modal" id="orcDraftsModal" style="display:none;">
-    <div class="modal-content settings-modal-content" style="width:580px;background:var(--v10-bg-2);border:1px solid var(--v10-line-2);border-radius:12px;padding:20px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--v10-surface);padding-bottom:12px;margin-bottom:14px;">
-        <h3 style="margin:0;color:var(--v10-t1);font-size:16px;display:flex;align-items:center;gap:8px;">📁 Rascunhos de Orçamentos</h3>
-        <button title="Fechar a lista de rascunhos" class="btn btn-danger-outline" style="width:auto;padding:6px 12px;font-size:12px;" onclick="fecharOrcDraftsModal()">Fechar</button>
+    <div class="modal-content settings-modal-content" style="width:min(1080px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--v10-surface);border:1px solid var(--v10-line-2);border-radius:14px;padding:18px;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--v10-line);padding-bottom:12px;margin-bottom:12px;flex-shrink:0;">
+        <h3 style="margin:0;color:var(--v10-t1);font-size:16px;display:flex;align-items:center;gap:8px;flex:1;">📁 Rascunhos de Orçamentos</h3>
+        <span class="orc-drafts-cont" id="orcDraftsCont">0</span>
+        <button title="Fechar a lista de rascunhos" class="btn btn-danger-outline" style="width:auto;padding:6px 12px;font-size:12px;" onclick="fecharOrcDraftsModal()">✕</button>
       </div>
-      <p style="font-size:12px;color:var(--v10-t2);margin-top:0;margin-bottom:12px;">Orçamentos guardados no seu navegador. Você pode abrir qualquer rascunho salvo para continuar a edição.</p>
-      <div id="orcDraftsList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;">
+      <p style="font-size:11.5px;color:var(--v10-t3);margin-top:0;margin-bottom:10px;line-height:1.5;flex-shrink:0;">Cada rascunho guarda uma miniatura da proposta de venda A4 (logo, faixa rosa/preta, tabela de itens e barras TOTAL/SINAL) gerada ao salvar. Os rascunhos mais antigos aparecem sem a imagem, mas continuam abertos normalmente.</p>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-shrink:0;">
+        <input type="search" id="orcDraftsBusca" placeholder="Buscar por nome de orçamento" style="flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--v10-line-2);border-radius:8px;background:var(--v10-bg-2);color:var(--v10-t1);font-family:inherit;font-size:12px;outline:none;" oninput="orcDraftsBuscaFichar()" title="Filtra a lista de rascunhos pelo nome">
+        <div class="orc-drafts-toggle" role="group" aria-label="Vista da lista">
+          <button type="button" id="orcDraftsTogGrade" onclick="orcDraftsToggleVista('grade')" title="Vista em grade" class="orc-drafts-toggle-btn">▦</button>
+          <button type="button" id="orcDraftsTogLista" onclick="orcDraftsToggleVista('lista')" title="Vista em lista" class="orc-drafts-toggle-btn">☰</button>
+        </div>
+        <button title="Salvar este orçamento como rascunho novo" class="btn btn-primary" style="width:auto;padding:8px 13px;font-size:11.5px;white-space:nowrap;" onclick="salvarRascunhoOrcamento()">+ Novo Orçamento</button>
+      </div>
+      <div id="orcDraftsList" style="overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-right:4px;">
         <!-- Draft cards rendered here -->
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--v10-surface);padding-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--v10-line);padding-top:12px;flex-shrink:0;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button title="Guardar este orçamento como rascunho (lista dentro do sistema)" class="btn btn-primary" style="width:auto;padding:8px 13px;font-size:11.5px;" onclick="salvarRascunhoOrcamento()">💾 Salvar Atual Como Rascunho</button>
           <button title="Exportar todos os rascunhos e fichas em um único arquivo .json" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11.5px;" onclick="exportarBackupCompletoOrc()">📤 Exportar todos (.json)</button>
           <button title="Importar rascunhos ou backup completo (.json)" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11.5px;" onclick="document.getElementById('orcJsonInput').click()">📥 Importar (.json)</button>
         </div>
@@ -2161,7 +2540,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       document.execCommand(command, false, value);
     }
 
-    // Render sidebar input fields dynamically based on active page's table items — Compact V7
+    // Render sidebar input fields dynamically based on active page's table items — V10 slim accordion
     function renderItemsEditor() {
       if (isSyncing) return;
       syncDocumentPagesDOM();
@@ -2190,54 +2569,105 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       `;
       container.appendChild(navBar);
 
+      /* Barra de ações do acordeão: novo item e nova página. */
+      const accBar = document.createElement('div');
+      accBar.className = 'orc-acc-bar';
+      accBar.innerHTML = `
+        <button type="button" class="btn-orc-tool" onclick="addTableRow()" title="Dica: Tab pula de caixa em caixa; Enter no último campo já cria o próximo item">➕ Novo Item</button>
+        <button type="button" class="btn-orc-tool accent" onclick="addDocumentPage()" title="Adicionar nova página vazia">➕ Página</button>
+      `;
+      container.appendChild(accBar);
+
       const activePage = documentPages[activeFormPageIndex] || documentPages[0];
       if (!activePage) return;
 
+      /* V10 — lista de itens em ACORDEÃO: colapsado = uma linha com
+         seta, badge, modelo, qtd·total e ícone de excluir; expandido =
+         modelo, tecido/descrição, chips de opções salvas, qtd/unidade e
+         ícones de foto/duplicar/excluir. */
       activePage.tableItems.forEach((item, index) => {
         const card = document.createElement('div');
-        card.className = 'item-row-card';
+        card.className = 'orc-acc item-row-card';
+        card.setAttribute('data-idx', index);
+        const total = (item.qnt || 0) * (item.unit || 0);
+        const totalTxt = 'R$ ' + total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const modeloTxt = (item.modelo || '').toString();
         card.innerHTML = `
-          <div class="orc-item-topbar">
-            <div class="orc-item-badge-wrap">
-              <span class="orc-item-num">#${index + 1}</span>
-              <span class="orc-item-pag-tag">Pág. ${activeFormPageIndex + 1}</span>
+          <button type="button" class="orc-acc-head" onclick="orcAccToggle(${index})" title="Expandir ou recolher o item #${index + 1}">
+            <span class="orc-acc-chev" aria-hidden="true">▸</span>
+            <span class="orc-acc-badge orc-item-num" title="Selecionar este item (Ctrl+C/X/V)" onclick="event.stopPropagation(); v8OrcSelecionar(${index})">#${index + 1}</span>
+            <span class="orc-acc-modelo">${escapeHtml(modeloTxt || 'Item sem modelo')}</span>
+            <span class="orc-acc-qt">${item.qnt || 0} · ${totalTxt}</span>
+            <span class="orc-acc-del" onclick="event.stopPropagation();deleteTableRow(${index})" title="Remover item">✕</span>
+          </button>
+          <div class="orc-acc-body">
+            <div class="orc-acc-actrow orc-item-topbar">
+              <span class="orc-acc-total" id="form-item-total-${index}">${totalTxt}</span>
+              <span class="orc-acc-acts">
+                <button type="button" title="Colocar uma imagem neste item (aparece na folha)" onclick="orcImgEscolher()">🖼</button>
+                <button type="button" class="btn-dup-row" title="Duplicar este item" onclick="duplicateTableRow(${index})">⧉</button>
+                <button type="button" class="del btn-delete-row" title="Remover item" onclick="deleteTableRow(${index})">✕</button>
+              </span>
             </div>
-            <div class="orc-item-top-right">
-              <span class="orc-item-inline-total" id="form-item-total-${index}">R$ ${((item.qnt||0)*(item.unit||0)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
-              <button type="button" class="btn-dup-row" onclick="duplicateTableRow(${index})" title="Duplicar este item">⧉</button>
-              <button type="button" class="btn-delete-row" onclick="deleteTableRow(${index})" title="Remover item">✕</button>
-            </div>
-          </div>
-          
-          <div class="orc-mini-group" style="margin-bottom:4px;">
-            <label class="orc-mini-lbl">Modelo</label>
-            <input type="text" class="form-control orc-input-compact" id="form-item-modelo-${index}" value="${escapeHtml(item.modelo)}" oninput="updateItemField(${index}, 'modelo', this.value)" onkeydown="itemKeydown(event,${index},'modelo')" onblur="sugCommitCampo('modelo', this)" placeholder="Ex: Camiseta polo">
-          </div>
 
-          <div class="orc-mini-row-2" style="margin-bottom:4px;">
-            <div class="orc-mini-group">
-              <label class="orc-mini-lbl">Tecido</label>
-              <input type="text" class="form-control orc-input-compact" id="form-item-tecido-${index}" value="${escapeHtml(item.tecido)}" oninput="updateItemField(${index}, 'tecido', this.value)" onkeydown="itemKeydown(event,${index},'tecido')" onblur="sugCommitCampo('tecido', this)" placeholder="Ex: Piquet">
+            <div class="orc-mini-group" style="margin-bottom:4px;">
+              <label class="orc-mini-lbl">Modelo</label>
+              <input type="text" class="form-control orc-input-compact" id="form-item-modelo-${index}" value="${escapeHtml(item.modelo)}" oninput="updateItemField(${index}, 'modelo', this.value)" onkeydown="itemKeydown(event,${index},'modelo')" onblur="sugCommitCampo('modelo', this)" placeholder="Ex: Camiseta polo">
             </div>
-            <div class="orc-mini-group">
-              <label class="orc-mini-lbl">Descrição</label>
-              <input type="text" class="form-control orc-input-compact" id="form-item-descricao-${index}" value="${escapeHtml(item.descricao)}" oninput="updateItemField(${index}, 'descricao', this.value)" onkeydown="itemKeydown(event,${index},'descricao')" onblur="sugCommitCampo('descricao', this)" placeholder="Detalhes opcionais">
-            </div>
-          </div>
 
-          <div class="orc-mini-row-2">
-            <div class="orc-mini-group">
-              <label class="orc-mini-lbl">Quantidade</label>
-              <input type="number" class="form-control orc-input-compact" id="form-item-qnt-${index}" value="${item.qnt}" min="0" oninput="updateItemField(${index}, 'qnt', parseInt(this.value) || 0)" onkeydown="itemKeydown(event,${index},'qnt')" placeholder="0">
+            <div class="orc-mini-row-2" style="margin-bottom:4px;">
+              <div class="orc-mini-group">
+                <label class="orc-mini-lbl">Tecido</label>
+                <input type="text" class="form-control orc-input-compact" id="form-item-tecido-${index}" value="${escapeHtml(item.tecido)}" oninput="updateItemField(${index}, 'tecido', this.value)" onkeydown="itemKeydown(event,${index},'tecido')" onblur="sugCommitCampo('tecido', this)" placeholder="Ex: Piquet">
+              </div>
+              <div class="orc-mini-group">
+                <label class="orc-mini-lbl">Descrição</label>
+                <input type="text" class="form-control orc-input-compact" id="form-item-descricao-${index}" value="${escapeHtml(item.descricao)}" oninput="updateItemField(${index}, 'descricao', this.value)" onkeydown="itemKeydown(event,${index},'descricao')" onblur="sugCommitCampo('descricao', this)" placeholder="Detalhes opcionais">
+              </div>
             </div>
-            <div class="orc-mini-group">
-              <label class="orc-mini-lbl">Valor Unitário (R$)</label>
-              <input type="number" class="form-control orc-input-compact" id="form-item-unit-${index}" step="0.01" value="${item.unit}" min="0" oninput="updateItemField(${index}, 'unit', parseFloat(this.value) || 0)" onkeydown="itemKeydown(event,${index},'unit')">
+
+            <div class="orc-mini-row-2">
+              <div class="orc-mini-group">
+                <label class="orc-mini-lbl">Quantidade</label>
+                <input type="number" class="form-control orc-input-compact" id="form-item-qnt-${index}" value="${item.qnt}" min="0" oninput="updateItemField(${index}, 'qnt', parseInt(this.value) || 0)" onkeydown="itemKeydown(event,${index},'qnt')" placeholder="0">
+              </div>
+              <div class="orc-mini-group">
+                <label class="orc-mini-lbl">Valor Unitário (R$)</label>
+                <input type="number" class="form-control orc-input-compact" id="form-item-unit-${index}" step="0.01" value="${item.unit}" min="0" oninput="updateItemField(${index}, 'unit', parseFloat(this.value) || 0)" onkeydown="itemKeydown(event,${index},'unit')">
+              </div>
             </div>
           </div>
         `;
         container.appendChild(card);
+        /* V10 — primeiro render: o item #1 já nasce aberto (campos
+           visíveis de imediato; o acordeão serve para enxugar depois). */
+        if (_orcAccPrimeiroRender) { card.classList.add('open'); _orcAccPrimeiroRender = false; }
       });
+    }
+
+    /* Alterna o estado (expandido/colapsado) de um item do acordeão. */
+    function orcAccToggle(index) {
+      const card = document.querySelector('#items-editor-list .orc-acc[data-idx="' + index + '"]');
+      if (!card) return;
+      card.classList.toggle('open');
+    }
+    /* V10 — a primeira renderização dos itens já deixa o item #1 aberto:
+       os campos ficam visíveis de imediato (Tab, digitação, clique), e o
+       acordeão serve para enxugar a lista quando há muitos itens. */
+    let _orcAccPrimeiroRender = true;
+
+    /* ══ V10 — BOTÃO "MAIS" (popover da linha inferior) ════════════════════
+       Abre/fecha o popover com as ações secundárias e mostra o estado da
+       nuvem / backup (sincronização do rascunhos.js). */
+    function orcMaisToggle() {
+      const pop = document.getElementById('orcMaisPop');
+      if (!pop) return;
+      pop.classList.toggle('vis');
+    }
+    /* Estado da nuvem / backup: o espelhamento do rascunhos.js atualiza. */
+    function orcAtualizarMaisInd(txt) {
+      const ind = document.getElementById('orcMaisInd');
+      if (ind && txt) ind.textContent = txt;
     }
 
     function changeActiveFormPage(idx) {
@@ -2371,12 +2801,51 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       if (el) el.textContent = drafts.length;
     }
 
+    /* V10.27 — captura a miniatura da Proposta de Venda A4 (logo, faixa
+       rosa/preta, tabela de itens, barras TOTAL/SINAL) via html2canvas
+       em baixa resolução; o data-URL fica dentro do registro do rascunho
+       (IndexedDB/localStorage de rascunhos), NUNCA em localStorage de
+       imagens soltas. Resultado JPEG 480px, fundo branco. */
+    function orcMiniCapturarThumb() {
+      return new Promise(function(resolve){
+        const folha = document.getElementById('printable-a4-page-1');
+        /* Só captura quando a folha está efetivamente renderizada (com
+           tamanho real). Em ambientes sem layout (teste/jsdom) as
+           dimensiones são zero e a captura nem começa — evita requisições
+           de imagem soltas antes de fechar a página. */
+        if (!folha || !window.html2canvas) { resolve(''); return; }
+        const r = folha.getBoundingClientRect ? folha.getBoundingClientRect() : null;
+        if (!r || (!r.width && !r.height) && !folha.offsetWidth && !folha.clientWidth) { resolve(''); return; }
+        try {
+          html2canvas(folha, { scale: 1, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(function(canvas){
+            let dataUrl = '';
+            try {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+              /* V10.27 — reduz para no máximo 480px (otimizador de imagens
+                 do app; mantém a qualidade suficiente para a miniatura) */
+              if (window.VooaltoImagem && typeof window.VooaltoImagem.otimizar === 'function') {
+                Promise.resolve(window.VooaltoImagem.otimizar(dataUrl, { maxDim: 480, alvoBytes: 90000 }))
+                  .then(function(o){ resolve(o || dataUrl || ''); })
+                  .catch(function(){ resolve(dataUrl || ''); });
+                return;
+              }
+            } catch(e) { console.warn('miniatura orçamento falhou', e); }
+            resolve(dataUrl || '');
+          }).catch(function(){ resolve(''); });
+        } catch(e) { resolve(''); }
+      });
+    }
+    window.orcMiniCapturarThumb = orcMiniCapturarThumb;
+
     async function salvarRascunhoOrcamento() {
       const state = orcCollectState();
       sugColherTudo(); /* V10.23 — valores usados viram opções salvas */
       /* V10.5 — encolhe imagens grandes já embutidas no estado (assinatura
          escaneada etc.) antes de guardar o rascunho. */
       if (window.VooaltoImagem) { try { await VooaltoImagem.otimizarEmObjeto(state); } catch(e) {} }
+      /* V10.27 — a miniatura NÃO atrasa a gravação do rascunho: captura-se
+         em segundo plano e grava-se no IndexedDB (com a chave do
+         rascunho) depois que o registro já está salvo. */
       const tit = (document.getElementById('edit-proposal-title')?.value || 'Orçamento').trim();
       const firstItem = (documentPages[0] && documentPages[0].tableItems[0] && documentPages[0].tableItems[0].modelo) ? documentPages[0].tableItems[0].modelo.trim() : '';
       const sugestao = tit + (firstItem ? ` - ${firstItem}` : '');
@@ -2397,6 +2866,23 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
         pagesCount: pages,
         state: state
       };
+      /* V10.27 — a miniatura da proposta A4 NUNCA vive no registro do
+         rascunho (localStorage): vai para o IndexedDB, capturada em
+         segundo plano, com a chave do rascunho. */
+      /* V10.27 — a miniatura NUNCA fica no localStorage do rascunho (Regra
+         de Ouro): remove do registro e grava num bucket próprio do
+         IndexedDB, com a chave do rascunho, para não estourar o limite. */
+      /* V10.27 — captura a miniatura da proposta A4 em segundo plano e
+         grava no IndexedDB (nunca em localStorage). Se o modal de
+         rascunhos estiver aberto, re-renderiza quando a imagem chegar. */
+      Promise.resolve().then(function(){
+        return orcMiniCapturarThumb();
+      }).then(function(t){
+        if (!t) return;
+        return orcThumbIdb(draft.id, t).then(function(){
+          try { if (document.getElementById('orcDraftsModal') && document.getElementById('orcDraftsModal').style.display !== 'none') renderOrcDraftsList(); } catch(e) {}
+        });
+      }).catch(function(){});
 
       /* V10.4 — rascunho com o MESMO nome é substituído pela nova versão
          (reaproveita o registro e apaga duplicados), nunca duplica. */
@@ -2487,6 +2973,8 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       }
       orcUpdateDraftsBadge();
       renderOrcDraftsList();
+      /* V10.27 — também apaga a miniatura associada (IndexedDB) */
+      if (typeof orcThumbApagarIdb === 'function') { try { orcThumbApagarIdb(draftId); } catch (e) {} }
       if (typeof toastOrc === 'function') toastOrc('🗑 Rascunho excluído.');
       else orcToast('🗑 Rascunho excluído.');
     }
@@ -2524,7 +3012,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           try { localStorage.setItem(ORC_DRAFTS_KEY, JSON.stringify(orcGetDrafts().filter(d => d.id !== chave))); } catch(e) {}
           orcUpdateDraftsBadge();
         },
-        aoMudar: () => { try { renderOrcDraftsList(); } catch(e) {} orcUpdateDraftsBadge(); }
+        aoMudar: () => { try { renderOrcDraftsList(); } catch(e) {} orcUpdateDraftsBadge(); try{orcAtualizarMaisInd('💾 '+orcGetDrafts().length+' rascunho'+(orcGetDrafts().length===1?'':'s'));}catch(e){} }
       });
       /* A proposta EM EDIÇÃO (autosave) NÃO é compartilhada de propósito:
          cada computador monta uma proposta diferente ao mesmo tempo, e um
@@ -2538,6 +3026,8 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       const list = document.getElementById('orcDraftsList');
       if (!list) return;
       const drafts = orcGetDrafts();
+      const cont = document.getElementById('orcDraftsCont');
+      if (cont) cont.textContent = String(drafts.length);
       if (!drafts.length) {
         list.innerHTML = `
           <div style="padding: 24px 16px; text-align: center; color: var(--v10-t3); background: var(--v10-bg-2); border: 1px dashed var(--v10-line-2); border-radius: 8px;">
@@ -2548,29 +3038,101 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
         `;
         return;
       }
-      list.innerHTML = drafts.map(d => `
-        <div style="background:var(--v10-surface); border:1px solid var(--v10-line-2); border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <div style="min-width:0; flex:1;">
-            <div style="font-weight:700; font-size:12.5px; color:var(--v10-t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(d.name)}</div>
-            <div style="font-size:10px; color:var(--v10-t2); margin-top:2px; display:flex; flex-wrap:wrap; gap:8px;">
-              <span>📅 ${escapeHtml(d.date || '')}</span>
-              <span style="color:var(--v10-pink); font-weight:700;">${escapeHtml(d.total || '')}</span>
-              <span>${d.itemsCount || 0} ${(d.itemsCount===1?'item':'itens')}</span>
-              <span>${d.pagesCount || 1} ${(d.pagesCount===1?'pág':'págs')}</span>
-            </div>
-          </div>
-          <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button title="Abrir este rascunho" type="button" class="btn btn-primary" style="padding:6px 11px; font-size:11px; width:auto;" onclick="orcCarregarRascunho('${d.id}')">Abrir</button>
-            <button type="button" class="btn btn-danger-outline" style="padding:6px 9px; font-size:11px; width:auto; color:#EF4444; border-color:rgba(239,68,68,0.4);" onclick="orcExcluirRascunho('${d.id}')" title="Excluir rascunho">🗑</button>
-          </div>
-        </div>
-      `).join('');
+      const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const busca = orcDraftsBuscaAtual();
+      const visiveis = busca ? drafts.filter(d => String(d.name || '').toLowerCase().indexOf(busca.toLowerCase()) >= 0) : drafts;
+      if (!visiveis.length) {
+        list.innerHTML = `<div style="padding: 24px 16px; text-align: center; color: var(--v10-t3); background: var(--v10-bg-2); border: 1px dashed var(--v10-line-2); border-radius: 8px;">Nenhum rascunho com “${esc(busca)}”.</div>`;
+        return;
+      }
+      const vista = orcDraftsVista();
+      /* Cartão: miniatura da proposta A4 (gerada ao salvar) + dados + ações.
+         A miniatura vive NO REGISTRO do rascunho (state._thumb) — nunca em
+         localStorage; rascunhos antigos mostram um placeholder limpo. */
+      const cards = visiveis.map(d => {
+        const thumb = d.state && (d.state._thumb || d._thumb);
+        const thumbHtml = thumb && /^data:image/.test(thumb)
+          ? '<div class="orc-draft-thumb"><img src="' + String(thumb).replace(/"/g, '&quot;') + '" alt="Miniatura da proposta A4" loading="lazy"></div>'
+          : '<div class="orc-draft-thumb"><div class="orc-draft-thumb-ph"><span class="orc-draft-thumb-logo">V</span><small>' + esc(d.name || 'Orçamento') + '</small></div></div>';
+        return '<div class="orc-draft-card' + (vista === 'lista' ? ' lista' : '') + '" data-id="' + esc(d.id) + '" title="Abrir o rascunho ' + esc(d.name || '') + '">'
+          + thumbHtml
+          + '<div class="orc-draft-body">'
+          + '<div class="orc-draft-nome">' + esc(d.name || 'Orçamento') + '</div>'
+          + '<div class="orc-draft-det">'
+          + '<span>📅 ' + esc(d.date || '') + '</span>'
+          + '<span style="color:var(--v10-pink);font-weight:700;">' + esc(d.total || '') + '</span>'
+          + '<span>' + (d.itemsCount || 0) + ' ' + (d.itemsCount === 1 ? 'item' : 'itens') + '</span>'
+          + '<span>' + (d.pagesCount || 1) + ' ' + (d.pagesCount === 1 ? 'pág' : 'págs') + '</span>'
+          + '</div>'
+          + '<div class="orc-draft-act">'
+          + '<button type="button" class="btn btn-primary" style="padding:6px 11px;font-size:11px;width:auto;" onclick="orcCarregarRascunho(\'' + esc(d.id) + '\')">Abrir</button>'
+          + '<button type="button" class="btn btn-danger-outline" style="padding:6px 9px;font-size:11px;width:auto;color:#EF4444;border-color:rgba(239,68,68,0.4);" onclick="orcExcluirRascunho(\'' + esc(d.id) + '\')" title="Excluir rascunho">🗑</button>'
+          + '</div></div></div>';
+      }).join('');
+      list.innerHTML = cards;
+      /* Preenche a miniatura em cartões cujo state ainda não veio na lista
+         (a busca filtrada) — carrega o registro para achar _thumb. */
+      const cardsEl = list.querySelectorAll('.orc-draft-card');
+      for (let i = 0; i < cardsEl.length; i++) {
+        const id = cardsEl[i].getAttribute('data-id');
+        (function (cardEl) {
+          const d = drafts.find(x => x.id === id);
+          if (!d) return;
+          const host = cardEl.querySelector('.orc-draft-thumb');
+          if (!host) return;
+          const thumb = d.state && (d.state._thumb || d._thumb);
+          if (thumb && /^data:image/.test(thumb)) {
+            host.innerHTML = '<img src=\"' + String(thumb).replace(/\"/g, '&quot;') + '\" alt=\"Miniatura da proposta A4\" loading=\"lazy\">';
+            return;
+          }
+          /* V10.27 — miniaturas no IndexedDB (Regra de Ouro: nada de
+             base64/miniaturas em localStorage). Busca async no bucket
+             'orc_thumbs' e injeta quando chegar. */
+          if (typeof orcThumbLerIdb === 'function') {
+            orcThumbLerIdb(id).then(function (t) {
+              if (t && /^data:image/.test(t)) {
+                const h = cardEl.querySelector('.orc-draft-thumb');
+                if (h) h.innerHTML = '<img src=\"' + String(t).replace(/\"/g, '&quot;') + '\" alt=\"Miniatura da proposta A4\" loading=\"lazy\">';
+              }
+            }).catch(function () {});
+          }
+        })(cardsEl[i]);
+      }
     }
+    /* ══ V10 — RASCUNHOS DE ORÇAMENTO (miniaturas) ═══════════════════════
+       Busca + grade/lista + lazy-load da miniatura. As helpers são
+       autônomas: o render acima as chama; o modal abre com a vista e a
+       busca que já estavam guardadas. */
+    function orcDraftsVista() { try { return localStorage.getItem('vooalto_orc_rascunhos_vista') || 'grade'; } catch (e) { return 'grade'; } }
+    function orcDraftsGuardarVista(v) { try { localStorage.setItem('vooalto_orc_rascunhos_vista', v); } catch (e) {} }
+    function orcDraftsToggleVista(v) {
+      orcDraftsGuardarVista(v);
+      const list = document.getElementById('orcDraftsList');
+      if (!list) return;
+      const on = v === 'lista';
+      list.querySelectorAll('.orc-draft-card').forEach(function (c) { c.classList.toggle('lista', on); });
+      const gg = document.getElementById('orcDraftsTogGrade'), gl = document.getElementById('orcDraftsTogLista');
+      if (gg) gg.classList.toggle('on', !on);
+      if (gl) gl.classList.toggle('on', on);
+    }
+    function orcDraftsBuscaAtual() {
+      const el = document.getElementById('orcDraftsBusca');
+      return el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
+    }
+    function orcDraftsBuscaFichar() {
+      renderOrcDraftsList();
+    }
+    function orcDraftsAbrir() {
+      orcDraftsToggleVista(orcDraftsVista());
+      renderOrcDraftsList();
+    }
+    window.orcDraftsToggleVista = orcDraftsToggleVista;
+    window.orcDraftsBuscaFichar = orcDraftsBuscaFichar;
 
     function abrirOrcDraftsModal() {
       const m = document.getElementById('orcDraftsModal');
       if (m) {
-        renderOrcDraftsList();
+        orcDraftsAbrir();
         m.style.display = 'flex';
       }
     }
@@ -2825,7 +3387,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
       const html = opcoes.map(function (it) {
         return '<span class="orc-sug-chip' + (it.fixa ? '' : ' aprendida') + '" data-valor="' + escapeHtml(it.v) + '" title="' +
           (it.fixa ? 'Opção fixa — clique para preencher o campo' : 'Aprendida pelo sistema · ' + it.n + ' uso(s) — clique para preencher o campo') +
-          '">' + escapeHtml(it.v) +
+          '"><span class="orc-sug-v">' + escapeHtml(it.v) + '</span>' +
           (it.fixa ? '' : '<span class="orc-sug-n">' + it.n + '</span>') +
           '<span class="orc-sug-x" data-remover="1" title="Remover esta opção">✕</span></span>';
       }).join('');
@@ -2977,7 +3539,7 @@ function abrirAjudaOrcamento(){const el=document.getElementById('ajudaOrcamento'
           });
         const chips = lista.length ? lista.map(function (it) {
           return '<span class="orc-sug-chip' + (it.fixa ? '' : ' aprendida') + '" title="' +
-            (it.fixa ? 'Opção fixa (adicionada por você)' : 'Aprendida pelo sistema') + '">' + escapeHtml(it.v) +
+            (it.fixa ? 'Opção fixa (adicionada por você)' : 'Aprendida pelo sistema') + '"><span class="orc-sug-v">' + escapeHtml(it.v) + '</span>' +
             (it.fixa ? '' : '<span class="orc-sug-n">' + it.n + '</span>') +
             '<span class="orc-sug-x" onclick="sugGestaoRemover(\'' + campo + '\',this)" data-v="' + escapeHtml(it.v) + '" title="Remover esta opção">✕</span></span>';
         }).join('') : '<span class="orc-sug-none">Nenhuma opção ainda — use os campos que o sistema aprende sozinho, ou adicione a primeira abaixo.</span>';
@@ -4592,7 +5154,12 @@ window.orcImg = {
   window.v5OrcFont=function(font){execCmd('fontName',font);};
   window.v5OrcBold=function(){execCmd('bold');};
   window.v5OrcHighlight=function(hex){execCmd('hiliteColor',hex);};
-  function enhanceToolbar(){const tb=document.querySelector('.formatting-toolbar');if(!tb||tb.dataset.v5Ready)return;tb.dataset.v5Ready='1';tb.addEventListener('mousedown',e=>e.preventDefault());tb.classList.add('v5-movable');
+  function enhanceToolbar(){const tb=document.querySelector('.formatting-toolbar');if(!tb||tb.dataset.v5Ready)return;tb.dataset.v5Ready='1';
+    /* V10.27 — barra horizontal compacta acima da folha: não é mais
+       movível fixa, então não se impede o mousedown (senão os selects e
+       caixas de tamanho perdiam o foco). O handle de arrastar é ocultado
+       pelo CSS, mas mantém a estrutura original intacta. */
+    tb.classList.add('v5-movable');
     const drag=document.createElement('div');drag.className='v5-drag-tool';drag.textContent='☰ mover';tb.prepend(drag);makeDraggable(tb,drag);
     const font=document.createElement('select');font.className='v5-tool-select';font.innerHTML='<option value="Arial,sans-serif">Arial</option><option value="Poppins,Arial,sans-serif">Poppins</option><option value="Georgia,serif">Georgia</option><option value="Arial Black,Arial,sans-serif">Arial Black</option><option value="Impact,sans-serif">Impact</option>';font.onchange=()=>v5OrcFont(font.value);tb.appendChild(font);
     const size=document.createElement('input');size.className='v5-tool-input';size.value='14';size.type='number';size.min='6';size.max='80';size.onchange=()=>applyFontSize(size.value);tb.appendChild(size);
@@ -4606,70 +5173,63 @@ window.orcImg = {
 </script>
 
 <style id="v5-orcamento-toolbar-vertical-css">
-/* V5.1 - Toolbar do orçamento em menu lateral vertical */
+/* V10.27 — BARRA DE TEXTO HORIZONTAL COMPACTA ACIMA DA FOLHA A4
+   Antes a barra ficava fixa vertical à direita (cobrindo os controles de
+   zoom - / + no canto inferior direito). Agora é uma barra horizontal
+   compacta, em fluxo normal, acima da folha A4 — o zoom fica livre. */
 .formatting-toolbar,
 .formatting-toolbar.v5-movable{
-  position:fixed!important;
-  top:86px!important;
-  right:18px!important;
+  position:sticky!important;
+  top:0!important;
   left:auto!important;
-  bottom:18px!important;
-  width:118px!important;
-  max-width:118px!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:auto!important;
+  max-width:none!important;
   height:auto!important;
-  max-height:calc(100vh - 104px)!important;
+  max-height:none!important;
   transform:none!important;
   display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
+  flex-direction:row!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
   justify-content:flex-start!important;
-  gap:7px!important;
-  overflow-y:auto!important;
-  overflow-x:hidden!important;
-  padding:10px!important;
-  border-radius:18px!important;
+  gap:5px!important;
+  overflow:visible!important;
+  padding:6px 10px!important;
+  border-radius:12px!important;
   background:var(--v10-surface)!important;
   border:1px solid var(--v10-line)!important;
   box-shadow:var(--v10-shadow)!important;
-  z-index:99990!important;
+  margin:0 0 14px!important;
+  z-index:50!important;
 }
-.formatting-toolbar::before{content:'Texto';color:var(--v10-t3);font-size:11px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
-.formatting-toolbar .tool-separator{display:none!important}
+.formatting-toolbar::before{display:none!important}
+.formatting-toolbar .tool-separator{display:inline!important;color:var(--v10-line-2);margin:0 2px}
 .formatting-toolbar .tool-btn,
 .formatting-toolbar .v5-hl,
 .formatting-toolbar .v5-tool-select,
 .formatting-toolbar .v5-tool-input{
-  width:100%!important;
-  min-height:32px!important;
+  width:auto!important;
+  min-height:30px!important;
   text-align:center!important;
   justify-content:center!important;
-  padding:7px 6px!important;
-  font-size:11px!important;
-  border-radius:10px!important;
+  padding:5px 9px!important;
+  font-size:11.5px!important;
+  border-radius:8px!important;
 }
-.formatting-toolbar .v5-highlight-group{display:flex!important;flex-direction:column!important;gap:5px!important;border-left:none!important;padding-left:0!important;width:100%!important}
+.formatting-toolbar .tool-btn{font-size:12.5px!important}
 .formatting-toolbar .v5-drag-tool{display:none!important}
-.formatting-toolbar span[style*="Tamanho"]{color:var(--v10-t2)!important;text-align:center!important;font-size:10px!important;}
-#text-size-tool{width:100%!important;}
-@media(max-width:900px){.formatting-toolbar,.formatting-toolbar.v5-movable{right:8px!important;top:72px!important;width:104px!important;max-width:104px!important;}}
+.formatting-toolbar .v5-highlight-group{display:flex!important;flex-direction:row!important;gap:4px!important;border-left:none!important;padding-left:0!important}
+.formatting-toolbar .v5-hl{border:1px solid rgba(255,255,255,.25)!important}
+#text-size-tool{width:58px!important}
+@media(max-width:900px){
+  .formatting-toolbar,.formatting-toolbar.v5-movable{
+    margin:0 0 10px!important;
+    padding:5px 8px!important;
+  }
+}
 @media print{.editor-sidebar,.editor-actions,.editor-header,.editor-content,.tabs-nav,.modal,.formatting-toolbar,.formatting-toolbar.v5-movable,.v5-drag-tool,.v5-tool-select,.v5-tool-input,.v5-highlight-group,.v5-hl,#budget-settings-modal,#signature-modal{display:none!important}}
-
-
-.orc-toprow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.orc-save-chip{font-size:11px;font-weight:800;color:#0f766e;background:#ecfdf5;border:1px solid #99f6e4;border-radius:999px;padding:3px 9px;white-space:nowrap}
-.orc-help-btn{border:1px solid var(--v10-t2);background:var(--v10-t1);color:var(--v10-bg-2);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:800;cursor:pointer}
-.orc-help-btn:hover{background:var(--v10-hover)}
-.ajuda-orc-bg{position:fixed;inset:0;background:rgba(5,8,15,.55);display:none;align-items:center;justify-content:center;z-index:4000;padding:16px}
-.ajuda-orc-bg.open{display:flex}
-.ajuda-orc-card{background:var(--v10-surface);color:var(--v10-t1);border:1px solid var(--v10-line);border-radius:18px;max-width:780px;width:100%;max-height:88vh;overflow:auto;padding:22px 24px;box-shadow:var(--v10-shadow)}
-.ajuda-orc-card h3{margin:0 0 4px;font-size:19px}
-.ajuda-orc-card .ajuda-sub{color:var(--v10-t2);font-size:12.5px;font-weight:700;margin-bottom:6px}
-.ajuda-orc-card h4{margin:15px 0 4px;font-size:12px;color:var(--v10-pink);letter-spacing:.5px;text-transform:uppercase}
-.ajuda-orc-card p,.ajuda-orc-card li{font-size:12.5px;line-height:1.65}
-.ajuda-orc-card ul{margin:4px 0 0 18px;padding:0}
-.ajuda-orc-card kbd{background:var(--v10-surface-3);border:1px solid var(--v10-line-2);border-radius:6px;padding:1px 6px;font-weight:900;font-size:11.5px;color:var(--v10-t1)}
-.ajuda-orc-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-@media print{.ajuda-orc-bg,.orc-save-chip,.orc-help-btn{display:none!important}}
 </style>
 
 
@@ -5046,13 +5606,60 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(alvo.closest('.modal, .ajuda-orc-bg')) return;       /* modais: nativo */
     var raiz = alvo.closest(PAINEL) || alvo.closest(FOLHA);
     if(!raiz) return;                                       /* fora do editor: nativo */
+    /* V10 — acordeão de itens: o corpo do item recolhido é display:none,
+       entao os campos dele nem entram na lista de visíveis. Antes de
+       calcular a lista, se o ALVO estiver dentro de um item recolhido,
+       abre o acordeão dele (o foco já está lá: não pode ficar escondido). */
+    if(typeof orcAccToggle === 'function'){
+      var hostAcc = alvo.closest && alvo.closest('#items-editor-list .orc-acc');
+      if(hostAcc && !hostAcc.classList.contains('open')){
+        orcAccToggle(parseInt(hostAcc.getAttribute('data-idx'),10));
+      }
+    }
     var lista = caixasDe(raiz);
     var i = lista.indexOf(alvo);
     if(i < 0) return;                                       /* botão/controle: nativo */
+    /* V10 — ao avançar, o PRÓXIMO campo na ORDEM DO DOCUMENTO pode estar
+       dentro de um item recolhido: abre o acordeão dele antes de focar
+       e recalcula a lista visível. */
+    function proximoNaOrdem(el, dir) {
+      var todos = raiz.querySelectorAll(SELETOR);
+      for (var k = 0; k < todos.length; k++) {
+        if (todos[k] === el) {
+          var k2 = k + dir;
+          if (k2 < 0 || k2 >= todos.length) return null;
+          return todos[k2];
+        }
+      }
+      return null;
+    }
     var j = i + (e.shiftKey ? -1 : 1);
-    if(j < 0 || j >= lista.length) return;                  /* pontas: nativo, sem prender o foco */
+    if(j < 0 || j >= lista.length){
+      var proxEscondido = proximoNaOrdem(alvo, e.shiftKey ? -1 : 1);
+      if(proxEscondido && typeof orcAccToggle === 'function'){
+        var hostAcc = proxEscondido.closest && proxEscondido.closest('#items-editor-list .orc-acc');
+        if(hostAcc && !hostAcc.classList.contains('open')){
+          orcAccToggle(parseInt(hostAcc.getAttribute('data-idx'),10));
+          lista = caixasDe(raiz);
+          j = lista.indexOf(alvo) + (e.shiftKey ? -1 : 1);
+          if(j < 0 || j >= lista.length) return;            /* ponta: nativo */
+        } else return;                                     /* ponta: nativo */
+      } else return;                                       /* ponta: nativo */
+    }
     var proximo = lista[j];
     e.preventDefault();
+    /* Se o destino ainda está dentro de um acordeão recolhido, abre-o
+       antes de focar. */
+    if(typeof orcAccToggle === 'function'){
+      var hostAcc2 = proximo.closest && proximo.closest('#items-editor-list .orc-acc');
+      if(hostAcc2 && !hostAcc2.classList.contains('open')){
+        orcAccToggle(parseInt(hostAcc2.getAttribute('data-idx'),10));
+        lista = caixasDe(raiz);
+        j = lista.indexOf(proximo);
+        if(j < 0) return;
+        proximo = lista[j];
+      }
+    }
     /* Sair de uma célula da folha reconstrói a tabela (onblur). Tirar o foco
        antes de focar o destino evita que a célula nova nasça e morra no mesmo
        instante; depois localizamos o equivalente recém-criado pela chave. */
@@ -5206,10 +5813,13 @@ window.addEventListener('DOMContentLoaded', ()=>{ applyGlobalTheme(v8TemaSalvo()
       const done=v=>{if(!settled){settled=true;resolve(v)}};
       const timer=setTimeout(()=>done(null),4000);
       try{
-        const req=indexedDB.open(DB_NAME,1);
+        const req=indexedDB.open(DB_NAME,2);
         req.onupgradeneeded=e=>{
           const db=e.target.result;
           if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE);
+          /* V10.27 — bucket proprio para miniaturas da proposta A4 dos
+             rascunhos de orcamento (nunca em localStorage). */
+          if(!db.objectStoreNames.contains('orc_thumbs'))db.createObjectStore('orc_thumbs');
         };
         req.onsuccess=()=>{clearTimeout(timer);done(req.result)};
         req.onerror=()=>{clearTimeout(timer);done(null)};
@@ -5217,6 +5827,38 @@ window.addEventListener('DOMContentLoaded', ()=>{ applyGlobalTheme(v8TemaSalvo()
       }catch(e){clearTimeout(timer);done(null)}
     });
   }
+  /* V10.27 — miniaturas de rascunhos de orcamento no IndexedDB. A chave
+     é o id do rascunho; o valor é o data-URL JPEG reduzido. A gravação é
+     silenciosa (falha = rascunho sem miniatura, nada quebra). */
+  async function orcThumbIdb(chave, dataUrl){
+    try{
+      const db=await abrirIDB();
+      if(!db)return;
+      const tx=db.transaction('orc_thumbs','readwrite');
+      await reqProm(tx.objectStore('orc_thumbs').put(dataUrl,chave));
+      db.close();
+    }catch(e){/* sem miniatura: nao é fatal */}
+  }
+  async function orcThumbLerIdb(chave){
+    try{
+      const db=await abrirIDB();
+      if(!db)return '';
+      const tx=db.transaction('orc_thumbs','readonly');
+      const v=await reqProm(tx.objectStore('orc_thumbs').get(chave));
+      db.close();
+      return (typeof v==='string'&&/^data:image/.test(v))?v:'';
+    }catch(e){return '';}
+  }
+  async function orcThumbApagarIdb(chave){
+    try{
+      const db=await abrirIDB();
+      if(!db)return;
+      const tx=db.transaction('orc_thumbs','readwrite');
+      await reqProm(tx.objectStore('orc_thumbs').delete(chave));
+      db.close();
+    }catch(e){}
+  }
+  window.orcThumbIdb=orcThumbIdb;
   function reqProm(req){
     return new Promise((resolve,reject)=>{
       req.onsuccess=()=>resolve(req.result);
