@@ -120,6 +120,23 @@ mão — `tools/atualizar_contrato.py` copia e aplica a correção obrigatória 
 limpador de cache (sem ela, o contrato apagaria o precache da V10 na primeira
 abertura). Detalhes em `VERSAO_10_0/PLANO_V10.md` §13.
 
+## Onde mexer no projeto
+
+| Pasta | O que editar nela |
+|---|---|
+| `VERSAO_10_0/ATUALIZACAO_V10/` | Módulos do app, recursos compartilhados e servidores locais. Os caminhos são usados pelo instalador e pelo site publicado. |
+| `VERSAO_10_0/tests/` e `VERSAO_10_0/tools/` | Testes e ferramentas de manutenção da V10. |
+| `VERSAO_10_0/demos/` | Demonstrações avulsas, fora do aplicativo e do ZIP de distribuição. |
+| `documento-contratual/web/` | Código-fonte, testes e build do motor de contratos. |
+| `supabase/` | Função que serve o site e migrações do banco. |
+
+Não edite manualmente os artefatos do motor de contratos: `documento-contratual/docs/`,
+`documento-contratual/Abrir_Sistema_Vooalto.html` e
+`VERSAO_10_0/ATUALIZACAO_V10/criador_contrato/index.html`. Depois de alterar o
+código-fonte do motor, rode `npm run build` em `documento-contratual/web/`.
+Em seguida, rode `python tools/atualizar_contrato.py` e `npm run build` em
+`VERSAO_10_0/` para atualizar o módulo embarcado e o cache offline.
+
 ## Rodar
 
 Windows (uso normal): dois cliques em `instalar_e_abrir_V10.bat` dentro de
