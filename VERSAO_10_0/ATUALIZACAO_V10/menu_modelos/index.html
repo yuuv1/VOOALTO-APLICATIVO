@@ -545,10 +545,40 @@ button:focus-visible,input:focus-visible{outline:2px solid #F0449F;outline-offse
         var footer = fIcons({ amostra: a }) + fSalvar({ amostra: a }) + fBaixar() + fExportRow() + fRecibo() + fMsg() + fVers();
         return { scroll: scroll, footer: footer };
       }
+    },
+
+    /* 11 · LIMPO — cabeçalho V10, ações principais, gerenciamento e fileira inferior */
+    limpo: {
+      num: '11', nome: 'Limpo V10', largura: 296,
+      tag: 'cabeçalho V10 · organização limpa',
+      desc: 'Cabeçalho VOOALTO com badge V10 e chip de versão, ações principais em rosa #E0278A, gerenciamento com o botão grande Minhas Fichas, rascunho compacto, orientações e uma fileira inferior discreta com os ajustes e a exportação.',
+      build: function (a) {
+        var scroll =
+          '<div class="sb-limpo-hd">' +
+            '<div class="sb-limpo-logo">' +
+              '<span class="sb-limpo-logo-i">V</span>' +
+              '<span class="sb-limpo-logo-b">VOOALTO</span>' +
+              '<span class="sb-limpo-badge">V10</span>' +
+            '</div>' +
+            '<div class="sb-limpo-sub">Ficha Técnica</div>' +
+            '<span class="sb-limpo-ver">v10.27</span>' +
+          '</div>' +
+          secao('Ações principais', 'As duas entradas que todo mundo usa primeiro: preencher tudo num clique ou começar do zero.',
+            btn({ icon: 'bolt', cls: 'sb-btn-primary', label: 'Preenchimento rápido', onclick: 'abrirPreenchimentoRapido()' }) +
+            btn({ icon: 'fileplus', cls: 'sb-btn-accent', label: 'Nova ficha', onclick: 'novaFicha()' })) +
+          secao('Gerenciamento', 'Minhas fichas salvas em um clique, o rascunho da ficha aberta e o controle das orientações.',
+            btn({ icon: 'folder', cls: 'sb-btn-limpo-fichas', label: 'Minhas Fichas', onclick: 'abrirMiniaturasFichas()', badge: 'N' }) +
+            rascunho(a) +
+            orientacoes(a)) +
+          secao('Minhas fichas', 'Lista de backups deste navegador, com busca por cliente ou número.', fichas({ amostra: a })) +
+          secao('Ajustes', 'Número da próxima ficha, nuvem, pasta e as ferramentas da fileira inferior.', ajustes({ amostra: a }));
+        var footer = fIcons({ amostra: a }) + fSalvar({ amostra: a }) + fBaixar() + fExportRow() + fRecibo() + fMsg() + fVers();
+        return { scroll: scroll, footer: footer };
+      }
     }
   };
 
-  var ORDEM = ['fluxo', 'classico', 'status', 'abas', 'compacta', 'assistente', 'duplo', 'listao', 'cartoes', 'zebra'];
+  var ORDEM = ['fluxo', 'classico', 'status', 'abas', 'compacta', 'assistente', 'duplo', 'listao', 'cartoes', 'zebra', 'limpo'];
 
   /* ═══════════════ CSS (base dos previews + variações por layout) ═══════════════ */
   var CSS = [
@@ -804,6 +834,19 @@ button:focus-visible,input:focus-visible{outline:2px solid #F0449F;outline-offse
     '#sidebar[data-menu="zebra"] .sb-recibo,.mm-prev[data-menu="zebra"] .sb-recibo{background:rgba(212,24,122,.22);color:#ff9ec8;border-color:rgba(212,24,122,.7)}',
     '#sidebar[data-menu="zebra"] .sb-msg,.mm-prev[data-menu="zebra"] .sb-msg{background:rgba(37,211,102,.14);color:#63e7a1;border-color:rgba(37,211,102,.6)}',
     '#sidebar[data-menu="zebra"] .sb-version,.mm-prev[data-menu="zebra"] .sb-version{color:#8a8a8a}',
+
+    /* ── 11 · LIMPO V10 — cabeçalho V10, ações rosas, fileira inferior discreta ── */
+    '[data-menu="limpo"] .sb-limpo-hd{margin:12px 12px 2px;padding:10px 11px 11px;border:1px solid var(--v10-line-2);border-radius:12px;background:linear-gradient(160deg,var(--v10-surface),var(--v10-surface-2));display:flex;flex-direction:column;gap:3px}',
+    '[data-menu="limpo"] .sb-limpo-logo{display:flex;align-items:center;gap:7px}',
+    '[data-menu="limpo"] .sb-limpo-logo-i{width:24px;height:24px;border-radius:7px;background:linear-gradient(150deg,#E0278A,#A81160);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}',
+    '[data-menu="limpo"] .sb-limpo-logo-b{font-size:12.5px;font-weight:900;color:var(--v10-t1);letter-spacing:1.6px}',
+    '[data-menu="limpo"] .sb-limpo-badge{margin-left:auto;font-size:8px;font-weight:900;color:#fff;background:#E0278A;border-radius:5px;padding:2px 5px;letter-spacing:1px}',
+    '[data-menu="limpo"] .sb-limpo-sub{font-size:11px;font-weight:700;color:var(--v10-t2)}',
+    '[data-menu="limpo"] .sb-limpo-ver{align-self:flex-end;font-size:8px;font-weight:800;color:var(--v10-t3);border:1px solid var(--v10-line-2);border-radius:5px;padding:1px 5px}',
+    '[data-menu="limpo"] .sb-btn-limpo-fichas{height:44px;margin:0 12px 4px;border-color:rgba(212,24,122,.55);background:rgba(212,24,122,.10);color:#E0278A;font-weight:800;box-shadow:none}',
+    '[data-menu="limpo"] .sb-btn-limpo-fichas:hover{background:rgba(212,24,122,.18);color:#E0278A;border-color:rgba(212,24,122,.8)}',
+    '[data-menu="limpo"] .sb-btn-limpo-fichas .sb-btn-icon{opacity:1}',
+    '[data-menu="limpo"] .sb-section-desc{padding-bottom:11px}',
 
     /* animação dos painéis de abas */
     '@keyframes mmPane{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}',

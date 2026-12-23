@@ -1211,6 +1211,53 @@ body.mke-exportando .arr-rot,body.mke-exportando .arr-ep,body.mke-exportando .mk
 @media print{.img-layer.mke-sem-img{background:none!important}.img-layer.mke-sem-img img{outline:none!important}}
 body.mke-exportando .img-layer.mke-sem-img{background:none!important}
 body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
+
+/* ══ V10 — MODAL DE MINHAS FICHAS SALVAS (miniaturas) ══
+   O modal é escuro (surface do sistema), com grade/lista, busca, + Nova ficha
+   e cartões com a miniatura da primeira página. Nenhum dado de imagem vai
+   em localStorage: a miniatura vive DENTRO do registro da ficha (IndexedDB). */
+#mmFichasBg.vis{display:flex!important}
+#mmFichasBg{position:fixed;inset:0;z-index:100002;display:none;align-items:center;justify-content:center;background:rgba(2,4,9,.72);padding:20px}
+#mmFichasWrap{width:min(1120px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--v10-surface,#0a0d13);color:var(--v10-t1,#e9eef7);border:1px solid var(--v10-line-2,rgba(255,255,255,.16));border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.5);overflow:hidden}
+#mmFichasHead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--v10-line,rgba(255,255,255,.08));flex-shrink:0}
+#mmFichasTitulo{font-size:16px;font-weight:800;flex:1;min-width:0}
+#mmFichasCont{font-size:11px;font-weight:700;color:var(--v10-t3,#66707f);border:1px solid var(--v10-line,rgba(255,255,255,.08));border-radius:999px;padding:2px 9px;white-space:nowrap}
+#mmFichasX{width:32px;height:32px;flex-shrink:0;border-radius:50%;border:1px solid var(--v10-line-2,rgba(255,255,255,.16));background:var(--v10-surface-2,#0f131a);color:var(--v10-t1,#e9eef7);font-size:14px;cursor:pointer}
+#mmFichasX:hover{background:var(--v10-active,rgba(255,255,255,.09))}
+#mmFichasSub{font-size:11px;color:var(--v10-t3,#66707f);padding:8px 16px 0;line-height:1.5;flex-shrink:0}
+#mmFichasBar{display:flex;align-items:center;gap:8px;padding:10px 16px;flex-shrink:0}
+#mmFichasBusca{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--v10-line-2,rgba(255,255,255,.16));border-radius:8px;background:var(--v10-surface-2,#0f131a);color:var(--v10-t1,#e9eef7);font-family:inherit;font-size:12px;outline:none}
+#mmFichasBusca::placeholder{color:var(--v10-t3,#66707f)}
+.mmFichasToggle{display:flex;gap:3px;padding:3px;border:1px solid var(--v10-line-2,rgba(255,255,255,.16));border-radius:9px;background:var(--v10-surface-2,#0f131a);flex-shrink:0}
+.mmFichasToggle button{width:30px;height:26px;border:none;border-radius:6px;background:transparent;color:var(--v10-t2,#8d99ac);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mmFichasToggle button.on{background:var(--v10-pink,#F0449F);color:#fff}
+#mmFichasNova{height:32px;padding:0 13px;border:1px solid rgba(212,24,122,.6);border-radius:8px;background:rgba(212,24,122,.14);color:var(--v10-pink-2,#F86BB6);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+#mmFichasNova:hover{background:rgba(212,24,122,.24)}
+#mmFichasBody{overflow-y:auto;padding:14px 16px 16px;flex:1;min-height:0}
+#mmFichasGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:13px}
+#mmFichasGrid.lista{grid-template-columns:1fr}
+.mmFCard{display:flex;gap:11px;padding:10px;border:1px solid var(--v10-line,rgba(255,255,255,.08));border-radius:12px;background:var(--v10-surface-2,#0f131a);cursor:pointer;transition:border-color .13s,background .13s}
+.mmFCard:hover{border-color:var(--v10-line-2,rgba(255,255,255,.16));background:var(--v10-surface-3,#151a23)}
+.mmFCard.aberta{border-color:var(--v10-pink,#F0449F);background:rgba(212,24,122,.08)}
+.mmFCard.lista{flex-direction:row;align-items:stretch}
+.mmFCard.lista .mmFThumb{width:96px;height:124px;flex-shrink:0}
+.mmFThumb{width:100%;height:132px;flex-shrink:0;border-radius:8px;border:1px solid var(--v10-line,rgba(255,255,255,.08));background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mmFThumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mmFThumbPh{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:repeating-linear-gradient(45deg,#f5f6fb 0 8px,#eceef8 8px 16px);color:#4b5468}
+.mmFThumbPh b{font-size:13px;font-weight:800;color:#17172a}
+.mmFThumbPh small{font-size:9px;font-weight:600;color:#78839b;max-width:90%;text-align:center;white-space:normal;line-height:1.3;padding:0 6px}
+.mmFBody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mmFNome{font-size:11.5px;font-weight:700;color:var(--v10-t1,#e9eef7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmFDet{font-size:9.5px;color:var(--v10-t3,#66707f);line-height:1.4}
+.mmFDet b{color:var(--v10-t2,#8d99ac);font-weight:700}
+.mmFSum{font-size:9px;color:var(--v10-t3,#66707f);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mmFAct{display:flex;gap:4px;margin-top:3px;opacity:0;transition:opacity .13s}
+.mmFCard:hover .mmFAct,.mmFCard.aberta .mmFAct{opacity:1}
+.mmFAct button{width:26px;height:26px;border:1px solid var(--v10-line-2,rgba(255,255,255,.16));border-radius:6px;background:var(--v10-surface-3,#151a23);color:var(--v10-t2,#8d99ac);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mmFAct button:hover{color:var(--v10-t1,#e9eef7);border-color:var(--v10-pink,#F0449F)}
+.mmFEmpty{font-size:11px;color:var(--v10-t3,#66707f);text-align:center;padding:26px 10px;line-height:1.6}
+.mmFEmpty b{color:var(--v10-t1,#e9eef7)}
+@media print{#mmFichasBg{display:none!important}}
 </style>
 <script src="../mockup/peca.js"></script>
 <script src="../mockup/peca_render.js"></script>
@@ -1399,6 +1446,34 @@ body.mke-exportando .img-layer.mke-sem-img img{outline:none!important}
   </div>
 
 </nav>
+
+<!-- ══ V10 — MODAL DE MINHAS FICHAS SALVAS (miniaturas) ══
+     Estrutura fixa: cabeçalho (título + contador + ✕), busca, grade/lista,
+     + Nova ficha e corpo com os cartões. A miniatura da primeira página é
+     gerada no momento do salvamento e vive no registro da ficha (IndexedDB),
+     o que faz a imagem durar o mesmo que a ficha. Fichas antigas, sem
+     miniatura, mostram um placeholder limpo com o número e o cliente. -->
+<div id="mmFichasBg" role="dialog" aria-modal="true" aria-label="Minhas fichas salvas">
+  <div id="mmFichasWrap">
+    <div id="mmFichasHead">
+      <div id="mmFichasTitulo">Minhas Fichas Salvas</div>
+      <div id="mmFichasCont">0</div>
+      <button type="button" id="mmFichasX" onclick="fecharMiniaturasFichas()" title="Fechar (Esc)">✕</button>
+    </div>
+    <div id="mmFichasSub">Cada ficha guarda uma miniatura da primeira página (gerada ao salvar, em baixa resolução, para abrir rápido). As fichas mais antigas aparecem sem a imagem, mas continuam abertas normalmente.</div>
+    <div id="mmFichasBar">
+      <input type="search" id="mmFichasBusca" placeholder="Buscar por cliente ou nº" oninput="v8MiniFichaBusca()" title="Filtra a lista de fichas pelo nome do cliente ou pelo número do pedido">
+      <div class="mmFichasToggle" role="group" aria-label="Vista da lista">
+        <button type="button" id="mmFichasTogGrade" onclick="v8MiniToggleVista('grade')" title="Vista em grade">▦</button>
+        <button type="button" id="mmFichasTogLista" onclick="v8MiniToggleVista('lista')" title="Vista em lista">☰</button>
+      </div>
+      <button type="button" id="mmFichasNova" onclick="novaFicha()" title="Começar uma ficha nova (o número avança)">+ Nova ficha</button>
+    </div>
+    <div id="mmFichasBody">
+      <div id="mmFichasGrid"></div>
+    </div>
+  </div>
+</div>
 
 <button class="ficha-float-cta" id="fichaFloatCta" onclick="v8SalvarFicha()" title="Salvar ficha (menu recolhido)">
   <svg viewBox="0 0 24 24"><use href="#i-save"/></svg>
@@ -9689,6 +9764,10 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
       toastSafe('⚠ Não deu para salvar no navegador (memória cheia?). Exporte a ficha como backup (.json).','erro',5000);
       return false;
     }
+    /* V10 — miniatura da primeira página: captura e grava no registro da
+       ficha (sem mexer no fluxo do salvamento: se falhar, a ficha já está
+       salva e aparece com o placeholder). */
+    if(typeof window.v8MiniSalvarThumb==='function'){try{window.v8MiniSalvarThumb(id);}catch(e){console.error(e)}}
     const meta=getMeta().filter(m=>m.id!==id&&normNomeFicha(m.name)!==normNomeFicha(nome));
     /* o nome do backup é o CLIENTE (ao lado do nº, na lista, para dois
        clientes com o mesmo nº de pedido não se confundirem) */
@@ -9789,6 +9868,211 @@ body.sb-collapsed .text-tb{left:60px!important;max-width:calc(100vw - 78px)!impo
     toastSafe('🗑 Ficha excluída.','');
   };
   window.v8ListarFichas=listar;
+
+  /* ══ V10 — MODAL DE MINHAS FICHAS SALVAS (miniaturas) ══════════════════════
+     A janela grande da lista de fichas: cada cartão mostra a miniatura da
+     primeira página (gerada no momento do salvamento, em baixa resolução, para
+     abrir rápido) e, para as fichas antigas sem miniatura, um placeholder
+     limpo com o número e o nome do cliente.
+
+     A miniatura vive NO REGISTRO DA FICHA (campo _thumb do IndexedDB) — nunca
+     em localStorage. A busca e a lista da barra lateral (#v8FichaBusca /
+     #v8FichasList) continuam funcionando; o modal se aproveita da mesma
+     busca, então filtrar aqui também filtra lá e vice-versa. */
+  function mmFichasBg(){return document.getElementById('mmFichasBg')}
+  function mmFichasGrid(){return document.getElementById('mmFichasGrid')}
+  function v8MiniVista(){try{return localStorage.getItem('vooalto_menu_lateral_miniaturas_vista')||'grade'}catch(e){return 'grade'}}
+  function v8MiniGuardarVista(v){try{localStorage.setItem('vooalto_menu_lateral_miniaturas_vista',v)}catch(e){}}
+  function v8MiniToggleVista(v){
+    v8MiniGuardarVista(v);
+    var g=mmFichasGrid();if(!g)return;
+    var gg=document.getElementById('mmFichasTogGrade'),gl=document.getElementById('mmFichasTogLista');
+    var on=v==='lista';
+    g.classList.toggle('lista',on);
+    if(gg)gg.classList.toggle('on',!on);
+    if(gl)gl.classList.toggle('on',on);
+  }
+  /* Busca do modal: reutiliza o campo e a função da barra lateral. */
+  function v8MiniFichaBusca(){
+    var campo=document.getElementById('mmFichasBusca');
+    var lateral=document.getElementById('v8FichaBusca');
+    if(lateral&&campo)lateral.value=campo.value;
+    if(typeof window.v8BuscaFicha==='function'){try{window.v8BuscaFicha();}catch(e){}}
+    v8MiniRender();
+  }
+  function v8MiniBuscaAtual(){
+    var el=document.getElementById('mmFichasBusca');
+    return el?String(el.value||'').replace(/\\s+/g,' ').trim():'';
+  }
+  function v8MiniNomeSum(d){
+    if(!d)return '';
+    var partes=[];
+    var cli=d._cliente||d.dc_nome||'';
+    if(cli)partes.push(String(cli));
+    var num=String(d._numFicha||'').trim();
+    if(num)partes.push('Nº '+num);
+    return partes.join(' · ');
+  }
+  /* Resumo do cartão: prefere o dado do registro; cai para a meta. */
+  function v8MiniSumMeta(d){
+    if(d&&d.cliente)return String(d.cliente)+(d.num?' · Nº '+String(d.num).trim():'');
+    return v8MiniNomeSum(null);
+  }
+  function v8MiniThumbHtml(meta){
+    var thumb=meta&&meta._thumb;
+    if(thumb&&/^data:image/.test(thumb)){
+      return '<div class="mmFThumb"><img src="'+String(thumb).replace(/"/g,'&quot;')+'" alt="Miniatura da primeira página da ficha" loading="lazy"></div>';
+    }
+    /* Ficha antiga sem miniatura: placeholder limpo com nº e cliente. */
+    var num=meta&&meta._numFicha?String(meta._numFicha).trim():(meta&&meta.num?String(meta.num).trim():'');
+    var cli=v8MiniSumMeta(meta);
+    return '<div class="mmFThumb"><div class="mmFThumbPh"><b>'+esc(num||'—')+'</b><small>'+esc(cli||'sem número')+'</small></div></div>';
+  }
+  function v8MiniRender(){
+    var grid=mmFichasGrid();
+    if(!grid)return;
+    var contador=document.getElementById('mmFichasCont');
+    var itens=getMeta();
+    /* devolve o valor da busca usado na barra lateral (já persistido) */
+    try{
+      var campo=document.getElementById('mmFichasBusca');
+      if(campo&&campo.value===''){var g=localStorage.getItem(V8_BUSCA_KEY);if(g)campo.value=g;}
+    }catch(e){}
+    var busca=normNomeFicha(v8MiniBuscaAtual());
+    var visiveis=busca?itens.filter(d=>normNomeFicha(d.name).indexOf(busca)>=0||String(d.num||'').indexOf(busca)>=0):itens;
+    if(contador)contador.textContent=String(itens.length);
+    if(!itens.length){
+      grid.innerHTML='<div class="mmFEmpty">Nenhuma ficha salva ainda.<br>Use <b>Salvar ficha</b> no rodapé do menu — a miniatura da primeira página aparece aqui.</div>';
+      return;
+    }
+    if(!visiveis.length){
+      grid.innerHTML='<div class="mmFEmpty">Nenhum backup com “'+esc(v8MiniBuscaAtual())+'”.</div>';
+      return;
+    }
+    var esc2=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    var ic=n=>'<svg viewBox="0 0 24 24"><use href="#i-'+n+'"/></svg>';
+    /* monta cada cartão (thumbnail + dados + ações) e deixa a ficha já
+       carregada usar a miniatura; as outras carregam só o placeholder e
+       buscam a imagem quando o cartão entra na tela (lazy). */
+    var html=visiveis.map(function(d){
+      var atual=d.id===v8FichaAtualId;
+      var num=String(d.num||'').trim();
+      var det=[num?'Nº '+num:'',d.date||''].filter(Boolean).join(' · ');
+      var sum=v8MiniSumMeta(d);
+      return '<div class="mmFCard'+(atual?' aberta':'')+'" data-id="'+esc2(d.id)+'" title="Abrir o backup de '+esc2(d.name)+'" onclick="v8AbrirFicha(\''+esc2(d.id)+'\')">'+
+        v8MiniThumbHtml(d)+
+        '<div class="mmFBody">'+
+        '<div class="mmFNome">'+esc2(d.name)+'</div>'+
+        '<div class="mmFDet">'+esc2(det)+'</div>'+
+        '<div class="mmFSum">'+esc2(sum||'—')+'</div>'+
+        '<div class="mmFAct">'+
+        '<button type="button" title="Renomear o backup" onclick="event.stopPropagation();v8RenomearFicha(\''+esc2(d.id)+'\')">'+ic('pen')+'</button>'+
+        '<button type="button" title="Fazer uma cópia deste backup (novo cliente, mesmo pedido)" onclick="event.stopPropagation();v8DuplicarFicha(\''+esc2(d.id)+'\')">⧉</button>'+
+        '<button type="button" title="Excluir este backup" class="del" onclick="event.stopPropagation();v8ExcluirFicha(\''+esc2(d.id)+'\')">'+ic('x')+'</button>'+
+        '</div></div></div>';
+    }).join('');
+    grid.innerHTML=html;
+    /* preenche as miniaturas que ainda não vieram com a busca do registro */
+    var cards=grid.querySelectorAll('.mmFCard');
+    for(var i=0;i<cards.length;i++){
+      var id=cards[i].getAttribute('data-id');
+      (function(idEl){
+        getData(id).then(function(d){
+          if(!d)return;
+          var host=idEl.querySelector('.mmFThumb');
+          if(!host)return;
+          var thumb=d._thumb||d._miniatura;
+          if(thumb&&/^data:image/.test(thumb)){
+            host.innerHTML='<img src="'+String(thumb).replace(/"/g,'&quot;')+'" alt="Miniatura da primeira página da ficha" loading="lazy">';
+          }else{
+            var num=String(d._numFicha||'').trim();
+            host.innerHTML='<div class="mmFThumbPh"><b>'+esc(num||'—')+'</b><small>'+esc(v8MiniNomeSum(d)||'sem número')+'</small></div>';
+          }
+        }).catch(function(){});
+      })(cards[i]);
+    }
+  }
+  function v8MiniAbrir(){
+    v8MiniToggleVista(v8MiniVista());
+    v8MiniRender();
+  }
+  window.abrirMiniaturasFichas=function(){
+    var bg=mmFichasBg();
+    if(!bg)return;
+    /* sincroniza a busca do modal com a da barra lateral */
+    var lateral=document.getElementById('v8FichaBusca');
+    var campo=document.getElementById('mmFichasBusca');
+    if(lateral&&campo)campo.value=v8BuscaAtual();
+    v8MiniAbrir();
+    bg.classList.add('vis');
+    document.body.style.overflow='hidden';
+  };
+  window.fecharMiniaturasFichas=function(){
+    var bg=mmFichasBg();
+    if(!bg)return;
+    bg.classList.remove('vis');
+    document.body.style.overflow='';
+  };
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      var bg=mmFichasBg();
+      if(bg&&bg.classList.contains('vis'))fecharMiniaturasFichas();
+    }
+  });
+  /* Garante que o modal existe mesmo em páginas carregadas antes dele. */
+  (function mmGarantirModal(){
+    var bg=mmFichasBg();
+    if(bg)return;
+    bg=document.createElement('div');
+    bg.id='mmFichasBg';
+    bg.setAttribute('role','dialog');
+    bg.setAttribute('aria-modal','true');
+    bg.setAttribute('aria-label','Minhas fichas salvas');
+    bg.innerHTML='<div id="mmFichasWrap"><div id="mmFichasHead"><div id="mmFichasTitulo">Minhas Fichas Salvas</div><div id="mmFichasCont">0</div><button type="button" id="mmFichasX" onclick="fecharMiniaturasFichas()" title="Fechar (Esc)">✕</button></div><div id="mmFichasSub">Cada ficha guarda uma miniatura da primeira página (gerada ao salvar, em baixa resolução, para abrir rápido).</div><div id="mmFichasBar"><input type="search" id="mmFichasBusca" placeholder="Buscar por cliente ou nº" oninput="v8MiniFichaBusca()"><div class="mmFichasToggle"><button type="button" id="mmFichasTogGrade" onclick="v8MiniToggleVista(\'grade\')">▦</button><button type="button" id="mmFichasTogLista" onclick="v8MiniToggleVista(\'lista\')">☰</button></div><button type="button" id="mmFichasNova" onclick="novaFicha()">+ Nova ficha</button></div><div id="mmFichasBody"><div id="mmFichasGrid"></div></div></div>';
+    document.body.appendChild(bg);
+  })();
+
+  /* ══ V10 — GERAÇÃO DA MINIATURA NO SALVAMENTO ════════════════════════════
+     Ao salvar a ficha, captura-se a primeira página com html2canvas em
+     baixa resolução (scale 1 + redução), converte-se para JPEG leve com
+     v7DownscaleDataURL e grava-se o data URL no campo _thumb DO REGISTRO
+     da ficha (IndexedDB). Nunca em localStorage: a ficha e sua imagem
+     duram o mesmo tempo e nada enche o armazenamento do navegador.
+     Se o gerador não estiver disponível, o salvamento continua normal
+     — a ficha sem miniatura é listada com o placeholder. */
+  function v8MiniGeradorDisponivel(){
+    return typeof html2canvas==='function'&&typeof v7DownscaleDataURL==='function';
+  }
+  function v8MiniCapturarThumb(){
+    return new Promise(function(resolve){
+      if(!v8MiniGeradorDisponivel()){resolve('');return}
+      var folha=document.getElementById('folha1');
+      if(!folha){resolve('');return}
+      /* baixa resolução + fundo branco: a miniatura é só para escolha */
+      try{
+        html2canvas(folha,{scale:1,useCORS:true,backgroundColor:'#ffffff',logging:false,width:420,windowWidth:420})
+          .then(function(cv){
+            try{
+              var bruto=cv.toDataURL('image/jpeg',0.7);
+              v7DownscaleDataURL(bruto,480,0.7).then(function(src){resolve(src||'')}).catch(function(){resolve('')});
+            }catch(e){resolve('')}
+          }).catch(function(){resolve('')});
+      }catch(e){resolve('')}
+    });
+  }
+  /* Chamado pelo v8FichasSalvar após a gravação: grava a miniatura no
+     registro sem mexer na ficha em aberto nem na lista da barra lateral. */
+  window.v8MiniSalvarThumb=async function(id){
+    try{
+      const d=await getData(id);
+      if(!d)return;
+      if(d._thumb&&/^data:image/.test(d._thumb))return;
+      const thumb=await v8MiniCapturarThumb();
+      if(!thumb)return;
+      d._thumb=thumb;
+      await putData(id,d);
+    }catch(e){console.error('miniatura:',e)}
+  };
 
   /* ── V10.3 — MINHAS FICHAS ONLINE ──────────────────────────────────────
      As fichas salvas deixam de morar só neste navegador: cada uma vira um
@@ -12233,7 +12517,7 @@ function abrirSeletorMenu(){
     bg.innerHTML='<div class="mm-modal-card" role="dialog" aria-modal="true">'+
       '<button class="mm-modal-card-x" onclick="fecharSeletorMenu()" title="Fechar (Esc)">✕</button>'+
       '<h3>🎨 Modelos do menu lateral</h3>'+
-      '<div class="mm-modal-sub">10 estruturas prontas para este menu — <b>aplicar troca na hora</b>, sem recarregar. Tudo continua funcionando: rascunho, minhas fichas, backup, nuvem, undo/redo. A escolha fica salva neste navegador e o menu volta como você deixou na próxima abertura.</div>'+
+      '<div class="mm-modal-sub">11 estruturas prontas para este menu — <b>aplicar troca na hora</b>, sem recarregar. Tudo continua funcionando: rascunho, minhas fichas, backup, nuvem, undo/redo. A escolha fica salva neste navegador e o menu volta como você deixou na próxima abertura.</div>'+
       '<div class="mm-modal-grid" id="mmSeletorGrid"></div>'+
       '<div class="mm-foot-links"><span>Quer comparar com mais conforto?</span><button type="button" onclick="abrirGaleriaMenu()">Abrir a galeria completa em nova aba ↗</button></div>'+
       '</div>';
