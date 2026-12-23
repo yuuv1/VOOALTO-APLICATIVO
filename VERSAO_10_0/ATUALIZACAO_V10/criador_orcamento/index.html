@@ -1958,9 +1958,9 @@ Forma de Pagamento: Depósito bancário, Pix, ou cartão de crédito.</textarea>
         <button class="tool-btn" onclick="formatText('italic')" title="Itálico (Ctrl+I)"><i>I</i></button>
         <button class="tool-btn" onclick="formatText('underline')" title="Sublinhado (Ctrl+U)"><u>U</u></button>
         <span class="tool-separator">|</span>
-        <button class="tool-btn" onclick="formatText('backColor', '#FFE066')" title="Marca-Texto Amarelo" style="background-color: #FFE066; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
-        <button class="tool-btn" onclick="formatText('backColor', '#FF6B6B')" title="Marca-Texto Vermelho" style="background-color: #FF6B6B; color: white; border-radius: 4px; padding: 2px 6px;">🖍️</button>
-        <button class="tool-btn" onclick="formatText('backColor', '#74C0FC')" title="Marca-Texto Azul" style="background-color: #74C0FC; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#FDE047')" title="Marca-Texto Amarelo" style="background-color: #FDE047; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#86EFAC')" title="Marca-Texto Verde" style="background-color: #86EFAC; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
+        <button class="tool-btn" onclick="formatText('backColor', '#93C5FD')" title="Marca-Texto Azul" style="background-color: #93C5FD; color: black; border-radius: 4px; padding: 2px 6px;">🖍️</button>
         <button class="tool-btn" onclick="formatText('backColor', 'transparent')" title="Remover Marca-Texto">❌</button>
         <span class="tool-separator">|</span>
         <button class="tool-btn" onclick="formatText('foreColor', '#EF4444')" title="Texto Vermelho" style="color: #EF4444;">A</button>
@@ -5154,12 +5154,7 @@ window.orcImg = {
   window.v5OrcFont=function(font){execCmd('fontName',font);};
   window.v5OrcBold=function(){execCmd('bold');};
   window.v5OrcHighlight=function(hex){execCmd('hiliteColor',hex);};
-  function enhanceToolbar(){const tb=document.querySelector('.formatting-toolbar');if(!tb||tb.dataset.v5Ready)return;tb.dataset.v5Ready='1';
-    /* V10.27 — barra horizontal compacta acima da folha: não é mais
-       movível fixa, então não se impede o mousedown (senão os selects e
-       caixas de tamanho perdiam o foco). O handle de arrastar é ocultado
-       pelo CSS, mas mantém a estrutura original intacta. */
-    tb.classList.add('v5-movable');
+  function enhanceToolbar(){const tb=document.querySelector('.formatting-toolbar');if(!tb||tb.dataset.v5Ready)return;tb.dataset.v5Ready='1';tb.addEventListener('mousedown',e=>e.preventDefault());tb.classList.add('v5-movable');
     const drag=document.createElement('div');drag.className='v5-drag-tool';drag.textContent='☰ mover';tb.prepend(drag);makeDraggable(tb,drag);
     const font=document.createElement('select');font.className='v5-tool-select';font.innerHTML='<option value="Arial,sans-serif">Arial</option><option value="Poppins,Arial,sans-serif">Poppins</option><option value="Georgia,serif">Georgia</option><option value="Arial Black,Arial,sans-serif">Arial Black</option><option value="Impact,sans-serif">Impact</option>';font.onchange=()=>v5OrcFont(font.value);tb.appendChild(font);
     const size=document.createElement('input');size.className='v5-tool-input';size.value='14';size.type='number';size.min='6';size.max='80';size.onchange=()=>applyFontSize(size.value);tb.appendChild(size);
@@ -5173,63 +5168,70 @@ window.orcImg = {
 </script>
 
 <style id="v5-orcamento-toolbar-vertical-css">
-/* V10.27 — BARRA DE TEXTO HORIZONTAL COMPACTA ACIMA DA FOLHA A4
-   Antes a barra ficava fixa vertical à direita (cobrindo os controles de
-   zoom - / + no canto inferior direito). Agora é uma barra horizontal
-   compacta, em fluxo normal, acima da folha A4 — o zoom fica livre. */
+/* V5.1 - Toolbar do orçamento em menu lateral vertical */
 .formatting-toolbar,
 .formatting-toolbar.v5-movable{
-  position:sticky!important;
-  top:0!important;
+  position:fixed!important;
+  top:86px!important;
+  right:18px!important;
   left:auto!important;
-  right:auto!important;
-  bottom:auto!important;
-  width:auto!important;
-  max-width:none!important;
+  bottom:18px!important;
+  width:118px!important;
+  max-width:118px!important;
   height:auto!important;
-  max-height:none!important;
+  max-height:calc(100vh - 104px)!important;
   transform:none!important;
   display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
   justify-content:flex-start!important;
-  gap:5px!important;
-  overflow:visible!important;
-  padding:6px 10px!important;
-  border-radius:12px!important;
+  gap:7px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:10px!important;
+  border-radius:18px!important;
   background:var(--v10-surface)!important;
   border:1px solid var(--v10-line)!important;
   box-shadow:var(--v10-shadow)!important;
-  margin:0 0 14px!important;
-  z-index:50!important;
+  z-index:99990!important;
 }
-.formatting-toolbar::before{display:none!important}
-.formatting-toolbar .tool-separator{display:inline!important;color:var(--v10-line-2);margin:0 2px}
+.formatting-toolbar::before{content:'Texto';color:var(--v10-t3);font-size:11px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+.formatting-toolbar .tool-separator{display:none!important}
 .formatting-toolbar .tool-btn,
 .formatting-toolbar .v5-hl,
 .formatting-toolbar .v5-tool-select,
 .formatting-toolbar .v5-tool-input{
-  width:auto!important;
-  min-height:30px!important;
+  width:100%!important;
+  min-height:32px!important;
   text-align:center!important;
   justify-content:center!important;
-  padding:5px 9px!important;
-  font-size:11.5px!important;
-  border-radius:8px!important;
+  padding:7px 6px!important;
+  font-size:11px!important;
+  border-radius:10px!important;
 }
-.formatting-toolbar .tool-btn{font-size:12.5px!important}
+.formatting-toolbar .v5-highlight-group{display:flex!important;flex-direction:column!important;gap:5px!important;border-left:none!important;padding-left:0!important;width:100%!important}
 .formatting-toolbar .v5-drag-tool{display:none!important}
-.formatting-toolbar .v5-highlight-group{display:flex!important;flex-direction:row!important;gap:4px!important;border-left:none!important;padding-left:0!important}
-.formatting-toolbar .v5-hl{border:1px solid rgba(255,255,255,.25)!important}
-#text-size-tool{width:58px!important}
-@media(max-width:900px){
-  .formatting-toolbar,.formatting-toolbar.v5-movable{
-    margin:0 0 10px!important;
-    padding:5px 8px!important;
-  }
-}
+.formatting-toolbar span[style*="Tamanho"]{color:var(--v10-t2)!important;text-align:center!important;font-size:10px!important;}
+#text-size-tool{width:100%!important;}
+@media(max-width:900px){.formatting-toolbar,.formatting-toolbar.v5-movable{right:8px!important;top:72px!important;width:104px!important;max-width:104px!important;}}
 @media print{.editor-sidebar,.editor-actions,.editor-header,.editor-content,.tabs-nav,.modal,.formatting-toolbar,.formatting-toolbar.v5-movable,.v5-drag-tool,.v5-tool-select,.v5-tool-input,.v5-highlight-group,.v5-hl,#budget-settings-modal,#signature-modal{display:none!important}}
+
+
+.orc-toprow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.orc-save-chip{font-size:11px;font-weight:800;color:#0f766e;background:#ecfdf5;border:1px solid #99f6e4;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.orc-help-btn{border:1px solid var(--v10-t2);background:var(--v10-t1);color:var(--v10-bg-2);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:800;cursor:pointer}
+.orc-help-btn:hover{background:var(--v10-hover)}
+.ajuda-orc-bg{position:fixed;inset:0;background:rgba(5,8,15,.55);display:none;align-items:center;justify-content:center;z-index:4000;padding:16px}
+.ajuda-orc-bg.open{display:flex}
+.ajuda-orc-card{background:var(--v10-surface);color:var(--v10-t1);border:1px solid var(--v10-line);border-radius:18px;max-width:780px;width:100%;max-height:88vh;overflow:auto;padding:22px 24px;box-shadow:var(--v10-shadow)}
+.ajuda-orc-card h3{margin:0 0 4px;font-size:19px}
+.ajuda-orc-card .ajuda-sub{color:var(--v10-t2);font-size:12.5px;font-weight:700;margin-bottom:6px}
+.ajuda-orc-card h4{margin:15px 0 4px;font-size:12px;color:var(--v10-pink);letter-spacing:.5px;text-transform:uppercase}
+.ajuda-orc-card p,.ajuda-orc-card li{font-size:12.5px;line-height:1.65}
+.ajuda-orc-card ul{margin:4px 0 0 18px;padding:0}
+.ajuda-orc-card kbd{background:var(--v10-surface-3);border:1px solid var(--v10-line-2);border-radius:6px;padding:1px 6px;font-weight:900;font-size:11.5px;color:var(--v10-t1)}
+.ajuda-orc-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media print{.ajuda-orc-bg,.orc-save-chip,.orc-help-btn{display:none!important}}
 </style>
 
 
