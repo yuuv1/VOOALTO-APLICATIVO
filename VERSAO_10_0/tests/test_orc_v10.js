@@ -156,6 +156,22 @@ const fs = require('fs');
   t('ajuda do módulo documenta Tab e Shift+Tab',
     `(function(){var h=document.getElementById('ajudaOrcamento').innerHTML.toLowerCase();return h.indexOf('<kbd>tab</kbd>')>-1&&h.indexOf('shift')>-1})()`);
 
+  /* ═══ V10.27.3 — FAIXA COMPACTA DE AÇÕES RÁPIDAS (aba Itens) ══════════════
+     Os quatro botões de baixo (Adicionar Item, Rascunho, Imagem na folha e
+     Opções salvas) eram .btn grandes em duas linhas: ~90px que escondiam a
+     lista de itens. Viraram UMA linha de mini-botões, cada um com o texto
+     integral na dica — nenhuma função pode desaparecer daqui. */
+  t('ações rápidas em uma faixa só, com 4 mini-botões',
+    `(function(){var r=document.querySelector('.orc-quick-tools');return !!r&&r.querySelectorAll('button.orc-quick-tool').length===4})()`);
+  t('nada se perdeu: os 4 chamam as mesmas funções de antes',
+    `Array.prototype.map.call(document.querySelectorAll('.orc-quick-tools button'),function(b){return b.getAttribute('onclick')}).join(',')==='addTableRow(),salvarRascunhoOrcamento(),orcImgEscolher(),sugAbrirGestao()'`);
+  t('cada mini-botão guarda a explicação na dica (title)',
+    `(function(){var b=document.querySelectorAll('.orc-quick-tools button');for(var i=0;i<b.length;i++){if((b[i].getAttribute('title')||'').length<20)return false}return b.length===4})()`);
+  t('CSS compacto (28px / 10.5px) e nada de .btn grande sobrando na aba',
+    `(function(){var css='';var st=document.querySelectorAll('style');for(var i=0;i<st.length;i++){css+=st[i].textContent}var k=css.indexOf('.orc-quick-tools .orc-quick-tool');if(k<0)return false;var bloco=css.slice(k,css.indexOf('}',k));return bloco.indexOf('min-height: 28px')>-1&&bloco.indexOf('font-size: 10.5px')>-1&&document.querySelectorAll('#tab-itens [style*="flex:2"]').length===0})()`);
+  t('a faixa fica fora da impressão (a barra lateral inteira não imprime)',
+    `(function(){var css='';var st=document.querySelectorAll('style');for(var i=0;i<st.length;i++){css+=st[i].textContent}var k=css.indexOf('@media print');if(k<0)return false;return css.slice(k).indexOf('.editor-sidebar')>-1})()`);
+
   t('tema: papel A4 continua fora do tema',
     `(function(){var p=document.querySelector('.page');return !p.closest('[data-theme]')||getComputedStyle(p).backgroundColor!==''})()`);
 
