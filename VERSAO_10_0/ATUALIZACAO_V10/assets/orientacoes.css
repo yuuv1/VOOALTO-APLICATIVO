@@ -151,7 +151,8 @@
 .vo-map .vo-map-grid .vo-mini:last-child{grid-column:1 / -1}
 
 /* Controles dos módulos: nunca imprimem. */
-.vo-module-control{margin:8px 10px 7px;padding:8px 9px;border:1px solid var(--v10-line-2,#e2e6ed);border-radius:8px;display:flex;gap:7px;align-items:center;justify-content:space-between;color:var(--v10-t1,#202838);font:11px/1.35 'Segoe UI',Arial,sans-serif;flex:none}
+.vo-module-control{margin:8px 10px 7px;padding:8px 9px;border:1px solid var(--v10-line-2,#e2e6ed);border-radius:8px;color:var(--v10-t1,#202838);font:11px/1.35 'Segoe UI',Arial,sans-serif;flex:none}
+.vo-module-row{display:flex;gap:7px;align-items:center;justify-content:space-between}
 .vo-module-control label{display:flex;gap:6px;align-items:center;cursor:pointer;min-width:0}
 .vo-module-control input{accent-color:#d4187a;flex:none;width:14px;height:14px;margin:0}
 .vo-module-control strong,.vo-module-control small{display:block}
@@ -160,42 +161,21 @@
 .vo-module-control a{color:var(--v10-pink,#d4187a);text-decoration:none;font-size:9px;font-weight:700;display:flex;gap:3px;align-items:center;white-space:nowrap}
 .vo-module-control a:hover{text-decoration:underline}
 .vo-module-control a svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vo-posicao{display:flex;gap:5px;align-items:center;margin-top:8px}
+.vo-posicao-label{font-size:8.5px;font-weight:700;color:var(--v10-t3,#667085);text-transform:uppercase;letter-spacing:.4px;flex:none}
+.vo-posicao button{flex:1;min-height:24px;border:1px solid var(--v10-line-2,#e2e6ed);background:var(--v10-bg-2,#f3f4f6);color:var(--v10-t2,#667085);border-radius:6px;padding:0 6px;font:700 9.5px/1.2 'Segoe UI',Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.vo-posicao button.ativo,.vo-posicao button[aria-pressed="true"]{background:#d4187a;border-color:#d4187a;color:#fff}
+.vo-posicao button:disabled{opacity:.45;cursor:not-allowed}
+.vo-posicao button:focus-visible{outline:2px solid #d4187a;outline-offset:2px}
 #sidebar.collapsed .vo-module-control{display:none}
 .vo-attachment{width:794px;height:1123px;position:relative;flex:none;box-shadow:0 8px 40px rgba(0,0,0,.28);margin:0;overflow:hidden;background:#fff}
 .vo-attachment[hidden]{display:none!important}
 .vo-attachment .vo-sheet{margin:0;box-shadow:none}
-/* Pergunta de exportação: fora das folhas, nunca entra no PDF/PNG. */
-.vo-export-dialog{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.62);font-family:'Poppins','Segoe UI',Arial,sans-serif;line-height:1.4;box-sizing:border-box}
-.vo-export-dialog *{box-sizing:border-box}
-.vo-export-card{position:relative;width:min(420px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--v10-line-2,#e2e6ed);border-radius:15px;background:var(--v10-surface,#fff);color:var(--v10-t1,#202838);box-shadow:0 18px 55px rgba(0,0,0,.3);padding:25px 25px 22px;text-align:left}
-.vo-export-close{position:absolute;top:12px;right:12px;width:29px;height:29px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent;color:var(--v10-t2,#667085);cursor:pointer}
-.vo-export-close:hover{background:var(--v10-hover,#f3f4f6);color:var(--v10-t1,#202838)}
-.vo-export-close svg{width:18px;height:18px}
-.vo-export-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:var(--v10-pink-soft,#fcecf5);color:var(--v10-pink,#d4187a);margin-bottom:13px}
-.vo-export-icon svg{width:23px;height:23px}
-.vo-export-kicker{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--v10-pink,#d4187a);margin-bottom:5px}
-.vo-export-card h2{font-size:21px;line-height:1.2;letter-spacing:-.3px;margin:0 0 8px;color:var(--v10-t1,#202838);font-weight:700}
-.vo-export-card h2 span{color:var(--v10-pink,#d4187a)}
-.vo-export-card p{font-size:12px;line-height:1.55;margin:0;color:var(--v10-t2,#667085)}
-.vo-export-model{display:flex;gap:8px;align-items:center;margin:15px 0 18px;padding:9px 10px;border:1px solid var(--v10-line-2,#e2e6ed);border-radius:7px}
-.vo-export-model>span:first-child{color:var(--v10-pink,#d4187a);display:grid;place-items:center}
-.vo-export-model>span:first-child svg{width:18px;height:18px}
-.vo-export-model>span:last-child{display:flex;flex-direction:column;gap:2px}
-.vo-export-model small{font-size:8px;line-height:1.2;color:var(--v10-t2,#667085);letter-spacing:.4px}
-.vo-export-model strong{font-size:11px;line-height:1.25;color:var(--v10-t1,#202838);font-weight:700}
-.vo-export-actions{display:flex;gap:8px}
-.vo-export-actions button{min-height:39px;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:7px;padding:0 9px;font:700 11px/1.2 'Poppins','Segoe UI',Arial,sans-serif;cursor:pointer;white-space:nowrap}
-.vo-export-actions button:focus-visible,.vo-export-close:focus-visible{outline:2px solid var(--v10-pink,#d4187a);outline-offset:2px}
-.vo-export-no{border:1px solid var(--v10-line-2,#e2e6ed);background:transparent;color:var(--v10-t1,#202838)}
-.vo-export-no:hover{background:var(--v10-hover,#f3f4f6)}
-.vo-export-yes{border:1px solid #d4187a;background:#d4187a;color:#fff}
-.vo-export-yes:hover{background:#b61065;border-color:#b61065}
-.vo-export-yes svg{width:15px;height:15px}
-@media(max-width:420px){.vo-export-card{padding:21px 18px 18px}.vo-export-card h2{font-size:19px}.vo-export-actions button{font-size:10px;padding:0 6px}}
 @media print{
-  .vo-module-control,.vo-export-dialog{display:none!important}
+  .vo-module-control{display:none!important}
   .vo-attachment[hidden]{display:none!important}
   .vo-attachment{display:block!important;width:210mm!important;height:297mm!important;margin:0!important;padding:0!important;box-shadow:none!important;overflow:hidden!important;break-before:page!important;page-break-before:always!important;break-after:auto!important;page-break-after:auto!important;break-inside:avoid!important;page-break-inside:avoid!important;background:#fff!important}
   .vo-attachment .vo-sheet{width:210mm!important;height:297mm!important;margin:0!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}
   .vo-before-attachment{break-after:auto!important;page-break-after:auto!important}
+  .vo-attachment--first{break-before:auto!important;page-break-before:auto!important;break-after:page!important;page-break-after:always!important}
 }

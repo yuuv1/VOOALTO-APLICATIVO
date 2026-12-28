@@ -58,11 +58,12 @@ function ok(label) { console.log('  [OK]', label); }
   assert.match(css, /\.vo-attachment\[hidden\]\{display:none!important\}/);
   ok('10 layouts distintos, logo real e todos os temas em cada página branca');
 
-  assert.deepEqual(JSON.parse(JSON.stringify(api.getConfig())), { model: 5, ficha: false, orcamento: false, chosen: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(api.getConfig())), { model: 5, ficha: false, orcamento: false, chosen: true, fichaPosicao: 'ultima' });
   assert.equal(doc.querySelector('[data-toggle="ficha"]').checked, false);
   assert.equal(doc.querySelector('[data-toggle="orcamento"]').checked, false);
   doc.querySelector('[data-toggle="ficha"]').click();
   assert.equal(api.getConfig().ficha, true);
+  assert.match(doc.getElementById('selectionStatus').lastElementChild.textContent, /Ficha técnica \(última página\)/);
   assert.equal(api.getConfig().orcamento, false);
   doc.querySelector('[data-toggle="orcamento"]').click();
   assert.equal(api.getConfig().orcamento, true);
@@ -73,9 +74,13 @@ function ok(label) { console.log('  [OK]', label); }
 
   const legacy = dom('<div></div>');
   legacy.window.localStorage.setItem(api.KEY, JSON.stringify({ model: 1, ficha: true, orcamento: false, chosen: false }));
-  assert.deepEqual(JSON.parse(JSON.stringify(legacy.window.VooaltoOrientacoes.getConfig())), { model: 5, ficha: true, orcamento: false, chosen: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(legacy.window.VooaltoOrientacoes.getConfig())), { model: 5, ficha: true, orcamento: false, chosen: true, fichaPosicao: 'ultima' });
   legacy.window.VooaltoOrientacoes.setConfig({ model: 8, chosen: true });
   assert.equal(legacy.window.VooaltoOrientacoes.getConfig().model, 8);
+  legacy.window.VooaltoOrientacoes.setConfig({ fichaPosicao: 'primeira' });
+  assert.equal(legacy.window.VooaltoOrientacoes.getConfig().fichaPosicao, 'primeira');
+  legacy.window.VooaltoOrientacoes.setConfig({ fichaPosicao: 'não vale' });
+  assert.equal(legacy.window.VooaltoOrientacoes.getConfig().fichaPosicao, 'ultima');
   legacy.window.close();
   ok('configuração antiga migra para o modelo 05 sem perder a preferência de inclusão');
 
@@ -126,7 +131,9 @@ function ok(label) { console.log('  [OK]', label); }
   d.window.close();
 
   for (const module of ['ficha', 'orcamento']) {
-    const page = module === 'ficha' ? '<div id="pw"><div class="folha" id="folha1"></div></div>' : '<div id="preview-pages-container"><div class="page" id="printable-a4-page-1"></div></div>';
+    const page = module === 'ficha'
+      ? '<div id="pw"><div class="page-label" id="label_folha1">P1</div><div class="folha" id="folha1"></div></div>'
+      : '<div id="preview-pages-container"><div class="page" id="printable-a4-page-1"></div></div>';
     const m = dom('<div data-vo-control="' + module + '"></div>' + page, 'http://localhost:4800/' + (module === 'ficha' ? 'criador_ficha_tecnica/' : 'criador_orcamento/'));
     const mw = m.window, md = m.window.document, ma = mw.VooaltoOrientacoes;
     const instance = ma.initModule(module);
@@ -137,70 +144,82 @@ function ok(label) { console.log('  [OK]', label); }
     assert.equal(instance.host.parentElement.lastElementChild, instance.host);
     const original = md.querySelector(module === 'ficha' ? '.folha' : '.page');
     assert.equal(original.classList.contains('vo-before-attachment'), true);
+    assert.equal(md.querySelectorAll('[data-vo-posicao]').length, module === 'ficha' ? 2 : 0);
+
     md.querySelector('[data-vo-toggle]').click();
     assert.equal(instance.host.hidden, false);
     assert.equal(ma.getConfig()[module], true);
+
+    if (module === 'ficha') {
+      const bPrimeira = md.querySelector('[data-vo-posicao="primeira"]');
+      const bUltima = md.querySelector('[data-vo-posicao="ultima"]');
+      assert.equal(bUltima.getAttribute('aria-pressed'), 'true');
+      assert.equal(bPrimeira.disabled, false);
+      bPrimeira.click();
+      assert.equal(ma.getConfig().fichaPosicao, 'primeira');
+      assert.equal(bPrimeira.getAttribute('aria-pressed'), 'true');
+      assert.equal(bUltima.getAttribute('aria-pressed'), 'false');
+      assert.equal(instance.host.nextElementSibling.id, 'label_folha1');
+      assert.equal(instance.host.classList.contains('vo-attachment--first'), true);
+      assert.equal(original.classList.contains('vo-before-attachment'), false);
+      bUltima.click();
+      assert.equal(ma.getConfig().fichaPosicao, 'ultima');
+      assert.equal(instance.host.parentElement.lastElementChild, instance.host);
+      assert.equal(instance.host.classList.contains('vo-attachment--first'), false);
+      assert.equal(original.classList.contains('vo-before-attachment'), true);
+    }
+
     ma.setConfig({ model: 8 });
     assert.equal(instance.host.querySelector('.vo-sheet').dataset.modelo, '8');
     md.querySelector('[data-vo-toggle]').click();
     assert.equal(instance.host.hidden, true);
     assert.equal(ma.getConfig()[module], false);
+    if (module === 'ficha') assert.equal(md.querySelector('[data-vo-posicao="primeira"]').disabled, true);
 
     ma.setConfig({ model: 5 });
     let calls = 0;
-    const first = ma.confirmExport(module, 'pdf', (include, sheet) => { calls++; assert.equal(include, true); assert.equal(instance.host.hidden, false); assert.equal(sheet.dataset.modelo, '5'); return 'sim'; });
-    assert.equal(md.querySelectorAll('.vo-export-dialog').length, 1);
-    assert.match(md.querySelector('#vo-export-title').textContent, /Adicionar a página de orientações/);
-    assert.match(md.querySelector('[data-vo-export-model]').textContent, /05 · Passo a passo/);
-    assert.equal(md.activeElement.dataset.voChoice, 'no');
-    assert.equal(ma.confirmExport(module, 'pdf', () => calls++), null);
-    click(md.querySelector('[data-vo-choice="yes"]'));
-    assert.equal(await first, 'sim');
+    const semPagina = ma.confirmExport(module, 'pdf', (include, sheet) => { calls++; assert.equal(include, false); assert.equal(sheet, null); assert.equal(instance.host.hidden, true); return 'sem'; });
     assert.equal(calls, 1);
-    assert.equal(ma.getConfig()[module], false);
-    assert.equal(instance.host.hidden, false);
-    mw.dispatchEvent(new mw.Event('afterprint'));
-    assert.equal(instance.host.hidden, true);
-
-    const second = ma.confirmExport(module, 'pdf', (include, sheet) => { calls++; assert.equal(include, false); assert.equal(sheet, null); assert.equal(instance.host.hidden, true); return 'não'; });
-    assert.equal(md.querySelectorAll('.vo-export-dialog').length, 1);
-    click(md.querySelector('[data-vo-choice="no"]'));
-    assert.equal(await second, 'não');
-    assert.equal(calls, 2);
-    assert.equal(ma.getConfig()[module], false);
-    mw.dispatchEvent(new mw.Event('afterprint'));
-
-    const third = ma.confirmExport(module, 'pdf', () => calls++);
-    md.dispatchEvent(new mw.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    assert.equal(await third, null);
-    assert.equal(calls, 2);
     assert.equal(md.querySelectorAll('.vo-export-dialog').length, 0);
+    assert.equal(await semPagina, 'sem');
+    assert.equal(ma.getConfig()[module], false);
 
     md.querySelector('[data-vo-toggle]').click();
-    const fourth = ma.confirmExport(module, 'pdf', (include) => { assert.equal(include, false); assert.equal(instance.host.hidden, true); return true; });
-    click(md.querySelector('[data-vo-choice="no"]'));
-    assert.equal(await fourth, true);
+    assert.equal(ma.getConfig()[module], true);
+    const comPagina = ma.confirmExport(module, 'pdf', (include, sheet) => { calls++; assert.equal(include, true); assert.equal(instance.host.hidden, false); assert.equal(sheet.dataset.modelo, '5'); return 'com'; });
+    assert.equal(calls, 2);
+    assert.equal(md.querySelectorAll('.vo-export-dialog').length, 0);
+    assert.equal(await comPagina, 'com');
     assert.equal(ma.getConfig()[module], true);
     mw.dispatchEvent(new mw.Event('afterprint'));
     assert.equal(instance.host.hidden, false);
-    md.querySelector('[data-vo-toggle]').click();
+    assert.equal(typeof ma.runExport, 'function');
+    assert.equal(await ma.runExport(module, 'pdf', () => 'alias'), 'alias');
+    mw.dispatchEvent(new mw.Event('afterprint'));
 
     let finishPng;
     const png = ma.confirmExport(module, 'png', (include, sheet) => { assert.equal(include, true); assert.equal(sheet.dataset.modelo, '5'); assert.equal(instance.host.hidden, false); return new Promise(resolve => { finishPng = resolve; }); });
-    assert.match(md.querySelector('#vo-export-description').textContent, /imagem extra/);
-    click(md.querySelector('[data-vo-choice="yes"]'));
-    assert.equal(instance.host.hidden, false);
-    assert.equal(ma.getConfig()[module], false);
-    assert.equal(ma.confirmExport(module, 'png', () => {}), null);
+    assert.equal(ma.confirmExport(module, 'png', () => { calls++; }), null);
+    assert.equal(calls, 2);
     finishPng('png');
     assert.equal(await png, 'png');
+    assert.equal(instance.host.hidden, false);
+    md.querySelector('[data-vo-toggle]').click();
     assert.equal(instance.host.hidden, true);
+    assert.equal(ma.getConfig()[module], false);
 
     const extra = md.createElement('div'); extra.className = module === 'ficha' ? 'folha' : 'page'; extra.id = module === 'ficha' ? 'folha_2' : 'printable-a4-page-2'; instance.host.before(extra);
     extra.classList.add('print-skip'); ma.position(module);
     assert.equal(original.classList.contains('vo-before-attachment'), true);
     assert.equal(extra.classList.contains('vo-before-attachment'), false);
     assert.equal(instance.host.parentElement.lastElementChild, instance.host);
+
+    if (module === 'ficha') {
+      ma.setConfig({ fichaPosicao: 'primeira' });
+      assert.equal(instance.host.nextElementSibling.id, 'label_folha1');
+      ma.setConfig({ fichaPosicao: 'ultima' });
+      assert.equal(instance.host.parentElement.lastElementChild, instance.host);
+    }
 
     let shortcut = 0; mw[module === 'ficha' ? 'exportarPDF' : 'printProposal'] = () => shortcut++;
     const key = new mw.KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true });
@@ -209,7 +228,7 @@ function ok(label) { console.log('  [OK]', label); }
     assert.equal(shortcut, 1);
     m.window.close();
   }
-  ok('Ficha e Orçamento confirmam cada exportação, sem alterar a opção padrão; PDF e PNG respeitam Sim/Não');
+  ok('sem pergunta a cada exportação: vale o interruptor fixo salvo; ficha alterna 1ª/última página');
 
   for (const p of ['criador_ficha_tecnica/index.html', 'criador_orcamento/index.html']) {
     const html = fs.readFileSync(path.join(BASE, p), 'utf8');
@@ -218,8 +237,15 @@ function ok(label) { console.log('  [OK]', label); }
     assert.match(html, /data-vo-control=/);
     assert.match(html, new RegExp('confirmExport\\(\'' + (p.includes('ficha') ? 'ficha' : 'orcamento') + '\',\'pdf'));
     assert.match(html, new RegExp('confirmExport\\(\'' + (p.includes('ficha') ? 'ficha' : 'orcamento') + '\',\'png'));
+    if (p.includes('ficha')) {
+      assert.match(html, /folhas\.unshift\(anexo\)/);
+      assert.match(html, /primeira\?numero\(id\)\+1:numero\(id\)/);
+    }
   }
   assert.match(fs.readFileSync(path.join(BASE, 'index.html'), 'utf8'), /abrirOrientacoes\(\)/);
-  assert.match(css, /\.vo-export-dialog\{display:none!important\}/);
+  assert.doesNotMatch(shared, /vo-export-dialog/);
+  assert.doesNotMatch(css, /vo-export-dialog/);
+  assert.match(css, /\.vo-attachment--first\{[^}]*break-before:auto!important/);
+  assert.match(css, /\.vo-posicao button\.ativo/);
   ok('shell e módulos oferecem acesso à galeria sem alterar a entrada padrão do app');
 })().catch(error => { console.error(error); process.exitCode = 1; });

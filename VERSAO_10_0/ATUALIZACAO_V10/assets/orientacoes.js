@@ -4,9 +4,9 @@
   'use strict';
 
   var KEY = 'vooalto_orientacoes_v1';
-  var DEFAULT = { model: 5, ficha: false, orcamento: false, chosen: true };
+  var DEFAULT = { model: 5, ficha: false, orcamento: false, chosen: true, fichaPosicao: 'ultima' };
   var SELECTION_VERSION = 2;
-  var modules = {}, pending = null;
+  var modules = {};
   var LOGO = '../assets/logo_empresa.png';
   var MODELOS = [
     { id: 1, nome: 'Essencial', categoria: 'essenciais', tag: 'Essencial', detalhe: 'Cinco lembretes em blocos.', descricao: 'Cinco lembretes em blocos, com leitura rápida.', layout: 'essential' },
@@ -55,6 +55,8 @@
   function icon(name, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + '</svg>'; }
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function model(id) { return MODELOS.find(function (m) { return m.id === Number(id); }) || MODELOS.find(function (m) { return m.id === DEFAULT.model; }); }
+  /* Posição da página de orientações na ficha: 'primeira' ou 'ultima' (padrão histórico). */
+  function fichaPosicao(config) { return config && config.fichaPosicao === 'primeira' ? 'primeira' : 'ultima'; }
   function getConfig() {
     var config = Object.assign({}, DEFAULT);
     try {
@@ -66,6 +68,7 @@
         }
         config.ficha = saved.ficha === true;
         config.orcamento = saved.orcamento === true;
+        config.fichaPosicao = fichaPosicao(saved);
       }
     } catch (e) {}
     return config;
@@ -75,6 +78,7 @@
     if (!MODELOS.some(function (m) { return m.id === Number(config.model); })) config.model = DEFAULT.model;
     else config.model = Number(config.model);
     config.ficha = config.ficha === true; config.orcamento = config.orcamento === true; config.chosen = config.chosen === true;
+    config.fichaPosicao = fichaPosicao(config);
     try { root.localStorage.setItem(KEY, JSON.stringify(Object.assign({ selectionVersion: SELECTION_VERSION }, config))); } catch (e) {}
     if (root.document) { var ev = root.document.createEvent('Event'); ev.initEvent('vooalto-orientacoes-change', false, false); root.document.dispatchEvent(ev); }
     return config;
@@ -150,12 +154,21 @@
   var LAYOUTS = { essential: essential, checklist: checklist, visual: visual, comparison: comparison, steps: steps, technical: technical, editorial: editorial, compact: compact, faq: faq, map: map };
   function render(id) { var m = model(id); return '<article class="vo-sheet vo-' + m.layout + '" data-modelo="' + m.id + '" aria-label="Modelo ' + m.id + ': ' + esc(m.nome) + '">' + LAYOUTS[m.layout](m.id) + '</article>'; }
 
+  /* Controle FIXO do módulo: é aqui (salvo no navegador) que se decide
+     manter ou não a página — a exportação não pergunta mais nada. Na ficha,
+     logo abaixo, o botão alterna a posição: 1ª página ou última página. */
   function moduleControl(module, target) {
     if (!target) return;
     target.classList.add('vo-module-control');
-    target.innerHTML = '<label><input type="checkbox" data-vo-toggle="' + module + '"><span><strong>Incluir orientações no PDF</strong><small data-vo-current>Modelo 05 · Passo a passo</small></span></label><a href="../orientacoes/" target="_blank" rel="noopener" title="Ver os 10 modelos de orientação">Ver modelos ' + icon('external') + '</a>';
+    var posicao = module === 'ficha'
+      ? '<div class="vo-posicao" role="group" aria-label="Posição da página de orientações na ficha técnica"><span class="vo-posicao-label">Posição</span><button type="button" data-vo-posicao="primeira" aria-pressed="false">1ª página</button><button type="button" data-vo-posicao="ultima" aria-pressed="false">Última página</button></div>'
+      : '';
+    target.innerHTML = '<div class="vo-module-row"><label><input type="checkbox" data-vo-toggle="' + module + '" aria-label="Manter a página de orientações no PDF"><span><strong>Incluir orientações no PDF</strong><small data-vo-current>Modelo 05 · Passo a passo</small></span></label><a href="../orientacoes/" target="_blank" rel="noopener" title="Ver os 10 modelos de orientação">Ver modelos ' + icon('external') + '</a></div>' + posicao;
     var input = target.querySelector('input');
     input.addEventListener('change', function () { var patch = {}; patch[module] = input.checked; setConfig(patch); });
+    target.querySelectorAll('[data-vo-posicao]').forEach(function (button) {
+      button.addEventListener('click', function () { setConfig({ fichaPosicao: button.getAttribute('data-vo-posicao') }); });
+    });
   }
 
   function initModule(module) {
@@ -168,17 +181,49 @@
     var host = root.document.getElementById('vo-attachment-' + module);
     if (!host) { host = root.document.createElement('div'); host.id = 'vo-attachment-' + module; host.className = 'vo-attachment'; host.hidden = true; container.appendChild(host); }
     var current = null, override = null, timer = null, busy = false;
+    function posicaoAtual() { return module === 'ficha' ? fichaPosicao(getConfig()) : 'ultima'; }
+    function alvoPrimeira() {
+      var originals = Array.prototype.slice.call(container.querySelectorAll(module === 'ficha' ? '.folha,.folha-branca' : '.page'));
+      if (!originals.length) return null;
+      var first = originals[0];
+      if (module !== 'ficha') return first;
+      /* Na ficha cada folha tem um rótulo («— PÁGINA N —») logo antes dela:
+         a página de orientações entra antes do rótulo, senão o «PÁGINA 1»
+         ficaria por cima dela na tela (e a reordenação de páginas, que move
+         folha+rótulo juntos, perderia a referência). */
+      var label = root.document.getElementById('label_' + first.id);
+      return label && label.parentNode === container ? label : first;
+    }
+    function noAlvo() {
+      if (host.parentNode !== container) return false;
+      if (posicaoAtual() === 'primeira') { var alvo = alvoPrimeira(); return !alvo || host.nextElementSibling === alvo; }
+      return container.lastElementChild === host;
+    }
     function position() {
-      if (host.parentNode !== container || container.lastElementChild !== host) container.appendChild(host);
       var originals = Array.prototype.slice.call(container.querySelectorAll(module === 'ficha' ? '.folha,.folha-branca' : '.page'));
       originals.forEach(function (el) { el.classList.remove('vo-before-attachment'); });
+      host.classList.remove('vo-attachment--first');
       var visibles = originals.filter(function (el) { return !el.classList.contains('print-skip'); });
+      if (posicaoAtual() === 'primeira') {
+        host.classList.add('vo-attachment--first');
+        var alvo = alvoPrimeira();
+        if (alvo) { if (host.parentNode !== container || host.nextElementSibling !== alvo) container.insertBefore(host, alvo); }
+        else if (host.parentNode !== container) container.appendChild(host);
+        return;
+      }
+      if (host.parentNode !== container || container.lastElementChild !== host) container.appendChild(host);
       if (visibles.length) visibles[visibles.length - 1].classList.add('vo-before-attachment');
     }
     function update() {
       var config = getConfig(), m = model(config.model), input = control.querySelector('input'), currentEl = control.querySelector('[data-vo-current]');
       if (input) input.checked = config[module];
       if (currentEl) currentEl.textContent = 'Modelo ' + String(m.id).padStart(2, '0') + ' · ' + m.nome;
+      Array.prototype.forEach.call(control.querySelectorAll('[data-vo-posicao]'), function (button) {
+        var ativa = fichaPosicao(config) === button.getAttribute('data-vo-posicao');
+        button.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+        button.classList.toggle('ativo', ativa);
+        button.disabled = !config[module];
+      });
       if (current !== m.id) { host.innerHTML = render(m.id); current = m.id; }
       host.hidden = override === null ? !config[module] : !override;
       position();
@@ -194,11 +239,11 @@
     }
     function sheet() { return host.querySelector('.vo-sheet'); }
     function isBusy() { return busy; }
-    var state = { host: host, update: update, position: position, begin: begin, finish: finish, sheet: sheet, isBusy: isBusy };
+    var state = { host: host, update: update, position: position, posicao: posicaoAtual, begin: begin, finish: finish, sheet: sheet, isBusy: isBusy };
     modules[module] = state;
     update(); subscribe(update);
     if (typeof root.MutationObserver === 'function') {
-      var observer = new root.MutationObserver(function () { if (host.parentNode !== container || container.lastElementChild !== host) position(); });
+      var observer = new root.MutationObserver(function () { if (!noAlvo()) position(); });
       observer.observe(container, { childList: true });
     }
     root.addEventListener('beforeprint', position);
@@ -212,62 +257,30 @@
     return state;
   }
 
-  function exportDialog(module, format, choose) {
-    var doc = root.document, previous = doc.activeElement;
-    var overlay = doc.createElement('div');
-    overlay.className = 'vo-export-dialog';
-    overlay.innerHTML = '<section class="vo-export-card" role="dialog" aria-modal="true" aria-labelledby="vo-export-title" aria-describedby="vo-export-description" tabindex="-1"><button type="button" class="vo-export-close" data-vo-choice="cancel" aria-label="Cancelar exportação">' + icon('close') + '</button><div class="vo-export-icon">' + icon('file') + '</div><div class="vo-export-kicker">' + (module === 'ficha' ? 'FICHA TÉCNICA' : 'ORÇAMENTO') + ' · ' + String(format).toUpperCase() + '</div><h2 id="vo-export-title">Adicionar a página de orientações<span>?</span></h2><p id="vo-export-description">' + (format === 'png' ? 'A página será baixada como uma imagem extra.' : 'A página sai no final do PDF.') + ' A escolha vale só para esta exportação.</p><div class="vo-export-model"><span>' + icon('layers') + '</span><span><small>MODELO SELECIONADO</small><strong data-vo-export-model></strong></span></div><div class="vo-export-actions"><button type="button" class="vo-export-no" data-vo-choice="no">Não, continuar sem</button><button type="button" class="vo-export-yes" data-vo-choice="yes">Sim, adicionar ' + icon('arrow') + '</button></div></section>';
-    var m = model(getConfig().model);
-    overlay.querySelector('[data-vo-export-model]').textContent = String(m.id).padStart(2, '0') + ' · ' + m.nome;
-    var buttons = Array.prototype.slice.call(overlay.querySelectorAll('button'));
-    function keyboard(event) {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); choose(null); }
-      if (event.key === 'Tab') {
-        var first = buttons[0], last = buttons[buttons.length - 1];
-        if (event.shiftKey && (doc.activeElement === first || doc.activeElement === overlay.querySelector('[role="dialog"]'))) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    }
-    buttons.forEach(function (button) { button.addEventListener('click', function () { var value = button.getAttribute('data-vo-choice'); choose(value === 'yes' ? true : value === 'no' ? false : null); }); });
-    overlay.addEventListener('click', function (event) { if (event.target === overlay) choose(null); });
-    doc.addEventListener('keydown', keyboard, true);
-    doc.body.appendChild(overlay);
-    overlay.querySelector('[data-vo-choice="no"]').focus();
-    return function close() {
-      doc.removeEventListener('keydown', keyboard, true);
-      overlay.remove();
-      if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus();
-    };
-  }
-
-  function confirmExport(module, format, action) {
-    if (pending) return null;
+  /* Exportação SEM pergunta: vale o interruptor fixo do módulo, salvo neste
+     navegador. Ligado, a página de orientações entra no PDF/PNG (na ficha, na
+     posição escolhida — 1ª ou última página; no orçamento, por último);
+     desligado, não entra. A escolha não é refeita a cada exportação. */
+  function runExport(module, format, action) {
     var state = modules[module] || initModule(module);
     if (!state || !root.document) return typeof action === 'function' ? action(false, null) : false;
     if (state.isBusy()) return null;
     state.finish();
-    return new Promise(function (resolve, reject) {
-      var close = null, active = true;
-      pending = { module: module, format: format };
-      function choose(include) {
-        if (!active) return;
-        active = false; pending = null; if (close) close();
-        if (include === null) { resolve(null); return; }
-        state.begin(include, format);
-        try {
-          var result = typeof action === 'function' ? action(include, include ? state.sheet() : null) : include;
-          if (result && typeof result.then === 'function') {
-            Promise.resolve(result).then(function (value) { if (format === 'png') state.finish(); resolve(value); }, function (error) { state.finish(); reject(error); });
-          } else { if (format === 'png') state.finish(); resolve(result); }
-        } catch (error) { state.finish(); reject(error); }
+    var include = getConfig()[module] === true;
+    state.begin(include, format);
+    try {
+      var result = typeof action === 'function' ? action(include, include ? state.sheet() : null) : include;
+      if (result && typeof result.then === 'function') {
+        return Promise.resolve(result).then(function (value) { if (format === 'png') state.finish(); return value; }, function (error) { state.finish(); throw error; });
       }
-      close = exportDialog(module, format, choose);
-    });
+      if (format === 'png') state.finish();
+      return result;
+    } catch (error) { state.finish(); throw error; }
   }
 
   function position(module) { var state = modules[module]; if (state) state.position(); }
 
-  var api = { KEY: KEY, MODELOS: MODELOS, TOPICOS: TOPICOS, model: model, getConfig: getConfig, setConfig: setConfig, subscribe: subscribe, icon: icon, esc: esc, render: render, initModule: initModule, confirmExport: confirmExport, position: position };
+  var api = { KEY: KEY, MODELOS: MODELOS, TOPICOS: TOPICOS, model: model, getConfig: getConfig, setConfig: setConfig, subscribe: subscribe, icon: icon, esc: esc, render: render, initModule: initModule, runExport: runExport, confirmExport: runExport, position: position };
   root.VooaltoOrientacoes = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
