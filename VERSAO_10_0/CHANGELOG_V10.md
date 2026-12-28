@@ -1,3 +1,36 @@
+## V10.27.2 — Orientações: nada de perguntar a cada exportação; na ficha, 1ª ou última página (2026-12-28)
+
+**O pedido:** tirar a página que pede pra incluir da parte do orçamento; na
+ficha técnica, um botão pra alternar a página de orientações entre a primeira
+e a última página, e um lugar fixo pra decidir manter a página ou não — sem
+ficar perguntando a toda exportação.
+
+- **Sem pergunta nos dois módulos.** O diálogo “Adicionar a página de
+  orientações?” (Sim/Não a cada PDF/PNG) foi removido da Ficha e do Orçamento.
+  O que vale agora é o **interruptor fixo** de cada módulo (“Incluir
+  orientações no PDF”, no topo da barra lateral), salvo neste navegador:
+  ligado, a página entra na exportação; desligado, não entra. O que está na
+  tela é o que sai no arquivo.
+- **Orçamento:** a exportação não pergunta mais; vale o interruptor fixo do
+  orçamento e a página continua saindo **por último**, como antes.
+- **Ficha técnica:** logo abaixo do interruptor, o botão segmentado
+  **Posição: 1ª página | Última página** alterna onde a página sai — na
+  prévia, no PDF (impressão) e nos PNGs (em 1º, o arquivo vira
+  `Pag1_Orientacoes` e as folhas são renumeradas). A escolha fica salva
+  (`fichaPosicao` em `vooalto_orientacoes_v1`, padrão **última página**, o
+  comportamento de sempre) e os botões ficam desabilitados com a página
+  desligada.
+- A galeria de orientações teve os textos ajustados (“nada é perguntado ao
+  exportar”; na ficha dá pra escolher 1ª/última) e o status agora mostra
+  “Ficha técnica (1ª página)” ou “(última página)”.
+- Testes: `test_orientacoes_v10.js` reescrito para o novo comportamento
+  (exportação imediata sem diálogo nos dois módulos, interruptor fixo sem
+  alteração pela exportação, botões de posição com persistência, página
+  antes do rótulo da 1ª folha na ficha e regra de impressão sem página em
+  branco).
+
+---
+
 ## V10.27.1 — O menu padrão agora é o 10 · Zebra Vooalto (2026-12-17)
 
 **Escolha do usuário** (“o 10 eu achei bacana, implementa ele”): a Ficha

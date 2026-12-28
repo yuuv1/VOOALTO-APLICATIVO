@@ -112,7 +112,8 @@
   function orientacoes(amostra) {
     if (amostra) {
       return '<div class="sb-orient-mock"><label><input type="checkbox" checked> Incluir orientações no PDF</label>' +
-        '<div class="sb-orient-row"><span>Modelo 05 · Passo a passo</span><a>Ver modelos ↗</a></div></div>';
+        '<div class="sb-orient-row"><span>Modelo 05 · Passo a passo</span><a>Ver modelos ↗</a></div>' +
+        '<div class="sb-orient-pos"><span>Posição</span><b>1ª página</b><b class="on">Última página</b></div></div>';
     }
     return '<div data-slot="orientacoes"></div>';
   }
@@ -536,6 +537,9 @@
     '#sidebar .sb-orient-mock label,.mm-prev .sb-orient-mock label{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;color:var(--v10-t1);cursor:pointer}',
     '#sidebar .sb-orient-mock .sb-orient-row,.mm-prev .sb-orient-mock .sb-orient-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-left:21px;margin-top:4px;font-size:9px;color:var(--v10-t3)}',
     '#sidebar .sb-orient-mock .sb-orient-row a,.mm-prev .sb-orient-mock .sb-orient-row a{color:var(--v10-pink);font-weight:800}',
+    '#sidebar .sb-orient-mock .sb-orient-pos,.mm-prev .sb-orient-mock .sb-orient-pos{display:flex;align-items:center;gap:5px;margin-top:7px;padding-left:21px;font-size:9px;color:var(--v10-t3)}',
+    '#sidebar .sb-orient-mock .sb-orient-pos b,.mm-prev .sb-orient-mock .sb-orient-pos b{flex:1;text-align:center;padding:4px 0;border:1px solid var(--v10-line-2);border-radius:6px;background:var(--v10-surface-3);font-size:9px;color:var(--v10-t2)}',
+    '#sidebar .sb-orient-mock .sb-orient-pos b.on,.mm-prev .sb-orient-mock .sb-orient-pos b.on{background:#D4187A;border-color:#D4187A;color:#fff}',
     /* rodapé */
     '#sidebar .sb-footer,.mm-prev .mm-foot{flex-shrink:0;border-top:1px solid var(--v10-line);background:var(--v10-surface);padding:7px 10px 5px;display:flex;flex-direction:column;gap:5px}',
     '#sidebar .sb-top-actions,.mm-prev .sb-top-actions{display:flex;align-items:center;gap:2px;margin-bottom:1px}',

@@ -43,7 +43,7 @@
     var config = api.getConfig(), status = $('selectionStatus');
     document.querySelectorAll('[data-toggle]').forEach(function (el) { el.checked = config[el.getAttribute('data-toggle')]; });
     var targets = [];
-    if (config.ficha) targets.push('Ficha técnica');
+    if (config.ficha) targets.push('Ficha técnica (' + (config.fichaPosicao === 'primeira' ? '1ª página' : 'última página') + ')');
     if (config.orcamento) targets.push('Orçamento');
     status.classList.toggle('applied', targets.length > 0);
     status.lastElementChild.textContent = targets.length ? 'Prévia ativada: ' + targets.join(' + ') : (config.chosen ? 'Modelo ' + String(config.model).padStart(2, '0') + ' escolhido · inclusão opcional' : 'Nenhum modelo aplicado');

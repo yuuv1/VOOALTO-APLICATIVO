@@ -4588,7 +4588,12 @@ function exportarPNGSemPergunta(incluir,anexo){
   toast('📸 Preparando exportação PNG...');
   const doExport=async()=>{
     const folhas=Array.from(document.querySelectorAll('#pw .folha,#pw .folha-branca'));
-    if(anexo)folhas.push(anexo);
+    if(anexo){
+      /* «1ª página» escolhida no controle fixo: a orientação sai primeiro
+         (Pag1_Orientacoes) e as folhas são renumeradas em seguida. */
+      const primeira=window.VooaltoOrientacoes&&VooaltoOrientacoes.getConfig&&VooaltoOrientacoes.getConfig().fichaPosicao==='primeira';
+      if(primeira)folhas.unshift(anexo);else folhas.push(anexo);
+    }
     const restaurarZoom=(window.ZoomFolha&&ZoomFolha.suspenderTudo)?ZoomFolha.suspenderTudo():null;
     try{
       for(let i=0;i<folhas.length;i++){
@@ -11089,25 +11094,33 @@ function v7BaixarPNGSemPergunta(folhaIds,incluir,anexo){
   const numero=id=>id==='folha1'?(v7NumFolha1||1):((paginas.find(x=>x.id===id.replace('folha_',''))||{}).num||Number(id.replace('folha_',''))||1);
   const doIt=async()=>{
     const restaurarZoom=(window.ZoomFolha&&ZoomFolha.suspenderTudo)?ZoomFolha.suspenderTudo():null;
+    /* Posição escolhida no controle fixo da ficha: «1ª página» baixa a
+       orientação primeiro (Pag1) e desloca as folhas em +1; «Última» mantém
+       o comportamento de sempre (folhas, depois PagN_Orientacoes). */
+    const primeira=!!anexo&&window.VooaltoOrientacoes&&VooaltoOrientacoes.getConfig&&VooaltoOrientacoes.getConfig().fichaPosicao==='primeira';
+    const baixarAnexo=async(numPag)=>{
+      try{
+        const canvas=await html2canvas(anexo,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
+        const a=document.createElement('a');
+        a.download=v7NomeArquivo()+'_Pag'+numPag+'_Orientacoes.png';
+        a.href=canvas.toDataURL('image/png');a.click();
+      }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar a página de orientações','erro');}
+    };
     try{
+      if(primeira)await baixarAnexo(1);
       for(const id of folhaIds){
         v7EsconderToolbar();
         const el=document.getElementById(id); if(!el)continue;
         try{
           const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
           const a=document.createElement('a');
-          a.download=v7NomeArquivo()+'_Pag'+numero(id)+'.png';
+          a.download=v7NomeArquivo()+'_Pag'+(primeira?numero(id)+1:numero(id))+'.png';
           a.href=canvas.toDataURL('image/png');a.click();
         }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar página '+id,'erro');}
       }
-      if(anexo){
-        try{
-          const canvas=await html2canvas(anexo,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:794,windowHeight:1123});
-          const a=document.createElement('a');
-          const ultimo=folhaIds.reduce((max,id)=>Math.max(max,numero(id)),0);
-          a.download=v7NomeArquivo()+'_Pag'+(ultimo+1)+'_Orientacoes.png';
-          a.href=canvas.toDataURL('image/png');a.click();
-        }catch(err){console.error('html2canvas error:',err);toast('❌ Erro ao exportar a página de orientações','erro');}
+      if(anexo&&!primeira){
+        const ultimo=folhaIds.reduce((max,id)=>Math.max(max,numero(id)),0);
+        await baixarAnexo(ultimo+1);
       }
     }finally{
       if(restaurarZoom)restaurarZoom();
