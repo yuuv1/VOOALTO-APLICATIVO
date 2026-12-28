@@ -1,3 +1,43 @@
+## V10.27.3 — Orçamento e Ficha: menos botão na tela, mais item à vista (2026-12-28)
+
+**O pedido:** “atualiza pra mim essa área, diminui esses botões pra melhorar a
+visualização dos itens” (os quatro botões abaixo da lista de itens) e o mesmo
+critério aplicado na Ficha Técnica.
+
+- **Uma linha no lugar de duas.** `Adicionar Item`, `Rascunho`,
+  `Imagem na folha` e `Opções salvas` eram `.btn` normais (11px de padding,
+  13,5px de letra) em duas linhas — cerca de 90px que empurravam a lista de
+  itens para fora da barra lateral. Agora formam **uma faixa de 28px** com
+  mini-botões (`➕ Novo item` · `💾 Rascunho` · `🖼 Imagem` · `✨ Opções`),
+  no mesmo visual das ferramentas do acordeão (`+ Pág` / `Duplicar`).
+- **Nada foi removido**: os quatro continuam chamando exatamente as mesmas
+  funções (`addTableRow`, `salvarRascunhoOrcamento`, `orcImgEscolher`,
+  `sugAbrirGestao`) e o `input#orcImgInput` segue no lugar.
+- **O texto completo virou dica** (`title`) de cada botão, inclusive a dica do
+  `Enter` no último campo, que continua criando o próximo item.
+- Acessibilidade/impessão: a faixa ganha `:focus-visible` rosa e continua fora
+  do PDF (a barra lateral inteira já é `display:none` no `@media print`).
+
+**Ficha Técnica — o mesmo critério no rodapé e no par de backup.**
+
+- **`Gerar recibo` + `Copiar mensagem` dividem a última fileira** (eram duas de
+  32px) e **`Importar backup (.json)` + `Exportar só esta ficha` ficam lado a
+  lado** (o `.sb-pair` estava empilhado). Volta ~70px de barra lateral para a
+  lista de **Minhas fichas** e para o conteúdo de cima.
+- Vale para os **11 menus** do seletor de layouts (a regra é do rodapé, não de
+  um layout só). `Salvar ficha`, `Baixar (escolher páginas)` e a fileira
+  `PDF | PNG` continuam inteiros; os invólucros próprios do Compacta
+  (`.sb-foot-grid`) e do Duplo (`.sb-foot-barra`) seguem como estavam.
+- Nenhum rótulo, `id` ou função mudou — só o arranjo. Na miniatura da galeria
+  (`.mm-prev`, ~150px) o par continua empilhado, porque não comportaria os dois
+  rótulos.
+- Testes: `test_orc_v10.js` agora verifica a faixa compacta (4 mini-botões,
+  mesmas funções, dicas preservadas, CSS 28px/10,5px e nenhum `.btn` grande
+  sobrando na aba) e `test_menu_layouts_v10.js` verifica o rodapé em grade de
+  duas colunas, o par de backup lado a lado e a prévia da galeria empilhada.
+
+---
+
 ## V10.27.2 — Orientações: nada de perguntar a cada exportação; na ficha, 1ª ou última página (2026-12-28)
 
 **O pedido:** tirar a página que pede pra incluir da parte do orçamento; na

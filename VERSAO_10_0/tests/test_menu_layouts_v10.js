@@ -82,6 +82,19 @@ const fs = require('fs');
   t('orientações não duplica ao trocar várias vezes',
     `(function(){vaMenuAplicar('fluxo',{semSalvar:true}); vaMenuAplicar('abas',{semSalvar:true}); vaMenuAplicar('cartoes',{semSalvar:true}); return document.querySelectorAll('#voFichaOrientacoes').length;})()`);
 
+  /* ══ V10.27.3 — rodapé compacto (mesmo critério da faixa do Orçamento) ══
+     Botão que divide assunto divide linha: "Gerar recibo" + "Copiar mensagem"
+     na última fileira e Importar/Exportar lado a lado. ~70px de volta para as
+     fichas salvas, sem perder nenhuma função. */
+  t('rodapé do menu em grade de duas colunas',
+    `(function(){var css='';var st=document.querySelectorAll('style');for(var i=0;i<st.length;i++){css+=st[i].textContent}var k=css.indexOf('#sidebar .sb-footer{');if(k<0)return false;var rule=css.slice(k,css.indexOf('}',k));return rule.indexOf('display:grid')>-1&&rule.indexOf('grid-template-columns:1fr 1fr')>-1&&css.indexOf('#sidebar .sb-footer>.sb-recibo')>-1})()`);
+  t('recibo e mensagem seguem botões diretos do rodapé (par na mesma linha)',
+    `(function(){vaMenuAplicar('zebra',{semSalvar:true});var f=document.querySelector('#sidebar .sb-footer');var r=f.querySelector(':scope > .sb-recibo');var m=f.querySelector(':scope > .sb-msg');return !!r&&!!m})()`);
+  t('par de backup em duas colunas no menu',
+    `(function(){css='';st=document.querySelectorAll('style');for(i=0;i<st.length;i++){css+=st[i].textContent}var k=css.indexOf('#sidebar .sb-pair{');if(k<0)return false;return css.slice(k,css.indexOf('}',k)).indexOf('grid-template-columns:1fr 1fr')>-1})()`);
+  t('a prévia miniatura da galeria continua empilhada (150px não comportaria o par)',
+    `(function(){var css='';var st=document.querySelectorAll('style');for(var i=0;i<st.length;i++){css+=st[i].textContent}var k=css.indexOf('.mm-prev .sb-pair{');if(k<0)return false;var regra=css.slice(k,css.indexOf('}',k));return regra.indexOf('grid-template-columns:1fr;')>-1&&regra.indexOf('1fr 1fr')<0})()`);
+
   /* ══ abas do layout 04 funcionam de verdade no app ══ */
   t('abas: clicar na 2ª troca o painel',
     `(function(){vaMenuAplicar('abas',{semSalvar:true});

@@ -329,6 +329,21 @@ transition:background .13s,border-color .13s;
 .sb-export-half:hover{background:var(--sb-hover);color:var(--sb-t1);border-color:var(--sb-line2)}
 .sb-version{font-size:7.5px;color:var(--sb-t3);text-align:center;letter-spacing:1.2px;padding-top:1px;opacity:.65}
 
+/* ═══ V10.27.3 — RODAPÉ E PAR EM DUAS COLUNAS ════════════════════════════
+   O mesmo critério da faixa compacta do Orçamento: botão que divide assunto
+   divide linha. "Gerar recibo" + "Copiar mensagem" eram duas fileiras de
+   32px e o par Importar/Exportar outras duas — ~70px a menos para as fichas
+   salvas na barra lateral. Nada muda de função, só de arranjo; o texto
+   integral continua no title de cada botão. */
+.sb-footer{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sb-footer>*{grid-column:1 / -1}
+.sb-footer>.sb-recibo,.sb-footer>.sb-msg{
+grid-column:auto;margin-top:0;min-width:0;height:30px;padding:0 7px;gap:5px;
+font-size:10px;white-space:nowrap;
+}
+.sb-footer>.sb-recibo span:last-child,.sb-footer>.sb-msg span:last-child{overflow:hidden;text-overflow:ellipsis}
+.sb-pair{grid-template-columns:1fr 1fr}
+
 /* ═══ SELO DE AUTOSAVE ═══ */
 .v7-save-chip{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:600;color:var(--sb-t3);padding:0 14px 8px;letter-spacing:.1px}
 .v7-save-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--sb-t3);flex-shrink:0;transition:background .2s}

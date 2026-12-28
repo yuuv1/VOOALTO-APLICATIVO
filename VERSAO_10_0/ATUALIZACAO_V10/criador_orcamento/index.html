@@ -1171,6 +1171,45 @@
       background: rgba(239, 68, 68, 0.3);
     }
 
+    /* ══ V10.27.3 — faixa compacta de ações rápidas (aba ITENS) ══
+       Os quatro botões de baixo eram .btn normais (11px de padding, 13.5px de
+       letra) em duas linhas: ~90px que empurravam a lista de itens para fora da
+       tela. Aqui a mesma função cabe em uma linha de 28px e o texto completo
+       passou para a dica (title) de cada botão. */
+    .orc-quick-tools {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .orc-quick-tools .orc-quick-tool {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      gap: 3px;
+      padding: 0 5px;
+      min-height: 28px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* o botão principal respira um pouco mais para caber "Novo item" */
+    .orc-quick-tools .orc-quick-tool.wide { flex: 1.25 1 0; }
+
+    .orc-quick-tools .orc-quick-tool > span:first-child { flex: none; }
+
+    .orc-quick-tools .orc-quick-tool .qt-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .orc-quick-tools .orc-quick-tool:focus-visible {
+      outline: 2px solid var(--v10-pink);
+      outline-offset: 1px;
+    }
+
     /* Action Buttons */
     .btn {
       display: inline-flex;
@@ -1857,16 +1896,14 @@ dos Buritis, Goiânia - GO, 74370-661</textarea>
           <div id="items-editor-list">
             <!-- Dynamic rows will be inserted here -->
           </div>
-          <div style="display:flex;gap:6px;margin-top:8px;">
-            <button class="btn btn-secondary" style="flex:2;" onclick="addTableRow()" title="Dica: Tab pula de caixa em caixa; Enter no último campo já cria o próximo item">➕ Adicionar Item <small style="opacity:.6">(ou Enter)</small></button>
-            <button class="btn btn-secondary" style="flex:1;" onclick="salvarRascunhoOrcamento()" title="Salvar rascunho deste orçamento no navegador">💾 Rascunho</button>
-          </div>
-          <!-- V10.12 — imagens na folha: pode ARRASTAR do computador direto
-               para a folha A4 ou escolher o arquivo aqui. -->
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="btn btn-secondary" style="flex:1;" onclick="orcImgEscolher()" title="Colocar uma imagem na folha atual (ela sai no PDF e no PNG). Também pode arrastar o arquivo do computador para a folha.">🖼 Imagem na folha</button>
+          <div class="orc-quick-tools">
+            <button class="btn btn-secondary orc-quick-tool wide" onclick="addTableRow()" title="➕ Adicionar Item (ou Enter no último campo). Dica: Tab pula de caixa em caixa."><span>➕</span><span class="qt-label">Novo item</span></button>
+            <button class="btn btn-secondary orc-quick-tool" onclick="salvarRascunhoOrcamento()" title="Salvar rascunho deste orçamento no navegador"><span>💾</span><span class="qt-label">Rascunho</span></button>
+            <!-- V10.12 — imagens na folha: pode ARRASTAR do computador direto
+                 para a folha A4 ou escolher o arquivo aqui. -->
+            <button class="btn btn-secondary orc-quick-tool" onclick="orcImgEscolher()" title="🖼 Imagem na folha atual (sai no PDF e no PNG). Também pode arrastar o arquivo do computador para a folha."><span>🖼</span><span class="qt-label">Imagem</span></button>
             <!-- V10.23 — Opções salvas: gestão das sugestões de Modelo/Tecido/Descrição -->
-            <button class="btn btn-secondary" style="flex:1;" onclick="sugAbrirGestao()" title="Ver, adicionar ou remover as opções salvas de Modelo, Tecido e Descrição. O sistema aprende sozinho as que você mais usa — ao clicar no campo, elas aparecem como chips.">✨ Opções salvas</button>
+            <button class="btn btn-secondary orc-quick-tool" onclick="sugAbrirGestao()" title="✨ Ver, adicionar ou remover as opções salvas de Modelo, Tecido e Descrição. O sistema aprende sozinho as que você mais usa — ao clicar no campo, elas aparecem como chips."><span>✨</span><span class="qt-label">Opções</span></button>
           </div>
           <input type="file" id="orcImgInput" accept="image/*" multiple style="display:none" onchange="orcImgInputAlterado(event)">
         </div>
