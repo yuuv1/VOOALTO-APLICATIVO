@@ -77,6 +77,7 @@ const MIME: Record<string, string> = {
 /* rota limpa → arquivo real (o caminho publicado nunca termina em .html) */
 const ROTAS: Record<string, string> = {
   'ficha': 'criador_ficha_tecnica/index.html',
+  'ficha-rapida': 'criador_ficha_rapida/index.html',
   'orcamento': 'criador_orcamento/index.html',
   'recibo': 'criador_recibo/index.html',
   'contrato': 'criador_contrato/index.html',

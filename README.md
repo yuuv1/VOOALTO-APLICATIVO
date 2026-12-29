@@ -12,6 +12,7 @@ VERSAO_10_0/                    ← única versão do app
     criador_ficha_tecnica/      módulo 1 — folha(s) A4 de produção
     criador_orcamento/          módulo 2 — proposta de venda A4
     criador_recibo/             módulo 3 — recibo de pagamento A4 (versão de teste)
+    criador_ficha_rapida/       módulo 1b — ficha de 1 página, ARQUIVO ÚNICO portátil
     criador_contrato/           módulo 4 — contrato em .docx/.pdf (ver abaixo)
     manual.html                 manual completo
     mockup/                     estúdio da peça (camiseta) + render vetorial
@@ -97,14 +98,52 @@ aplicativo como ferramentas avulsas: abra o `index.html` de cada pasta
 diretamente (offline, pelo navegador) quando precisar deles. Os testes dos
 dois módulos seguem na suíte.
 
-## As quatro ferramentas
+## As cinco ferramentas
 
 | Aba | O que faz | Carrega |
 |---|---|---|
 | 📋 Ficha Técnica | cliente, modelos, cores, medidas, artes e o estúdio do mockup; sai em A4 (PDF/PNG) | na abertura |
+| ⚡ Ficha Rápida | **arquivo único e portátil** com o desenho da Ficha Técnica: cliente, grade PP…7G e arte; sai em A4 (PDF/PNG) | ao abrir a aba |
 | 💰 Orçamento | proposta com itens, totais, destaques e assinatura; sai em A4 | ao abrir a aba |
 | 🧾 Recibo **(teste)** | preenchimento manual completo ou importação opcional de ficha/PDF; pagamento total ou parcial, numeração própria e “já recebido” por código de ficha | ao abrir a aba |
 | 📄 Contrato | arrasta a ficha ou a proposta em PDF e gera o contrato em .docx e .pdf | ao abrir a aba (bundle de ~10 MB) |
+
+### ⚡ Ficha Rápida (V10.28)
+
+É a quinta aba **e** um arquivo autônomo. `criador_ficha_rapida/index.html` não
+referencia nada fora de si mesmo — nenhum `assets/`, nenhuma fonte baixada,
+nenhuma biblioteca. Dá para copiar esse único `.html` para outra máquina, abrir
+em `file://` ou embutir em outro sistema, e ele funciona sozinho. Mesmo assim
+obedece as leis do Vooalto: a folha é branca nos dois temas, o painel aceita
+`vooalto-theme` e `vooalto-backup-restaurado`, e tudo vive em **uma** chave
+(`vooalto_ficha_rapida_v1`), que por ter prefixo `vooalto_` entra no Backup
+Completo sem que nada precise ser ligado.
+
+O visual é o da **Ficha Técnica**, de propósito, para não fugir do padrão: a
+mesma folha `.sec` / `.sec-h` / `.sec-dot` com a barra degradê e o ponto rosa, os
+mesmos campos `.dc-cell` / `.dc-lbl` / `.dc-inp` editáveis na folha, a mesma grade
+`.gt` / `.gi` (célula preenchida vira chip escuro) e o mesmo menu lateral
+`.sb-logo` / `.sb-section-title` / `.sb-btn` / `.sb-footer` / `.sb-save`. Os
+**valores** dessas regras estão copiados para dentro do arquivo — inclusive a
+logo e a Poppins do sistema, embutidas em base64 — porque importar a CSS do
+vizinho acabaria com a portabilidade. O teste `test_ficha_rapida_v10.js` compara
+classe por classe e token por token com `criador_ficha_tecnica/index.html` e com
+`assets/tema-v10.css`, para que "fugir do padrão" passe a falhar em teste.
+
+Tem três coisas e só: **cliente** (o campo é a própria folha), **grade de
+tamanhos** (as 10 colunas PP P M G GG 3G 4G 5G 6G 7G × as linhas Masculino ·
+Baby look fem. · Infantil, com total por linha, por tamanho e geral) e **área da
+arte** (a imagem fica presa dentro do retângulo: conter/preencher, tamanho,
+arraste e ⊕ Centro; entra por botão, arrastar-e-soltar ou Ctrl+V). Imagem é
+reduzida para no máximo 1400 px e recomprimida antes de guardar; se não couber no
+armazenamento, a arte fica naquela sessão e o texto é guardado mesmo assim — e
+quando não há armazenamento nenhum (arquivo aberto sem servidor) o menu diz
+"sem armazenamento aqui" em vez de fingir que guardou. PDF pela impressão do
+navegador e **PNG desenhado à mão em `<canvas>`** (sem `html2canvas`), a
+1588×2246, com as seções, os chips e o fio rosa do rodapé reproduzidos.
+
+Não tem — de propósito — tecido, cor, paleta, tabela de medidas, observações,
+prazo, aviso, separador, número na nuvem, CEP, assinatura nem orientações.
 
 O Recibo é o módulo de **versão de teste** (V10.6.5): permite iniciar sem ficha
 pelo botão **✍️ Preencher manualmente** e digitar o código da ficha, cliente,

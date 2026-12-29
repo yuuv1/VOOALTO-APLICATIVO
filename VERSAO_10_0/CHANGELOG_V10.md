@@ -1,3 +1,147 @@
+## V10.28.0 — Ficha Rápida: um arquivo portátil com a cara da Ficha Técnica (2026-12-29)
+
+**O pedido:** “criar um módulo Ficha Rápida em arquivo HTML único e portátil”
+— cliente, grade de tamanhos e um retângulo de arte, e nada mais. Depois, a
+correção que manda neste registro: *“precisava ser num layout bem semelhante ao
+da ficha técnica normal, pra não fugir do padrão.”*
+
+É a quinta aba do sistema (`criador_ficha_rapida/index.html`), com uma promessa
+que nenhum outro módulo faz: **o arquivo é ele próprio**. Nada de `../assets/`,
+nada de fonte baixada, nada de biblioteca. Copie o `index.html` para uma mesa,
+abra em `file://` ou embuta em outro sistema — funciona, e sem erro no console.
+
+### 1. O desenho é o da Ficha Técnica, classe por classe
+
+A folha e a barra lateral não foram inventadas: elas reproduzem o vocabulário do
+`criador_ficha_tecnica`, com os **valores copiados** (importar a CSS do vizinho
+quebraria a portabilidade).
+
+- **Tokens** — `--v10-*` do `assets/tema-v10.css` (os dois temas), os aliases
+  `--sb-*` do menu e as variáveis da folha `--az #1E2937`, `--ro #D4187A`,
+  `--bd #D1D5DB`, `--bg #F9FAFB`, `--tx #1a1a2e`.
+- **Cabeçalho da folha** — `.header` de 56 px com a logo (182×52), `.hdr-titulo`
+  em caixa alta com `letter-spacing:2px` e a coluna `.info-lbl` +
+  `.info-box` / `.info-box.dest` (aqui: Data de Emissão e Peças).
+- **Seções** — `.sec` / `.sec-h` (o degradê `--azc`→`#F1F5FB`) / `.sec-dot`
+  (o ponto rosa) / `.sec-title` / `.sec-body`, com as folgas da Ficha:
+  `2,5mm` depois do cabeçalho e `2mm` entre seções. São três: **Dados do
+  Cliente**, **Área da Arte**, **Grade da Produção**.
+- **Campos** — `.dc-grid-r1` / `.dc-cell` / `.dc-lbl` / `.dc-inp`, o
+  contenteditable com `data-ph` (o placeholder some na impressão, como lá).
+- **Grade** — `.grade-wrap` / `.grade-tables` / `.gt` / `.gi`, com as **mesmas
+  10 colunas PP P M G GG 3G 4G 5G 6G 7G** e as **mesmas três linhas** da Ficha
+  (Masculino · Baby look fem. · Infantil). Célula preenchida vira chip escuro
+  (`.gi.v`), linha tem total, coluna tem total, o rodapé da tabela fecha tudo.
+- **Pé da folha** — `.rodape` / `.rod-marca` / `.rod-linha` / `.rod-num`, o fio
+  rosa degradê no meio, 5,5 px de tinta clara.
+- **Barra lateral** — `#sidebar`, `.sb-logo*`, `.sb-scroll`, `.sb-section(-title
+  /-desc)`, `.sb-btn`, `.sb-pair`, `.sb-export-row`, `.sb-divider`, `.sb-field`,
+  `.sb-busca`, `.sb-hint`, `.sb-footer`, `.sb-footer-btn`, `.sb-save` e a caixa
+  de número grande `.sb-conta`, com os mesmos números da `.nuvem-conta` da Ficha.
+- **Tipografia** — a Poppins do sistema (`assets/fonts/poppins-latin-*.woff2`,
+  pesos 400/500/600/700) vem **embutida em base64**. Mesmos bytes, sem download.
+- **Logo** — os mesmos `data:image/svg+xml;base64,…` da Ficha Técnica, inline.
+
+**Isso agora é travado por teste.** A suíte lê `criador_ficha_tecnica/index.html`
+e `assets/tema-v10.css` e confere, para cada classe e cada token, que ele existe
+nos dois arquivos. Fugir do padrão deixa de ser algo que alguém tem de reparar.
+
+### 2. O que tem na folha (e o que não tem)
+
+- **Cliente** — o campo é a própria folha (`#fCliente`, `.dc-inp`
+  contenteditable); o menu só espelha. Guarda **texto puro**, nunca HTML.
+- **Grade de tamanhos** — linhas editáveis (⊕ adiciona, ✕ remove, teto de 12) ×
+  10 colunas fixas, com total por linha, por tamanho e geral (“1 peça” no
+  singular). Negativo e letra viram 0, decimal é truncado.
+- **Área da arte** — uma `.sec` com o retângulo flexível dentro; a imagem fica
+  presa **dentro** dele: Conter · Preencher, tamanho em %, arraste para
+  posicionar e ⊕ Centro. Entra por botão, arrastar-e-soltar na folha ou **Ctrl+V**.
+
+Não tem — de propósito — tecido, cor, paleta, tabela de medidas, observações,
+prazo, aviso, separador, número na nuvem, CEP, assinatura nem orientações. Os
+campos com dado da interface são exatamente três ids (`fCliente`, `iCliente`,
+`iTheme`); há teste que conta.
+
+### 3. As duas leis que o módulo não fere
+
+- **A folha é papel.** `background:var(--v10-paper)` (`#ffffff`) e
+  `color:var(--tx)`, com `color-scheme:light`; `--v10-paper` não é redefinido no
+  tema escuro. Nenhuma regra `[data-theme]` alcança o interior da `.folha`. O
+  `@media print` esconde `#sidebar`, toast, overlay e controles da folha, desfaz
+  o `scale()` do palco e põe a folha em `210mm×296mm` com `@page{size:A4;margin:0}`
+  (na tela são 794×1123 — a medida da Ficha).
+- **Uma chave só:** `vooalto_ficha_rapida_v1` com `{cliente, grade,
+  imagemDataUrl, imgConfig, atualizadoEm}`. O prefixo `vooalto_` faz ela entrar
+  no Backup Completo e no *zerar dados* **sem tocar em nada** — nem no shell,
+  nem na Ficha, nem no Orçamento. Nenhuma chave alheia é lida ou escrita.
+
+### 4. Imagem: otimizar antes de guardar (a cota manda)
+
+A foto é redimensionada para **no máximo 1400 px** no lado maior e recomprimida
+(WebP quando o navegador sabe; senão JPEG com fundo branco, que não tem alfa), e
+só re-codificada se isso realmente reduzir. Se ainda assim o `setItem` estourar,
+**a arte fica só nesta sessão** e texto e grade são guardados do mesmo jeito —
+com aviso na tela que **não é mais engolido** pela mensagem de sucesso.
+
+Quando não há armazenamento nenhum (arquivo aberto sem servidor, origem nula), o
+módulo não finge que guardou: o menu diz **“sem armazenamento aqui”** e o aviso
+manda usar o PDF para não perder a folha.
+
+### 5. PNG sem biblioteca
+
+Sem `html2canvas` (seria arquivo externo), o PNG é **desenhado à mão** em
+`<canvas>` a 2× da folha, reproduzindo o padrão novo: `.sec` com barra degradê e
+ponto rosa (`arc`), `.dc-*` no campo de cliente, `.gt` com os chips escuros das
+células preenchidas, o `tfoot` em fundo `--az` e o fio rosa do rodapé. A planta da
+folha mora num lugar só (`geometriaFolha()`), e a arte usa a **mesma** `dimsArte()`
+que a posiciona na tela — muda uma, mudam os dois. Como `letter-spacing` não
+existe no canvas 2D, o texto espaçado é desenhado letra a letra (`espacar`).
+Há um teto de 1,5 s: se uma imagem não disparar `load` nem `error`, o PNG sai sem
+ela e avisa, em vez de deixar o botão mudo.
+
+### 6. Integrado, mas independente
+
+`data-modulo="ficha_rapida"` no `<body>` (o shell confere e cai no caminho real
+da pasta se a rota publicada ainda não existir); `vooalto-theme` e
+`vooalto-backup-restaurado` aceitos, **nenhuma outra mensagem**; trocar o tema
+no módulo avisa o pai — e **só** se houver pai. Carrega sob demanda como os
+outros (`data-src`). Em `file://` o `origin` é `null`: o `postMessage` usa `'*'`
+nesse caso, e **todo** acesso a `localStorage` está dentro de `try`.
+
+### Arquivos
+
+`criador_ficha_rapida/index.html` (novo, arquivo único, ~137 KB com a logo e a
+Poppins embutidas) · `index.html` (`PROJECTS`, botão, iframe) ·
+`supabase/functions/site/index.ts` (rota `ficha-rapida`) ·
+`tests/test_ficha_rapida_v10.js` · `CHANGELOG_V10.md` · `README.md`.
+
+### Testes
+
+`test_ficha_rapida_v10.js` — **242 verificações** em onze frentes: portabilidade
+(nenhum `../`, nenhum `<script src>`, todo `url(` do CSS é `data:`, nenhuma URL
+remota), **paridade com a Ficha Técnica e com o `tema-v10.css`**, cidadania do
+V10 (folha-papel, A4, uma chave, só as duas mensagens), primeiro abrir, a conta
+da grade, o guarda com autosave e cota, o *normalizar* de dado velho/corrompido,
+a matemática do `contain`/`cover`, o tema e o backup restaurado, a impressão, o
+PNG (desenhado de fato no canvas forjado, conferido call a call) e a abertura em
+`file://` sem storage. A varredura de escopo roda numa vista **sem a CSS**, para
+`border-color` não virar falso positivo de “campo de cor”.
+
+`test_shell_v10.js` e `test_contrato_v10.js` contam **5 abas / 5 iframes**, e a
+prova de `data-modulo` percorre as cinco pastas por um mapa `chave → pasta`.
+
+Suítes JS: 48 (exit 0). Suíte Python: 18 OK. `sw.js` regenerado —
+`criador_ficha_rapida/index.html` entra no precache (76 itens) e o carimbo dos
+módulos acompanha; rodar o build duas vezes seguidas devolve `sw.js` e shell
+byte por byte idênticos.
+
+> **Depois de publicar:** a rota limpa `/site/ficha-rapida/` só vale quando a
+> Edge Function for republicada (`tools/publicar_funcao_site.sh`). Até lá a aba
+> funciona do mesmo jeito — o `conferirModuloCarregado` cai no caminho real da
+> pasta. É o mecanismo da V10.22, feito para exatamente isto.
+
+---
+
 ## V10.27.3 — Orçamento e Ficha: menos botão na tela, mais item à vista (2026-12-28)
 
 **O pedido:** “atualiza pra mim essa área, diminui esses botões pra melhorar a

@@ -57,7 +57,10 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
   {
     const erros = [];
     const frames = {};
-    ['ficha', 'orcamento', 'recibo', 'contrato'].forEach(k => {
+    /* chave do módulo → id do iframe (a Ficha Rápida tem chave com "_" e id com "-") */
+    const FRAMES = { ficha: 'frame-ficha', ficha_rapida: 'frame-ficha-rapida',
+                     orcamento: 'frame-orcamento', recibo: 'frame-recibo', contrato: 'frame-contrato' };
+    Object.keys(FRAMES).forEach(k => {
       frames[k] = { got: [], postMessage: m => frames[k].got.push(m), location: { reload() { frames[k].reloaded = true; } } };
     });
     const dom = new JSDOM(shellHtml, {
@@ -69,10 +72,11 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
       }
     });
     const w = dom.window, d = w.document;
-    ['ficha', 'orcamento', 'recibo', 'contrato'].forEach(k => {
-      const real = d.getElementById('frame-' + k);
-      Object.defineProperty(real, 'contentWindow', { value: frames[k], configurable: true });
+    Object.keys(FRAMES).forEach(k => {
+      const real = d.getElementById(FRAMES[k]);
+      if (real) Object.defineProperty(real, 'contentWindow', { value: frames[k], configurable: true });
     });
+    ok('todo módulo do shell tem iframe correspondente', Object.keys(FRAMES).every(k => !!d.getElementById(FRAMES[k])));
     await wait(900);
     w.eval('fecharTour()');
 
@@ -87,9 +91,10 @@ const contratoHtml = fs.readFileSync(path.join(contratoDir, 'index.html'), 'utf-
     ok('o iframe do contrato existe', !!fr);
     ok('o contrato NÃO carrega junto com o sistema (~10 MB)', !fr.getAttribute('src') && !!fr.dataset.src);
     ok('o src aponta para o motor embarcado', fr.dataset.src === 'criador_contrato/index.html');
-    /* V10.23 — a barra tem quatro abas (DACE e Postagem viraram sistemas
-       avulsos, fora do sistema principal). */
-    ok('as quatro abas estão na barra', d.querySelectorAll('.switch-btn').length === 4);
+    /* V10.23 — DACE e Postagem viraram sistemas avulsos. V10.28 — a Ficha
+       Rápida entrou na barra: cinco abas. */
+    ok('as cinco abas estão na barra', d.querySelectorAll('.switch-btn').length === 5,
+      d.querySelectorAll('.switch-btn').length);
 
     w.eval("showProject('contrato')");
     await wait(120);
