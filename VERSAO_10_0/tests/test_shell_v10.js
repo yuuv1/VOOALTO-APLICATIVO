@@ -1,6 +1,6 @@
 'use strict';
-/* V10 — Shell: quatro módulos em tela cheia (Ficha Técnica, Orçamento, Recibo
-   — versão de teste — e Contrato), sem popup e sem Catalogação. V10.23 —
+/* V10 — Shell: cinco módulos em tela cheia (Ficha Técnica, Ficha Rápida,
+   Orçamento, Recibo — versão de teste — e Contrato), sem popup e sem Catalogação. V10.23 —
    DACE e Postagem saíram do shell e viraram sistemas avulsos (as pastas
    criador_dace_zd220 e criador_etiqueta_postagem continuam no app, abertas
    direto pelo index.html de cada uma). Verifica navegação, lazy-load do
@@ -14,7 +14,12 @@ const { BASE } = require('./_base');
   const oc = fs.readFileSync(BASE + '/index.html', 'utf-8');
   const errs = [];
   const frames = {};
-  ['ficha','orcamento','recibo'].forEach(k => {
+  /* chave do módulo → id do iframe: a Ficha Rápida é `ficha_rapida` no
+     PROJECTS e `frame-ficha-rapida` no DOM (id não admite "_"? admice, mas o
+     padrão do shell é o traço). Mapeamos para não procurar id errado. */
+  const FRAMES = { ficha:'frame-ficha', ficha_rapida:'frame-ficha-rapida',
+                   orcamento:'frame-orcamento', recibo:'frame-recibo' };
+  Object.keys(FRAMES).forEach(k => {
     frames[k] = { got: [], postMessage: m => frames[k].got.push(m), location: { reload(){ frames[k].reloaded = true; } } };
   });
   const d = new JSDOM(oc, { url: 'http://localhost:4800/', runScripts: 'dangerously', pretendToBeVisual: true,
@@ -24,9 +29,9 @@ const { BASE } = require('./_base');
     }
   });
   const w = d.window, doc = w.document;
-  ['ficha','orcamento','recibo'].forEach(k => {
-    const real = doc.getElementById('frame-' + k);
-    Object.defineProperty(real, 'contentWindow', { value: frames[k], configurable: true });
+  Object.keys(FRAMES).forEach(k => {
+    const real = doc.getElementById(FRAMES[k]);
+    if (real) Object.defineProperty(real, 'contentWindow', { value: frames[k], configurable: true });
   });
   await new Promise(r => setTimeout(r, 900));
 
@@ -53,8 +58,15 @@ const { BASE } = require('./_base');
 
   /* ── estrutura ── */
   ok('tour de boas-vindas abre sozinho na primeira visita', tourSozinho);
-  ok('4 iframes (ficha + orçamento + recibo + contrato)', doc.querySelectorAll('iframe').length === 4);
-  ok('4 abas no topo', doc.querySelectorAll('.switch-btn').length === 4);
+  ok('5 iframes (ficha + ficha rápida + orçamento + recibo + contrato)', doc.querySelectorAll('iframe').length === 5,
+    doc.querySelectorAll('iframe').length);
+  ok('5 abas no topo', doc.querySelectorAll('.switch-btn').length === 5,
+    doc.querySelectorAll('.switch-btn').length);
+  /* A Ficha Rápida é módulo do shell, mas é um arquivo único autoportável:
+     nasce sem src (lazy-load) e tem a própria pasta. */
+  ok('ficha rápida existe e começa sem src (lazy-load)',
+    !!doc.getElementById('btn-ficha-rapida') && !doc.getElementById('frame-ficha-rapida').getAttribute('src') &&
+    doc.getElementById('frame-ficha-rapida').dataset.src === 'criador_ficha_rapida/index.html');
   ok('DACE e Postagem saíram do shell (sistemas avulsos desde a V10.23)',
     !doc.getElementById('btn-dace') && !doc.getElementById('frame-dace') &&
     !doc.getElementById('btn-postagem') && !doc.getElementById('frame-postagem'));
@@ -178,12 +190,13 @@ const { BASE } = require('./_base');
      V10.23 — DACE e Postagem não fazem mais parte do shell; o teste usa o
      Recibo, que continua no PROJECTS. */
   console.log('===== ROTA DO RECIBO (função publicada) =====');
-  const marcadores = ['ficha','orcamento','recibo','contrato'];
+  const PASTAS = { ficha:'criador_ficha_tecnica', ficha_rapida:'criador_ficha_rapida',
+                   orcamento:'criador_orcamento', recibo:'criador_recibo', contrato:'criador_contrato' };
+  const marcadores = Object.keys(PASTAS);
   ok('cada módulo marca o próprio body com data-modulo', marcadores.every(k => {
-    const html = fs.readFileSync(BASE + '/criador_' + (k === 'ficha' ? 'ficha_tecnica' :
-      k === 'orcamento' ? 'orcamento' : k === 'recibo' ? 'recibo' : 'contrato') + '/index.html', 'utf-8');
+    const html = fs.readFileSync(BASE + '/' + PASTAS[k] + '/index.html', 'utf-8');
     return html.includes('data-modulo="' + k + '"');
-  }));
+  }), marcadores);
   ok('o shell sabe conferir o módulo que carregou',
     w.eval('typeof conferirModuloCarregado') === 'function');
   w.eval(`showProject('recibo',{silent:true})`);

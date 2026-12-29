@@ -162,6 +162,7 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
     </div>
     <nav class="switcher">
       <button class="switch-btn active" id="btn-ficha" onclick="showProject('ficha')" title="Criar e editar a ficha técnica de produção">📋 Ficha Técnica</button>
+      <button class="switch-btn" id="btn-ficha-rapida" onclick="showProject('ficha_rapida')" title="Ficha de uma página: cliente, grade de tamanhos e arte (arquivo único, funciona fora do Vooalto)">⚡ Ficha Rápida</button>
       <button class="switch-btn" id="btn-orcamento" onclick="showProject('orcamento')" title="Criar orçamento / proposta de venda">💰 Orçamento</button>
       <button class="switch-btn" id="btn-recibo" onclick="showProject('recibo')" title="Gerar o recibo de pagamento (total ou parcial) a partir da ficha técnica pronta">🧾 Recibo <span style="font-size:8px;font-weight:900;letter-spacing:.6px;background:rgba(212,24,122,.18);color:#D4187A;border:1px solid rgba(212,24,122,.45);border-radius:999px;padding:1px 5px;vertical-align:middle">TESTE</span></button>
       <button class="switch-btn" id="btn-contrato" onclick="showProject('contrato')" title="Gerar o documento contratual a partir da ficha ou da proposta">📄 Contrato</button>
@@ -184,6 +185,9 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
   <main class="frame-wrap">
     <div class="loading" id="loading"><div class="spin"></div>Carregando o Vooalto V10...</div>
     <iframe class="project-frame active" id="frame-ficha" title="Criador de Ficha Técnica"></iframe>
+    <!-- Ficha Rápida: módulo de arquivo único (index.html autoportável, sem
+         ../assets/). Carrega só quando a aba abre, como os outros. -->
+    <iframe class="project-frame" id="frame-ficha-rapida" data-src="criador_ficha_rapida/index.html" title="Ficha Rápida (cliente, grade de tamanhos e arte)"></iframe>
     <!-- Orçamento e Contrato só carregam quando o usuário abre a aba pela
          primeira vez. O Contrato é um bundle de ~10 MB: carregá-lo junto com o
          sistema dobraria o tempo de abertura. -->
@@ -999,14 +1003,18 @@ html[data-theme="escuro"] .bkp-msg.err{background:rgba(252,165,165,.14);color:#f
 <script>
 'use strict';
 /* ══ Vooalto V10 — shell ═══════════════════════════════════════════════
-   Quatro módulos em tela cheia: Ficha Técnica, Orçamento, Recibo (versão de
-   teste) e Contrato. V10.23 — DACE e Postagem saíram do sistema principal e
+   Cinco módulos em tela cheia: Ficha Técnica, Ficha Rápida, Orçamento,
+   Recibo (versão de teste) e Contrato. A Ficha Rápida é um arquivo único e
+   autoportável (criador_ficha_rapida/index.html não referencia nada fora de
+   si mesmo): funciona dentro do shell e copiado para qualquer lugar.
+   V10.23 — DACE e Postagem saíram do sistema principal e
    viraram sistemas avulsos (pastas criador_dace_zd220 e
    criador_etiqueta_postagem, abertas direto pelo arquivo index.html de cada
    uma). A V8 removeu a Catalogação; a ficha técnica voltou a abrir como aba
    normal (na V7 ela abria numa janela sobre o sistema). */
 const PROJECTS={
   ficha:{name:'Ficha Técnica',button:'btn-ficha',frame:'frame-ficha',pasta:'criador_ficha_tecnica',rota:'ficha'},
+  ficha_rapida:{name:'Ficha Rápida',button:'btn-ficha-rapida',frame:'frame-ficha-rapida',pasta:'criador_ficha_rapida',rota:'ficha-rapida'},
   orcamento:{name:'Orçamento',button:'btn-orcamento',frame:'frame-orcamento',pasta:'criador_orcamento',rota:'orcamento'},
   recibo:{name:'Recibo',button:'btn-recibo',frame:'frame-recibo',pasta:'criador_recibo',rota:'recibo'},
   contrato:{name:'Contrato',button:'btn-contrato',frame:'frame-contrato',pasta:'criador_contrato',rota:'contrato'}
@@ -1016,7 +1024,7 @@ const PROJECTS={
    O build_v10_pwa.py substitui o token abaixo pelo hash dos módulos. Ele fica
    no shell, mas é calculado SEM o shell: se dependesse do próprio texto onde é
    escrito, o valor mudaria o hash que o gera e o build nunca convergiria. */
-window.__VOOALTO_CARIMBO_MODULOS__='c1ed15acbb30';
+window.__VOOALTO_CARIMBO_MODULOS__='08f3cee31006';
 function vooaltoCarimboModulos(){
   const c=String(window.__VOOALTO_CARIMBO_MODULOS__||'');
   /* Checkout sem build (ou build antigo): sem carimbo, sem query. */
